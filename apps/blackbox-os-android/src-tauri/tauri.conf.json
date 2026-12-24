@@ -1,0 +1,27 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Cindrix TTRPG Codex Player Companion",
+  "mainBinaryName": "codex-player-companion",
+  "version": "0.1.0",
+  "identifier": "com.cindrixgames.codex.player",
+  "build": {
+    "beforeBuildCommand": "npm run build",
+    "frontendDist": "../dist"
+  },
+  "app": {
+    "windows": [
+      { "label": "main", "title": "Cindrix TTRPG Codex Player Companion", "width": 480, "height": 860, "resizable": true }
+    ],
+    "security": {
+      "csp": "default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; frame-src 'self' about:; connect-src 'self' http: ipc: http://ipc.localhost"
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": ["nsis"],
+    "icon": ["icons/32x32.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/icon.icns", "icons/icon.ico"],
+    "category": "Game",
+    "shortDescription": "Cindrix TTRPG Codex Player Companion",
+    "longDescription": "Cindrix TTRPG Codex Player Companion for players: sign in with the link from your GM, then see and manage your character's finances. Works offline and sends your requests when the Codex is next reachable."
+  }
+}

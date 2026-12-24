@@ -1,0 +1,14 @@
+{
+  "name": "@blackbox/synchronization",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Offline sync primitives shared by the Codex and Codex Player Companion: view stamps, content-addressed asset refs, and the player-side file store. No network code.",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "check": "tsc -p tsconfig.json"
+  }
+}

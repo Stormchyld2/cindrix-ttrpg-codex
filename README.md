@@ -1,16 +1,12 @@
 # Cindrix TTRPG Codex
 
-**Status:** Repository initialized for approved design documentation; no application implementation has begun.
+**Status:** active development. Blackbox GM Command was imported on 2026-12-24 as the starting code base; the architecture is being separated into a universal application, versioned game-library contracts and isolated game adapters. See [docs/ROADMAP.md](docs/ROADMAP.md) and [docs/DEVELOPMENT-REGISTER.md](docs/DEVELOPMENT-REGISTER.md) for what is verified and what is not.
 
-Cindrix TTRPG Codex is a future offline-first, optional rules reference and configurable GM screen for paper tabletop RPGs. It is a reusable software foundation, not a replacement for any tabletop game.
+Cindrix TTRPG Codex is a universal, modular, offline-first gamemaster workstation for tabletop RPGs. It is optional software: the paper game is authoritative and no tabletop mechanic requires it.
 
-## Approved application scope
+## Scope (updated 2026-12-24)
 
-- **Rules Reference:** comprehensive local search and navigation across complete, versioned, applicable rules and mechanics, including player, GM and shared material.
-- **GM Screen:** independently scrollable reference sections, saved layouts, docking/undocking, and printable GM screens/reference sheets/binders.
-- **Settings:** game/library selection, profiles/modules, display options, workspace/layout presets, print/export and local data management.
-
-Campaign management, character creation, encounter/adventure builders, dice tray, synchronization, automated rules resolution and virtual tabletop features are outside the approved scope.
+The owner approved a complete GM workstation, superseding the earlier three-area scope: Dashboard, Rules Library, GM Screen, Campaign Manager, sessions, Character Studio, Worldbuilding Wiki, NPCs and factions, encounters, maps and handouts, calendar and timeline, Dice Tray, Notes, finance and inventory, synchronization, Print and Export, and Settings. Game profiles decide which capabilities apply. The earlier text is kept in the design baseline as history.
 
 ## Technology and source format
 
@@ -18,12 +14,16 @@ Selected stack: Svelte 5, Tauri 2, TypeScript and Rust. Rules content uses Obsid
 
 The authoritative mechanical content remains in the universal tabletop Foundation and derived tabletop game repositories. Published game libraries are version-pinned, self-contained and valid offline. The application must never be required for tabletop play.
 
+Blackbox GM Command code is kept in this repository as an isolated game adapter and regression reference. Only Signal Lost and Dead Zone are playable Blackbox eras.
+
 ## Design documents
 
 - [Complete approved working design](docs/design/APPROVED-DESIGN-BASELINE.md)
 - [Source provenance and reuse boundaries](docs/design/SOURCE-AND-REUSE-BOUNDARIES.md)
 - [Project guardrails](AGENTS.md)
+- [Library metadata contract (provisional)](docs/specs/LIBRARY-METADATA-V1.md)
+- [Blackbox inventory](docs/analysis/BLACKBOX-INVENTORY.md) and [separation analysis](docs/analysis/SEPARATION-ANALYSIS.md)
 
-## Current development boundary
+## Development
 
-This repository is initialized with specifications only. Extraction or adaptation of Blackbox GM Command code, prototype development, library population, packaging and releases have not begun. The approved paper-first sequencing gate remains in force; implementation requires explicit owner authorization and appropriate tabletop mechanical readiness.
+Needs Node 22 and, for the desktop app, Rust and the Tauri Linux libraries. See [docs/blackbox/README.md](docs/blackbox/README.md) for the inherited commands (`npm test`, `npm run check`, `npm run build`).

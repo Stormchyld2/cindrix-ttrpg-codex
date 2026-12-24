@@ -23,3 +23,7 @@ The source remains historically authoritative for the decisions at transfer. Thi
 ## Explicit non-actions
 
 This initialization does not copy source code from Blackbox, alter the Blackbox repository, implement or release the application, create game-specific companion software, modify tabletop mechanics or authorize new repository changes outside this setup.
+
+## Update 2026-12-24
+
+The "Explicit non-actions" above describe the repository at initialization. Later the same day the owner authorized importing Blackbox GM Command (`44a9028`, with history) as an isolated adapter and regression reference. See the final section of APPROVED-DESIGN-BASELINE.md and docs/DEVELOPMENT-REGISTER.md. The donor repositories remain unmodified.

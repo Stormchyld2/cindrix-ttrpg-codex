@@ -1,0 +1,38 @@
+{
+  "name": "cindrix-ttrpg-codex",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Cindrix TTRPG Codex: a universal, modular, offline-first gamemaster workstation",
+  "type": "module",
+  "workspaces": [
+    "apps/gm-command",
+    "apps/blackbox-character-creator",
+    "apps/blackbox-os",
+    "apps/blackbox-os-android",
+    "packages/creator-ui",
+    "packages/dice-tray",
+    "packages/engines",
+    "packages/rules",
+    "packages/synchronization",
+    "packages/shared-ui",
+    "packages/sheet-ui"
+  ],
+  "scripts": {
+    "dev": "npm run dev -w @blackbox/gm-command",
+    "build": "npm run build -w @blackbox/gm-command",
+    "test": "npm run test --workspaces --if-present",
+    "check": "npm run check --workspaces --if-present",
+    "verify:rules": "npm run verify -w @blackbox/rules"
+  },
+  "devDependencies": {
+    "@sveltejs/vite-plugin-svelte": "6.2.4",
+    "@testing-library/svelte": "5.3.1",
+    "@types/node": "22.15.30",
+    "jsdom": "28.1.0",
+    "svelte": "5.56.4",
+    "svelte-check": "4.4.5",
+    "typescript": "5.9.3",
+    "vite": "7.3.8",
+    "vitest": "4.1.12"
+  }
+}

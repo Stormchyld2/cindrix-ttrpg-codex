@@ -144,3 +144,41 @@ Remaining technical design work: TD-01 repository/source-code organization (vaul
 ## TD-01 — Blackbox GM Command reference implementation — 2026-12-24
 
 Owner approves Blackbox GM Command (Stormchyld2/Blackbox-GM-Command) as a reference implementation for selective component reuse, with functionality outside Rules Reference, GM Screen and applicable Settings excluded or inaccessible from the new application dashboard. Preserve the original Blackbox repository unchanged. Review sources: docs/design/GM-SCREEN.md (blob 57b5dfc16276502e2f2e584834f6df733fefced7), apps/gm-command/src/components/GmScreen.svelte (blob 7cbe0d272e7ebca75fa75985a5e743af68f9d9cc), ReferenceColumn.svelte and application package/Cargo manifests. Existing Svelte/TypeScript/Tauri 2 architecture, reference rendering, tables, index navigation, pinning, fullscreen, keyboard navigation, restrained themes and centralized settings are candidates for adaptation. Existing column-level scrolling, horizontal overflow, external source links and Blackbox-specific rules dependencies must be reconciled with approved independent section scrolling, no visible scrollbars, content containment, offline vault links and generic data-driven architecture. Campaign management, character creation/sheets, dice tray/calculator, synchronization and session management/notes are outside approved scope. Recommendation: exclude unnecessary components and dependencies from the reusable build rather than merely hiding dashboard controls; exact extraction and dependency boundaries remain subject to technical review. No automatic adoption of Blackbox rules, no source repository modifications, no software implementation authorized. Source review was static and partial; application execution, mockup inspection and dependency audit remain outstanding.
+
+## Owner approval: complete universal GM workstation and architecture separation — 2026-12-24
+
+The owner approved decisions D1 to D6 of `docs/analysis/SEPARATION-ANALYSIS.md` with the requirements below. This section supersedes the earlier limited scope where stated. The sections above are kept unchanged as decision history.
+
+### Superseded requirements
+
+| Earlier requirement | Status | Now |
+|---|---|---|
+| Three areas only: Rules Reference, GM Screen, Settings; exclude campaign management, character creation, dice, notes, synchronization and similar | **Superseded** | Codex is a complete universal, offline-first GM workstation (D1) |
+| "No software implementation authorized"; defer implementation until Foundation mechanics are stable | **Superseded** | Application infrastructure may be developed while the Foundation is completed. Codex adapts to the Foundation and never dictates its mechanics |
+| "Exclude unneeded Blackbox components rather than hiding them" | **Refined** | Preserve reusable functionality; separate game-specific code behind adapters rather than hiding it behind disabled navigation (D1, D2) |
+| Reuse Blackbox only selectively | **Refined** | Blackbox stays in this repository as an isolated game adapter and regression reference until the contracts are stable (D2) |
+| Core era treated as a game profile | **Corrected** | Only Signal Lost and Dead Zone are playable; Core is history only (D4) |
+
+### Application areas (D1)
+
+Dashboard, Rules Library, GM Screen, Campaign Manager, session management, Character Studio, Worldbuilding Wiki, NPC and faction management, encounter management, maps and handouts, calendar and timeline, Dice Tray, Notes, finance and inventory, synchronization, Print and Export, Settings. Game profiles determine which capabilities and modules apply; GMs may configure the permitted optional ones. No mechanical function may impose Blackbox mechanics on another game. Theater-of-the-mind play: no mandatory tactical grid or virtual tabletop.
+
+### Game libraries and adapters (D3)
+
+Data libraries with optional executable game adapters compiled into authorized builds, joined by explicit versioned contracts. The universal application never imports a game implementation directly. No run-time execution of downloaded scripts or untrusted plug-ins. Data-only libraries must remain fully usable for lookup, search, GM screens, worldbuilding and non-mechanical campaign functions.
+
+### Blackbox eras (D4)
+
+Signal Lost and Dead Zone only. Remove Core from campaign creation, character creation and profile selection; keep its historical content. Do not invent replacement mechanics: where authoritative playable rules are missing, state the limitation and disable the affected mechanical function. Legacy campaign records keep their era and are never silently converted.
+
+### Library metadata, version 1, provisional (D5)
+
+Fields: `id`, `title`, `game`, `ruleset_version`, `foundation_version`, `module`, `audience` (Player, GM, Shared), `status` (Draft, Proposed, Approved, Superseded, Archived), `aliases`, `tags`, `source`, `source_revision`. A missing or invalid status never defaults to Approved. Audience, status, module and ruleset version are independent. Identifiers survive moves and renames; duplicate titles are allowed but distinguishable. Extra metadata is allowed without a rebuild. Published libraries are validated; working vaults may be incomplete and get diagnostics. Missing source metadata is never invented. Section-level classifications are preserved. Foundation documents are not edited to fit the schema. Serialization, namespace, required-field matrix and extension rules are specified in `docs/specs/LIBRARY-METADATA-V1.md` and remain subject to validation against real Foundation documents.
+
+### Saved files (D6)
+
+New storage keys and file-format identifiers use Cindrix names. Legacy Blackbox formats stay readable. Migrations are explicit and versioned, with validation, backups and recovery, and never overwrite, discard or reinterpret existing records.
+
+### Unchanged principles
+
+Paper tabletop is authoritative; no mechanic requires software; offline-first; no compulsory account or cloud; no SQL of any kind including transitive dependencies; Svelte 5, TypeScript, Tauri 2 and Rust; Markdown for rules and human documents, YAML for human-maintained metadata and configuration, JSON for application records, settings, layouts and rebuildable indexes; Obsidian-compatible vaults without Obsidian; no visible scrollbars; no horizontal overflow, clipping or inaccessible content.

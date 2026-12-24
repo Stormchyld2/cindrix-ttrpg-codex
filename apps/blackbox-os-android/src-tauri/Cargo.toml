@@ -1,0 +1,15 @@
+[package]
+name = "codex-player-companion"
+version = "0.1.0"
+description = "Codex Player Companion for Android"
+edition = "2021"
+
+[lib]
+name = "codex_player_companion_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }

@@ -2,7 +2,7 @@
   import "./theme.css";
   import { Plus, Trash2, Upload, X } from "lucide-svelte";
   import RollOffer from "./components/RollOffer.svelte";
-  import emblem from "./assets/bp-emblem-128.png";
+  import emblem from "./assets/codex-mark-128.png";
   import { campaignContext, characters, newCharacter, session, wizard } from "./lib/creator.svelte";
   import { ERA_LABEL, type Character } from "@blackbox/sheet-ui";
   import PlayRolls from "./components/PlayRolls.svelte";
@@ -34,13 +34,13 @@
   import ReviewStep from "./steps/ReviewStep.svelte";
 
   /**
-   * `embedded` is the GM Command tab: the host provides the title and the creator keeps
+   * `embedded` is the Codex tab: the host provides the title and the creator keeps
    * its own roll bar ("Roll D100 for <field>").
    */
   let { embedded = false, onAddToCampaign, onSave }: {
     embedded?: boolean;
     onAddToCampaign?: (npc: { name: string; notes: string; archetype: string; tier: string; location: string }) => void;
-    /** A host that keeps characters on the device (Blackbox OS) handles Save itself: no file dialog. Returns "" when saved, or what went wrong. */
+    /** A host that keeps characters on the device (Codex Player Companion) handles Save itself: no file dialog. Returns "" when saved, or what went wrong. */
     onSave?: (c: Character) => string | Promise<string>;
   } = $props();
   const c = $derived(characters.selected);
@@ -73,7 +73,7 @@
   <header class="top no-print">
     {#if !embedded}
       <img src={emblem} alt="" width="36" height="36" />
-      <h1>Blackbox Character Creator</h1>
+      <h1>Cindrix TTRPG Codex Character Creator</h1>
     {/if}
     <div class="top__chars no-print">
       <RollOffer />

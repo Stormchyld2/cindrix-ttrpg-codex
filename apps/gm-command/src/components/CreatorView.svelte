@@ -1,8 +1,8 @@
 <script lang="ts">
   /**
    * The Character Creator as a tab: the same wizard, training ledger and GM
-   * fixes as the standalone apps, saving into GM Command's own characters so
-   * a finished character shows in the Characters tab. GM Command already
+   * fixes as the standalone apps, saving into the Codex's own characters so
+   * a finished character shows in the Characters tab. The Codex already
    * provides the dice tray and Ctrl+D, so the creator only adds its roll offer.
    */
   import { Creator, campaignContext, session, useCharacterStore } from "@blackbox/creator-ui";

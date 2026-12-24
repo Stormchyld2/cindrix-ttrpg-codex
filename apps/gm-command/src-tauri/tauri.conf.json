@@ -1,9 +1,9 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "Blackbox GM Command",
-  "mainBinaryName": "blackbox-gm-command",
+  "productName": "Cindrix TTRPG Codex",
+  "mainBinaryName": "cindrix-ttrpg-codex",
   "version": "0.1.0",
-  "identifier": "com.blackboxprotocol.gmcommand",
+  "identifier": "com.cindrixgames.codex",
   "build": {
     "beforeDevCommand": "npm run dev",
     "devUrl": "http://localhost:1430",
@@ -14,7 +14,7 @@
     "windows": [
       {
         "label": "main",
-        "title": "Blackbox GM Command",
+        "title": "Cindrix TTRPG Codex",
         "width": 1600,
         "height": 900,
         "minWidth": 1024,
@@ -39,7 +39,7 @@
       "icons/icon.ico"
     ],
     "category": "Game",
-    "shortDescription": "Blackbox GM Command",
-    "longDescription": "The GM workstation for the Blackbox Protocol tabletop game: GM Screen reference, dice tray and GM tools."
+    "shortDescription": "Cindrix TTRPG Codex",
+    "longDescription": "An offline-first gamemaster workstation for tabletop roleplaying games: GM Screen reference, dice tray and GM tools."
   }
 }

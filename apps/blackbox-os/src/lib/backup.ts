@@ -4,7 +4,7 @@ import { EVIDENCE_PREFIX } from "./evidence";
 import { MAPS_PREFIX } from "./maps";
 
 /**
- * Backup and restore of everything Blackbox OS keeps on this device: profiles, pending requests, cached views, preferences
+ * Backup and restore of everything Codex Player Companion keeps on this device: profiles, pending requests, cached views, preferences
  * and the characters made in the creator. A restore writes the same keys back. Pending requests carry stable ids that GM
  * Command acknowledges, so restoring an older backup can resend a request but can never apply one twice.
  */
@@ -36,10 +36,10 @@ export function makeBackup(store: KeyedStore, now = new Date()): Backup {
 
 export function parseBackup(text: string): Backup | string {
   let raw: unknown;
-  try { raw = JSON.parse(text); } catch { return "That file is not a Blackbox OS backup."; }
+  try { raw = JSON.parse(text); } catch { return "That file is not a Codex Player Companion backup."; }
   const b = raw as Partial<Backup> | null;
-  if (!b || b.format !== BACKUP_FORMAT) return "That file is not a Blackbox OS backup.";
-  if (typeof b.version !== "number" || b.version > BACKUP_VERSION) return "That backup is from a newer version of Blackbox OS.";
+  if (!b || b.format !== BACKUP_FORMAT) return "That file is not a Codex Player Companion backup.";
+  if (typeof b.version !== "number" || b.version > BACKUP_VERSION) return "That backup is from a newer version of the Codex Player Companion.";
   if (!b.entries || typeof b.entries !== "object") return "That backup is empty or damaged.";
   const entries: Record<string, string> = {};
   for (const [k, v] of Object.entries(b.entries)) {
@@ -62,7 +62,7 @@ export function restoreBackup(store: Store, b: Backup): string {
   return "";
 }
 
-/** Clearing the cache drops only what GM Command can send again (cached views and the catalogue). Profiles, pending requests and characters stay. */
+/** Clearing the cache drops only what the Codex can send again (cached views and the catalogue). Profiles, pending requests and characters stay. */
 export function clearCache(store: KeyedStore): number {
   const drop: string[] = [];
   for (let i = 0; i < store.length; i++) {

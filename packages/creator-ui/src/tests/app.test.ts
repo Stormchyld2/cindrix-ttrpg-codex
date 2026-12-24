@@ -18,7 +18,7 @@ beforeEach(() => {
   rollContext.reset();
 });
 
-describe("Blackbox Character Creator shell", () => {
+describe("Codex Character Creator shell", () => {
   it("starts empty and creates a character", async () => {
     render(App);
     expect(screen.getByTestId("start")).toBeTruthy();

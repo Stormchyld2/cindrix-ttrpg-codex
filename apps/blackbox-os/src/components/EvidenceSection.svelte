@@ -121,7 +121,7 @@
     {#if os.profile}
       <section class="card" aria-label="From your GM" data-testid="gm-evidence">
         <h2>From your GM</h2>
-        {#if os.view?.evidence === undefined}<p class="muted">The GM Command you are linked to does not share evidence yet.</p>
+        {#if os.view?.evidence === undefined}<p class="muted">The Codex you are linked to does not share evidence yet.</p>
         {:else if !shared.length}<p class="muted" data-testid="gm-evidence-empty">Nothing shared with you yet.</p>{/if}
         {#each shared as e (e.id)}
           <article class="gm" data-testid="gm-evidence-item">
@@ -130,7 +130,7 @@
             {#each e.assets as a (a.id)}
               {#if sharedUrls[a.id]}
                 {#if a.mime === "application/pdf"}<a href={sharedUrls[a.id]} target="_blank" rel="noopener">Open the PDF</a>{:else}<img class="preview" src={sharedUrls[a.id]} alt={e.title} data-testid="gm-evidence-image" />{/if}
-              {:else}<p class="muted" data-testid="gm-evidence-pending">A file is waiting to download. It needs GM Command to be reachable.</p>{/if}
+              {:else}<p class="muted" data-testid="gm-evidence-pending">A file is waiting to download. It needs the Codex to be reachable.</p>{/if}
             {/each}
           </article>
         {/each}

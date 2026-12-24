@@ -107,7 +107,7 @@ describe("migration of links made before the character was the profile", () => {
     expect(os.looseProfiles.length).toBe(1);
   });
 
-  it("when the phone holds the sheet GM Command issued the link for, the link attaches to it by itself, with nothing lost", () => {
+  it("when the phone holds the sheet the Codex issued the link for, the link attaches to it by itself, with nothing lost", () => {
     const s = old();
     const os = new OsState(s, offline);
     os.setRoster([bo, ana]);
@@ -191,6 +191,6 @@ describe("screens", () => {
     await waitFor(() => expect(screen.getByTestId("widget-profile").textContent).toContain("Ana Reyes"));
     location.hash = "#/settings/profiles"; window.dispatchEvent(new PopStateEvent("popstate"));
     await waitFor(() => expect(screen.getAllByTestId("character-row").length).toBe(2));
-    expect(screen.getAllByTestId("character-row")[0]!.textContent).toContain("Not linked to GM Command");
+    expect(screen.getAllByTestId("character-row")[0]!.textContent).toContain("Not linked to the Codex");
   });
 });

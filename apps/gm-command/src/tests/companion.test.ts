@@ -1,6 +1,6 @@
 /**
- * Blackbox OS companion, end to end: the real player page (apps/blackbox-os-web/player.html) talks to a fake of the Rust
- * LAN server (same rules: token decides the character, body is just queued), and GM Command's companion loop applies
+ * Codex Player Companion, end to end: the real player page (apps/blackbox-os-web/player.html) talks to a fake of the Rust
+ * LAN server (same rules: token decides the character, body is just queued), and the Codex's companion loop applies
  * requests to the real ledger. Rust's own behaviour is covered by the cargo tests in src-tauri/src/companion.rs.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -81,7 +81,7 @@ beforeEach(async () => {
 });
 afterEach(async () => { await companion.stop(); vi.unstubAllGlobals(); });
 
-describe("Blackbox OS companion", () => {
+describe("Codex Player Companion", () => {
   it("gives each character a link and shows only that character's own figures", async () => {
     expect(companion.link(A)).toMatch(/^http:\/\/192\.168\.1\.5:8788\/\?t=[0-9a-f]{24}$/);
     expect(companion.tokens[A]).not.toBe(companion.tokens[B]);
@@ -96,7 +96,7 @@ describe("Blackbox OS companion", () => {
     expect(JSON.parse(view).recipients).toEqual([{ id: B, name: "Ben Okoye" }]);
   });
 
-  it("changes nothing until GM Command confirms: deposit shows pending, then done after the loop applies it", async () => {
+  it("changes nothing until the Codex confirms: deposit shows pending, then done after the loop applies it", async () => {
     const { app } = player(A);
     await app.sync();
     type("amt", "200"); click("#dep");

@@ -62,7 +62,7 @@
   <Home />
 {:else}
   <header class="bar">
-    <button class="homebtn" data-testid="home-button" aria-label="Blackbox OS home" onclick={() => nav.home()}><HomeIcon size={20} aria-hidden="true" /> Home</button>
+    <button class="homebtn" data-testid="home-button" aria-label="Codex Player Companion home" onclick={() => nav.home()}><HomeIcon size={20} aria-hidden="true" /> Home</button>
     <h1>{section.label}</h1>
   </header>
   {#if section.id === "settings"}

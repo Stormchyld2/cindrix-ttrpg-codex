@@ -1,5 +1,5 @@
 /**
- * Effective Blackbox OS era for one profile (docs/BLACKBOX-OS-ERA-SELECTION.md). Pure: no storage, no network.
+ * Effective Codex Player Companion era for one profile (docs/BLACKBOX-OS-ERA-SELECTION.md). Pure: no storage, no network.
  * The character sheet is never converted; a different campaign era is only reported as a mismatch.
  */
 export type OsEra = "core" | "signal-lost" | "dead-zone";
@@ -7,7 +7,7 @@ export type OsEra = "core" | "signal-lost" | "dead-zone";
 export interface EraProfile {
   /** The era the character sheet was made for. */
   sheetEra: OsEra;
-  /** The last campaign era GM Command confirmed to this profile, if it ever did. */
+  /** The last campaign era the Codex confirmed to this profile, if it ever did. */
   lastConfirmedEra?: OsEra;
 }
 

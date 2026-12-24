@@ -31,7 +31,7 @@
   import DiceSettings from "./DiceSettings.svelte";
   import DiceStage from "./DiceStage.svelte";
   import DieGlyph from "./DieGlyph.svelte";
-  import appLogo from "../../../assets/blackbox-protocol-logo.svg";
+  import appLogo from "../../../assets/codex-wordmark-muted.svg";
 
   let {
     createRenderer,
@@ -39,7 +39,7 @@
   }: {
     /** Test seam: replaces the Dice Box renderer. */
     createRenderer?: (options: Record<string, unknown>) => DiceRenderer;
-    /** Image printed faintly into the mat (GM Command: muted main logo). */
+    /** Image printed faintly into the mat (the Codex: muted main logo). */
     matLogo?: string;
   } = $props();
 
@@ -800,7 +800,7 @@
     flex: 1 1 auto;
     min-height: 120px;
   }
-  /* The Blackbox Protocol mark printed into the mat: muted, behind the dice canvas,
+  /* The Codex mark printed into the mat: muted, behind the dice canvas,
      never the focal point and never in the way of input. */
   .dice-tray__mat-logo {
     position: absolute;

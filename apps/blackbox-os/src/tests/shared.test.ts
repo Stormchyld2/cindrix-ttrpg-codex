@@ -72,9 +72,9 @@ describe("shared evidence and contacts on the phone", () => {
     render(App, { state: new OsState(store(view({ evidence: evidence() })), offline as never, memoryBlobs()) });
     go("#/evidence");
     await waitFor(() => expect(screen.getByTestId("gm-evidence-item")).toBeTruthy());
-    expect(screen.getByTestId("gm-evidence-pending").textContent).toContain("needs GM Command");
+    expect(screen.getByTestId("gm-evidence-pending").textContent).toContain("needs the Codex");
   });
-  it("says so for an older GM Command, and for nothing shared yet", async () => {
+  it("says so for an older Codex, and for nothing shared yet", async () => {
     render(App, { state: new OsState(store(view()), offline as never, memoryBlobs()) });
     go("#/evidence");
     await waitFor(() => expect(screen.getByTestId("gm-evidence").textContent).toContain("does not share evidence yet"));

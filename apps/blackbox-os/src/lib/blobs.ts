@@ -1,5 +1,5 @@
 /**
- * Where Blackbox OS keeps files the player adds (photos, documents). localStorage is far too small for them, so they go in
+ * Where Codex Player Companion keeps files the player adds (photos, documents). localStorage is far too small for them, so they go in
  * IndexedDB; the records that describe them stay in the ordinary store. Both stores fail loudly (a rejected promise) so a
  * full disk is reported to the player instead of looking like a saved file.
  */

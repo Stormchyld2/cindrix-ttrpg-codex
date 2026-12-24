@@ -22,7 +22,7 @@ export function safeStore(): Store & { length: number; key(i: number): string | 
 export type Link = "none" | "connected" | "offline";
 type FetchFn = (url: string, init?: { method?: string; body?: string; headers?: Record<string, string>; signal?: AbortSignal }) => Promise<{ ok: boolean; status: number; json(): Promise<unknown>; blob?(): Promise<Blob> }>;
 
-/** Shared state of the shell: profiles, connection to GM Command, preferences, effective era. */
+/** Shared state of the shell: profiles, connection to the Codex, preferences, effective era. */
 export class OsState {
   profiles = $state<Profile[]>([]);
   active = $state("");
@@ -35,7 +35,7 @@ export class OsState {
   submissions = $state<Submission[]>([]);
   /** A short confirmation shown on the home screen (for example after saving a character). */
   notice = $state("");
-  /** Shared files this phone still has to download (they need GM Command to be reachable). */
+  /** Shared files this phone still has to download (they need the Codex to be reachable). */
   filesMissing = $state(0);
   /** Counts finished downloads, so a screen showing shared files looks again for ones that just arrived. */
   filesTick = $state(0);
@@ -75,7 +75,7 @@ export class OsState {
   setRoster(list: RosterItem[]) {
     this.roster = list;
     pruneLinks(this.store, list.map((r) => r.id), listProfiles(this.store).map((p) => p.token));
-    // A link GM Command issued for a sheet this phone already holds belongs to that sheet (same character id).
+    // A link the Codex issued for a sheet this phone already holds belongs to that sheet (same character id).
     for (const p of listProfiles(this.store)) {
       if (tokenOwner(this.store, p.token)) continue;
       const id = cachedView(this.store, p.token)?.characterId;
@@ -101,7 +101,7 @@ export class OsState {
     this.refresh();
     return err;
   }
-  /** Disconnect from GM Command: removes the link and what the finance page kept for it. The character and its notes stay. */
+  /** Disconnect from the Codex: removes the link and what the finance page kept for it. The character and its notes stay. */
   disconnect(charId: string) {
     const t = linkedToken(this.store, charId);
     unlinkCharacter(this.store, charId);
@@ -163,17 +163,17 @@ export class OsState {
     if (!err) void this.sync();
     return err;
   }
-  /** Apply for a job on the board. The request waits on this device with a stable id and goes out when GM Command is reachable. */
+  /** Apply for a job on the board. The request waits on this device with a stable id and goes out when the Codex is reachable. */
   apply(job: { id: string; title: string }, note: string): string {
-    if (!this.profile) return "Link this character to GM Command first.";
+    if (!this.profile) return "Link this character to the Codex first.";
     const err = queueApplication(this.store, this.profile.token, this.view, job, note);
     this.refresh();
     if (!err) void this.sync();
     return err;
   }
-  /** Send a message. It waits on this device with a stable id and goes out when GM Command is reachable. */
+  /** Send a message. It waits on this device with a stable id and goes out when the Codex is reachable. */
   sendMail(m: { to: string; subject: string; body: string; replyTo?: string; attachments?: { name: string; mime: string; size: number; data: string }[] }): string {
-    if (!this.profile) return "Link this character to GM Command first.";
+    if (!this.profile) return "Link this character to the Codex first.";
     const err = queueMessage(this.store, this.profile.token, this.view, { ...m, fromName: this.character?.name ?? "" });
     this.refresh();
     if (!err) void this.sync();
@@ -188,7 +188,7 @@ export class OsState {
     this.submissions = await syncSubmissions(this.store, p.token, p.base, acks, post);
   }
 
-  /** Ask GM Command for the confirmed view. Offline or a refused key only changes the status; nothing is lost. */
+  /** Ask the Codex for the confirmed view. Offline or a refused key only changes the status; nothing is lost. */
   async poll(): Promise<void> {
     const p = this.profile;
     if (!p || !this.fetchFn) return;

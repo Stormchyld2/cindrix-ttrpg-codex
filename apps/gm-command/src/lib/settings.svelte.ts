@@ -1,5 +1,5 @@
 /**
- * GM Command settings: accent, text size, keyboard shortcuts and the GM
+ * The Codex settings: accent, text size, keyboard shortcuts and the GM
  * Screen layout. Saved per device under blackbox-gm-command: keys.
  *
  * The layout is a list of panel ids with a visible flag, so showing, hiding

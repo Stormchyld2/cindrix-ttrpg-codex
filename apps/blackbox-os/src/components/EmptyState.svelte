@@ -10,10 +10,10 @@
 <section class="empty" data-testid={`empty-${section.id}`}>
   <h2>{section.label}</h2>
   {#if !section.built}
-    <p>This part of Blackbox OS is not built yet. It will arrive in a later update.</p>
+    <p>This part of the Codex Player Companion is not built yet. It will arrive in a later update.</p>
     {#if !section.standalone && !os.profile}<p class="muted">When it does, it will show what your GM shares once you add a profile.</p>{/if}
   {:else if !section.standalone && !os.profile}
-    <p>Not connected yet. This section shows what your GM Command shares with your character.</p>
+    <p>Not connected yet. This section shows what your Codex shares with your character.</p>
     <button class="primary" data-testid="empty-add-profile" onclick={() => nav.open("settings", "add-profile")}>Add profile</button>
   {/if}
 </section>

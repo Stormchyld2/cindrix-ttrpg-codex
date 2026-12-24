@@ -1,6 +1,6 @@
 /**
  * Mailbox (docs/BLACKBOX-OS-MAILBOX.md): one correspondence system for Core digital messaging, Signal Lost restricted
- * communications and Dead Zone dispatches. GM Command is the hub. Players send over the existing request channel; a message
+ * communications and Dead Zone dispatches. The Codex is the hub. Players send over the existing request channel; a message
  * between player characters is delivered automatically with no routine GM approval, unless the GM turns on "hold for release"
  * (the GM controls era delivery restrictions; this module invents none). Visible correspondence is separate from sync envelopes:
  * a message is a record here, a request is only how it travelled. Everything is pure; a player only ever receives what

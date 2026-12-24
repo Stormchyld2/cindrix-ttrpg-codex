@@ -3,7 +3,7 @@ import type { Store } from "./profiles";
 import type { Submission } from "./submit";
 
 /**
- * Mailbox (docs/BLACKBOX-OS-MAILBOX.md), phone side. The messages themselves are GM Command's record and arrive in the
+ * Mailbox (docs/BLACKBOX-OS-MAILBOX.md), phone side. The messages themselves are the Codex's record and arrive in the
  * confirmed view, so reading works offline from the last copy. What lives here is only this reader's own state: which
  * messages are read, archived or removed from view, and unsent drafts. Removing a message hides it on this phone; it does
  * not recall anything already sent.
@@ -49,7 +49,7 @@ export const deleteDraft = (s: MailState, id: string): MailState => ({ ...s, dra
 export interface Row {
   id: string; direction: "in" | "out"; from: string; to: string; toId: string; fromId: string; subject: string; body: string; day: number; replyTo: string;
   kind: PlayerMail["kind"]; unread: boolean;
-  /** For outgoing mail: delivered, waiting for the GM to release it, or not yet received by GM Command. */
+  /** For outgoing mail: delivered, waiting for the GM to release it, or not yet received by the Codex. */
   state: "delivered" | "held" | "queued" | "sent" | "rejected";
   note: string;
   /** The queued request behind an outbox row. */
@@ -58,7 +58,7 @@ export interface Row {
   attachments: { id: string; name: string; mime: string; size: number }[];
 }
 
-/** Messages this character has written that GM Command has not stored yet (or refused). */
+/** Messages this character has written that the Codex has not stored yet (or refused). */
 export function outbox(subs: Submission[], mail: PlayerMail[], names: Record<string, string>, me: string): Row[] {
   const stored = new Set(mail.map((m) => m.id));
   return subs.filter((s) => s.kind === "message-send" && !stored.has(`m-${s.id}`)).map((s) => {

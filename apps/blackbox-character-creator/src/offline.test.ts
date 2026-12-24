@@ -31,7 +31,7 @@ describe("offline", () => {
 describe("desktop shell", () => {
   const conf = JSON.parse(readFileSync(join(app, "src-tauri/tauri.conf.json"), "utf8"));
   it("is named for the creator and allows no external network in its content security policy", () => {
-    expect(conf.productName).toBe("Blackbox Character Creator");
+    expect(conf.productName).toBe("Cindrix TTRPG Codex Character Creator");
     const csp: string = conf.app.security.csp;
     const hosts = (csp.match(/https?:\/\/[^\s;]+/g) ?? []).filter((h) => !/ipc\.localhost|asset\.localhost/.test(h));
     expect(hosts).toEqual([]);

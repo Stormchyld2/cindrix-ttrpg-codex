@@ -1,8 +1,8 @@
 {
-  "name": "blackbox-gm-command",
+  "name": "cindrix-ttrpg-codex",
   "private": true,
   "version": "0.1.0",
-  "description": "Blackbox GM Command and Blackbox OS: the Blackbox Protocol GM workstation and player companion apps",
+  "description": "Cindrix TTRPG Codex: a universal, modular, offline-first gamemaster workstation",
   "type": "module",
   "workspaces": [
     "apps/gm-command",

@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 370" width="900" height="370">
+  <!-- PLACEHOLDER Cindrix TTRPG Codex wordmark for the dice mat. Replace when final brand art is approved. -->
+  <g fill="#a0a5ab" font-family="Inter, 'Segoe UI', Arial, sans-serif" font-weight="800" text-anchor="middle">
+    <text x="462" y="120" font-size="70" letter-spacing="24">CINDRIX</text>
+    <text x="458" y="262" font-size="150" letter-spacing="16">CODEX</text>
+    <text x="456" y="334" font-size="42" letter-spacing="12">TTRPG</text>
+  </g>
+  <rect x="150" y="140" width="600" height="5" fill="#a82d32" />
+</svg>

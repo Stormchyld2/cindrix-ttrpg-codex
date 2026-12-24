@@ -1,6 +1,6 @@
 <script lang="ts">
   /**
-   * Blackbox GM Command shell. The main program (left nav, campaign) and the
+   * Cindrix TTRPG Codex shell. The main program (left nav, campaign) and the
    * GM Screen (full-window, no nav) share one set of modals, shortcuts and
    * settings.
    */

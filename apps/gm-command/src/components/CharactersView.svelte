@@ -8,7 +8,7 @@
   let reasons = $state<Record<string, string>>({});
   let note = $state("");
 
-  /** The party link is GM Command's campaign: a sheet can push its state to a player character. */
+  /** The party link is the Codex's campaign: a sheet can push its state to a player character. */
   const party: PartyLink = {
     has: (id) => campaign.value.pcs.some((p) => p.id === id),
     edit: (id, patch) => campaign.edit("pcs", id, patch),
@@ -31,7 +31,7 @@
     {#if note}<small role="alert">{note}</small>{/if}
   </section>
 {/if}
-<div class="import-bar no-print"><ImportCharacter store={characters} /> <small>Characters exported from the Blackbox Character Creator.</small></div>
+<div class="import-bar no-print"><ImportCharacter store={characters} /> <small>Characters exported from the Codex Character Creator.</small></div>
 <CharacterSheet store={characters} {party} />
 
 <style>

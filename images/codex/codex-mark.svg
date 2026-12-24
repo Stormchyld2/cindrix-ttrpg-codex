@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <!-- PLACEHOLDER Cindrix TTRPG Codex mark: an open book in a silver ring. Replace when final brand art is approved. -->
+  <circle cx="256" cy="256" r="248" fill="#c9c6c0" />
+  <circle cx="256" cy="256" r="228" fill="#1d2024" />
+  <circle cx="256" cy="256" r="216" fill="none" stroke="#a82d32" stroke-width="10" />
+  <path d="M256 178 C220 146 158 140 104 152 V344 C158 332 220 338 256 370 Z" fill="#e2e0dc" />
+  <path d="M256 178 C292 146 354 140 408 152 V344 C354 332 292 338 256 370 Z" fill="#c9c6c0" />
+  <path d="M256 178 V370" stroke="#1d2024" stroke-width="10" />
+  <g fill="none" stroke="#1d2024" stroke-width="10" stroke-linecap="round">
+    <path d="M134 196 C168 192 200 198 226 212 M134 240 C168 236 200 242 226 256 M134 284 C168 280 200 286 226 300" />
+    <path d="M378 240 C344 236 312 242 286 256 M378 284 C344 280 312 286 286 300" />
+  </g>
+  <path d="M322 146 H362 V226 L342 206 L322 226 Z" fill="#a82d32" />
+</svg>

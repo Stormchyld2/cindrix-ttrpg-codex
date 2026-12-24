@@ -2,7 +2,7 @@
   "name": "@blackbox/blackbox-os-android",
   "private": true,
   "version": "0.1.0",
-  "description": "Blackbox OS for Android: the player page bundled in a Tauri shell so it opens with no connection",
+  "description": "Codex Player Companion for Android: the player page bundled in a Tauri shell so it opens with no connection",
   "type": "module",
   "scripts": {
     "build": "node build.mjs",

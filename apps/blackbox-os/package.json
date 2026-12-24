@@ -2,7 +2,7 @@
   "name": "@blackbox/blackbox-os",
   "private": true,
   "version": "0.1.0",
-  "description": "Blackbox OS: the player app (home screen, characters, dice tray, finance and shop, settings). One build for Android and the browser.",
+  "description": "Codex Player Companion: the player app (home screen, characters, dice tray, finance and shop, settings). One build for Android and the browser.",
   "type": "module",
   "scripts": {
     "dev": "vite",

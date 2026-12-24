@@ -7,7 +7,7 @@ export const assetKey = (id: string) => "asset:" + id;
 type Get = (url: string, init?: { headers?: Record<string, string>; signal?: AbortSignal }) => Promise<{ ok: boolean; status: number; json(): Promise<unknown>; blob?(): Promise<Blob> }>;
 
 /**
- * Downloads the files GM Command granted that this phone does not hold yet (changed files only). Each file is checked against its
+ * Downloads the files the Codex granted that this phone does not hold yet (changed files only). Each file is checked against its
  * announced size and hash before it is stored, so a damaged or swapped file is dropped and tried again next time. Returns how many
  * granted files are still missing, so the screen can say so honestly. Offline simply leaves them for the next sync.
  */

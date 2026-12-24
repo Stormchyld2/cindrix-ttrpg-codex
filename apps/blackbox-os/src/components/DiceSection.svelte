@@ -5,7 +5,7 @@
    */
   import { diceTray } from "@blackbox/dice-tray";
   import DiceTray from "@blackbox/dice-tray/DiceTray.svelte";
-  import mutedLogo from "../assets/blackbox-protocol-logo-muted.png";
+  import mutedLogo from "../assets/codex-wordmark-muted.png";
   import { nav } from "../lib/nav.svelte";
   import { onMount } from "svelte";
 

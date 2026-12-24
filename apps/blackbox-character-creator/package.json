@@ -2,7 +2,7 @@
   "name": "@blackbox/blackbox-character-creator",
   "private": true,
   "version": "0.1.0",
-  "description": "Blackbox Character Creator: a guided character builder for players and the GM",
+  "description": "Codex Character Creator: a guided character builder for players and the GM",
   "type": "module",
   "scripts": {
     "dev": "vite",

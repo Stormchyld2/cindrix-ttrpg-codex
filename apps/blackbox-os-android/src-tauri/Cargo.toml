@@ -1,11 +1,11 @@
 [package]
-name = "blackbox-os"
+name = "codex-player-companion"
 version = "0.1.0"
-description = "Blackbox OS for Android"
+description = "Codex Player Companion for Android"
 edition = "2021"
 
 [lib]
-name = "blackbox_os_lib"
+name = "codex_player_companion_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
 
 [build-dependencies]

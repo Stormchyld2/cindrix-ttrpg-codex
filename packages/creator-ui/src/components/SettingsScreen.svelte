@@ -149,7 +149,7 @@
 
   <section data-testid="settings-about">
     <h3>About</h3>
-    <p>Blackbox Character Creator builds characters for Blackbox Protocol, Signal Lost and Dead Zone. Everything stays on this device; nothing is sent anywhere. Saved character files can be given to your GM.</p>
+    <p>Codex Character Creator builds characters for Blackbox Protocol, Signal Lost and Dead Zone. Everything stays on this device; nothing is sent anywhere. Saved character files can be given to your GM.</p>
     <div class="row"><span><strong>Reset settings</strong><small>Puts every setting on this page back to its default.</small></span><button type="button" class="plain" data-testid="settings-reset" onclick={() => settings.reset()}>Reset</button></div>
   </section>
 </main>

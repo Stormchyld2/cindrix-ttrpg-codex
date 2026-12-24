@@ -1,9 +1,9 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "Blackbox Character Creator",
-  "mainBinaryName": "blackbox-character-creator",
+  "productName": "Cindrix TTRPG Codex Character Creator",
+  "mainBinaryName": "codex-character-creator",
   "version": "0.1.0",
-  "identifier": "com.blackboxprotocol.charactercreator",
+  "identifier": "com.cindrixgames.codex.charactercreator",
   "build": {
     "beforeDevCommand": "npm run dev",
     "devUrl": "http://localhost:1440",
@@ -14,7 +14,7 @@
     "windows": [
       {
         "label": "main",
-        "title": "Blackbox Character Creator",
+        "title": "Cindrix TTRPG Codex Character Creator",
         "width": 1280,
         "height": 860,
         "minWidth": 480,
@@ -39,7 +39,7 @@
       "icons/icon.ico"
     ],
     "category": "Game",
-    "shortDescription": "Blackbox Character Creator",
-    "longDescription": "A guided character builder for the Blackbox Protocol tabletop game, for players and the GM: step-by-step creation, dice tray, training ledger, print and export."
+    "shortDescription": "Cindrix TTRPG Codex Character Creator",
+    "longDescription": "A guided character builder for players and the GM: step-by-step creation, dice tray, training ledger, print and export."
   }
 }

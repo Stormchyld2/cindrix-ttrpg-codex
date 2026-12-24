@@ -8,7 +8,7 @@
   const archetypes = npcSections.find(s => s.id === "archetypes")!.tables[0].rows;
   const tiers = npcSections.find(s => s.id === "tiers")!.tables[0].rows;
 
-  /** The host (GM Command) can offer "Add to campaign"; it receives the NPC's name and a notes block. */
+  /** The host (the Codex) can offer "Add to campaign"; it receives the NPC's name and a notes block. */
   let { onAddToCampaign }: { onAddToCampaign?: (npc: { name: string; notes: string; archetype: string; tier: string; location: string }) => void } = $props();
 
   let open = $state(false);

@@ -151,7 +151,7 @@ describe("Maps screen", () => {
     await fireEvent.click(screen.getByTestId("live-map"));
     await waitFor(() => expect(screen.getByTestId("map-live-badge")).toBeTruthy());
   });
-  it("says so for an older GM Command and for nothing shared", async () => {
+  it("says so for an older Codex and for nothing shared", async () => {
     const st = mem({ "bb-os-profiles": JSON.stringify([{ token: key, base: "http://x", name: "" }]), ["bb-os-state:" + key]: JSON.stringify({ name: "Ana", balances: { bank: 0, cash: 0, accessible: 0 } }) });
     setup(st);
     await waitFor(() => expect(screen.getByTestId("maps-old")).toBeTruthy());

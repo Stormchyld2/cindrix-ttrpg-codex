@@ -1,7 +1,7 @@
 /// <reference types="node" />
 /**
- * Offline-first checks for Blackbox OS (mandatory guardrail): the player page, the sharing server that serves it and the
- * Android shell must work with no internet. They may reach only GM Command on the local network, at an address the player
+ * Offline-first checks for Codex Player Companion (mandatory guardrail): the player page, the sharing server that serves it and the
+ * Android shell must work with no internet. They may reach only the Codex on the local network, at an address the player
  * types or the GM link carries. These tests read the files and fail if anything points at the wider internet.
  */
 import { readFileSync } from "node:fs";
@@ -15,7 +15,7 @@ const page = read("apps/blackbox-os-web/player.html");
 const inert = [/w3\.org/, /^https?:\/\/(192\.168|10\.|172\.(1[6-9]|2\d|3[01])\.)\d*/];
 const urls = (text: string) => (text.match(/https?:\/\/[^\s"'`)<>]+/g) ?? []).filter((u) => !inert.some((r) => r.test(u)));
 
-describe("Blackbox OS offline guardrail", () => {
+describe("Codex Player Companion offline guardrail", () => {
   it("the player page contains no external URL", () => {
     expect(urls(page)).toEqual([]);
   });
@@ -41,7 +41,7 @@ describe("Blackbox OS offline guardrail", () => {
     expect(urls(rs)).toEqual([]);
   });
 
-  it("the Android shell bundles the Blackbox OS app and its policy allows no https or wildcard host", () => {
+  it("the Android shell bundles the Codex Player Companion app and its policy allows no https or wildcard host", () => {
     const conf = JSON.parse(read("apps/blackbox-os-android/src-tauri/tauri.conf.json"));
     const csp: string = conf.app.security.csp;
     expect(csp).toContain("default-src 'self'");

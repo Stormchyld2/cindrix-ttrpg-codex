@@ -1,4 +1,4 @@
-/** The character file shared by the Character Creator and GM Command, and how two copies of one character compare. */
+/** The character file shared by the Character Creator and the Codex, and how two copies of one character compare. */
 import { normalizeCharacter, type Character } from "./characters.svelte";
 
 export const FILE_FORMAT = "blackbox-character";

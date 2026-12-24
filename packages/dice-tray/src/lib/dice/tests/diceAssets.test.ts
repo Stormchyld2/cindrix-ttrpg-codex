@@ -23,7 +23,7 @@ const { join, relative } = (await import(/* @vite-ignore */ pathModule)) as {
 const root = (
   globalThis as unknown as { process: { cwd(): string } }
 ).process.cwd();
-// GM Command adaptation: npm workspaces hoist dependencies to the monorepo
+// The Codex adaptation: npm workspaces hoist dependencies to the monorepo
 // root, so look in this package first and then at the repository root.
 const packagedCandidates = [
   join(root, "node_modules/@3d-dice/dice-box/dist/assets"),

@@ -2,7 +2,7 @@
   "name": "@blackbox/dice-tray",
   "private": true,
   "version": "0.1.0",
-  "description": "The Blackbox Protocol dice tray (from dice-tray-standalone), shared by GM Command and Blackbox OS",
+  "description": "The Blackbox Protocol dice tray (from dice-tray-standalone), shared by the Codex and Codex Player Companion",
   "type": "module",
   "license": "MIT",
   "exports": {

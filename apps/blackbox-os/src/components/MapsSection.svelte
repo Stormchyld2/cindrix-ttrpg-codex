@@ -132,7 +132,7 @@
     if ("error" in prepared) { shareMsg = prepared.error; return; }
     const err = os.sendMail({ to: shareTo, subject: `Map: ${own.name || "Shared map"}`, body: shareText(shareNote, markers, shareMarkers), attachments: prepared.items });
     if (err) { shareMsg = err; return; }
-    shareMsg = "Sent. It waits in your Outbox until GM Command is reachable. Your own markers stay private unless you included them.";
+    shareMsg = "Sent. It waits in your Outbox until the Codex is reachable. Your own markers stay private unless you included them.";
     shareOpen = false; shareNote = "";
   }
   function makeFolder() { error = addMapFolder(book, newFolder); if (!error) { folder = newFolder.trim(); newFolder = ""; persist(); } }
@@ -176,7 +176,7 @@
         </div>
         <p class="muted" data-testid="map-hint">{tool === "marker" ? "Tap the map to place the marker." : tool === "move" ? "Tap the map to move the marker." : tool === "route" ? "Tap the map to add route points, then finish the route." : "Drag to move the map. Pinch or use the buttons to zoom and rotate."}</p>
       {:else}
-        <p class="muted" data-testid="map-missing">{gm ? "This map's picture is still downloading. Connect to GM Command to finish." : "This map's file is missing from this phone."}</p>
+        <p class="muted" data-testid="map-missing">{gm ? "This map's picture is still downloading. Connect to the Codex to finish." : "This map's file is missing from this phone."}</p>
       {/if}
 
       <div class="tools">
@@ -244,9 +244,9 @@
     <section class="card" data-testid="maps-shared">
       <h2>From your GM</h2>
       {#if !os.profile}
-        <p class="muted" data-testid="maps-unlinked">Link this character to GM Command to receive maps from your GM. You can still add your own maps below.</p>
+        <p class="muted" data-testid="maps-unlinked">Link this character to the Codex to receive maps from your GM. You can still add your own maps below.</p>
       {:else if os.view && os.view.maps === undefined}
-        <p class="muted" data-testid="maps-old">The GM Command you are linked to does not share maps yet.</p>
+        <p class="muted" data-testid="maps-old">The Codex you are linked to does not share maps yet.</p>
       {:else if !sharedMaps.length}
         <p class="muted" data-testid="maps-shared-empty">Nothing shared yet.</p>
       {/if}

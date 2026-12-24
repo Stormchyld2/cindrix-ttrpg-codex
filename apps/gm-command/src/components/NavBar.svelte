@@ -1,7 +1,7 @@
 <script lang="ts">
   /** Left navigation of the main program. */
   import { ShoppingCart, Landmark, ClipboardList, LayoutDashboard, FileText, Map as MapIcon, Settings, UserPlus, Users } from "lucide-svelte";
-  import emblem from "../assets/bp-emblem-128.png";
+  import emblem from "../assets/codex-mark-128.png";
   import { nav, type View } from "../lib/nav.svelte";
   import { ui } from "../lib/ui.svelte";
 
@@ -20,7 +20,7 @@
 <nav class="nav" aria-label="Main">
   <div class="nav__brand">
     <img src={emblem} alt="" width="34" height="34" />
-    <span>GM Command</span>
+    <span>Codex</span>
   </div>
   <ul>
     {#each items as { view, label, Icon } (view)}

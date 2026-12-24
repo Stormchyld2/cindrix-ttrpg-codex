@@ -1,11 +1,11 @@
 [package]
-name = "blackbox-gm-command"
+name = "cindrix-ttrpg-codex"
 version = "0.1.0"
-description = "Blackbox GM Command"
+description = "Cindrix TTRPG Codex"
 edition = "2021"
 
 [lib]
-name = "blackbox_gm_command_lib"
+name = "cindrix_ttrpg_codex_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
 
 [build-dependencies]

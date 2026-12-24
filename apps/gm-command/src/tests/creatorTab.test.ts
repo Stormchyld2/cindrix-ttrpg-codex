@@ -24,7 +24,7 @@ describe("Character Creator tab", () => {
     expect(screen.getByTestId("start")).toBeTruthy();
   });
 
-  it("saves into GM Command's own characters, so the Characters tab shows them", async () => {
+  it("saves into the Codex's own characters, so the Characters tab shows them", async () => {
     render(App);
     await fireEvent.click(screen.getByTestId("nav-creator"));
     await fireEvent.click(screen.getByTestId("start"));
@@ -41,7 +41,7 @@ describe("Character Creator tab", () => {
     await fireEvent.click(screen.getByTestId("start"));
     await tick();
     expect((screen.getByTestId("gm-mode") as HTMLInputElement).checked).toBe(true);
-    // GM Command keeps its own tray button; the creator adds no second one or dock.
+    // The Codex keeps its own tray button; the creator adds no second one or dock.
     expect(screen.getAllByTestId("open-dice")).toHaveLength(1);
     diceTray.open();
     await tick();

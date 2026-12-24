@@ -2,7 +2,7 @@
   "name": "@blackbox/creator-ui",
   "private": true,
   "version": "0.1.0",
-  "description": "The Blackbox Character Creator wizard, shared by the standalone creator apps and the GM Command Character Creator tab",
+  "description": "The Codex Character Creator wizard, shared by the standalone creator apps and the Codex Character Creator tab",
   "type": "module",
   "exports": {
     ".": "./src/index.ts",

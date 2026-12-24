@@ -1,5 +1,5 @@
 /*
- * Blackbox Character Creator: the shared Blackbox working palette (dark, same as GM Command).
+ * Codex Character Creator: the shared Blackbox working palette (dark, same as the Codex).
  * The colors come from @blackbox/shared-ui tokens.css; this block only gives the creator's older
  * names (--paper, --ink, --rule) to those shared tokens, so every Blackbox Protocol program stays
  * in step when the shared palette changes. Only the printed sheet keeps its own look (it is the

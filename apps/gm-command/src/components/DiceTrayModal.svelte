@@ -9,7 +9,7 @@
    */
   import { diceTray } from "@blackbox/dice-tray";
   import DiceTray from "@blackbox/dice-tray/DiceTray.svelte";
-  import mutedLogo from "../assets/blackbox-protocol-logo-muted.png";
+  import mutedLogo from "../assets/codex-wordmark-muted.png";
 </script>
 
 {#if diceTray.isOpen}

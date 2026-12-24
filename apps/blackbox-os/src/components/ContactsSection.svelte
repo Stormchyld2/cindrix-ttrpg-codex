@@ -51,7 +51,7 @@
     {#if os.profile}
       <section class="gmbox" aria-label="From your GM" data-testid="gm-contacts">
         <h3>From your GM</h3>
-        {#if os.view?.contacts === undefined}<p class="muted">The GM Command you are linked to does not share contacts yet.</p>
+        {#if os.view?.contacts === undefined}<p class="muted">The Codex you are linked to does not share contacts yet.</p>
         {:else if !os.view.contacts.length}<p class="muted" data-testid="gm-contacts-empty">Nothing shared with you yet.</p>{/if}
         {#each os.view?.contacts ?? [] as c (c.id)}
           <article class="gm" data-testid="gm-contact">

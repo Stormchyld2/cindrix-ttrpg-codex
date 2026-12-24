@@ -14,15 +14,15 @@
   const money = (c: number) => `${c < 0 ? "-" : ""}$${(Math.abs(c) / 100).toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ",")}`;
   const era = $derived(os.era);
   const v = $derived(os.view);
-  const linkText = $derived(os.link === "connected" ? "Connected to GM Command" : os.link === "offline" ? "Offline: showing what GM Command last confirmed" : "Not connected");
-  // A character made on this device, even with no GM Command link: the widget shows it instead of the empty box.
+  const linkText = $derived(os.link === "connected" ? "Connected to the Codex" : os.link === "offline" ? "Offline: showing what the Codex last confirmed" : "Not connected");
+  // A character made on this device, even with no Codex link: the widget shows it instead of the empty box.
   const local = $derived(characters.list.find((c) => c.id === os.characterId) ?? characters.list[0]);
   const portrait = $derived(os.profile ? v?.character?.portrait : local?.portrait);
   const eraName = $derived(ERA_LABEL[era.era]);
 </script>
 
 <main class="home" data-testid="home">
-  <header class="brand"><span class="logo" aria-label="Blackbox OS">BLACKBOX <b>OS</b></span></header>
+  <header class="brand"><span class="logo" aria-label="Codex Player Companion">CINDRIX <b>CODEX</b></span></header>
 
   {#if os.notice}
     <p class="notice" role="status" data-testid="home-notice">{os.notice} <button class="chip" onclick={() => (os.notice = "")}>Dismiss</button></p>
@@ -65,13 +65,13 @@
         </span>
       </button>
       <div class="widget__row">
-        <button class="chip" data-testid="widget-connection" onclick={() => nav.open("settings", "add-profile")}>Not linked to GM Command: tap to link this character</button>
+        <button class="chip" data-testid="widget-connection" onclick={() => nav.open("settings", "add-profile")}>Not linked to the Codex: tap to link this character</button>
         {#if local.conditions.length}<button class="chip" data-testid="widget-conditions" onclick={() => nav.open("characters")}>Conditions: {local.conditions.join(", ")}</button>{/if}
       </div>
     {:else}
       <div class="widget__main" data-testid="widget-profile-empty">
         <strong>No profile yet</strong>
-        <span class="muted">You can look around and make a character without GM Command. Add a profile when your GM gives you a link.</span>
+        <span class="muted">You can look around and make a character without the Codex. Add a profile when your GM gives you a link.</span>
       </div>
       <div class="widget__row">
         <button class="primary" data-testid="add-profile" onclick={() => nav.open("settings", "add-profile")}>Add profile</button>

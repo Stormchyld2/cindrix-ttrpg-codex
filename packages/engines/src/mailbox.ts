@@ -1,5 +1,5 @@
 /**
- * Player requests over the store-and-forward mailbox (F33). The player app only submits requests; GM Command validates and
+ * Player requests over the store-and-forward mailbox (F33). The player app only submits requests; the Codex validates and
  * commits them on the authoritative ledger and answers with an acknowledgment. Everything here is pure and idempotent: a
  * replayed or out-of-order request gets the stored answer and never moves money twice. `playerView` is the ONLY data a
  * player client may receive, so GM-only fields never leave the GM host.

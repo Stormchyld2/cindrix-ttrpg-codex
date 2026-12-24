@@ -1,6 +1,6 @@
 /**
  * Cindrix Financial purchase financing (F18B). Pure, deterministic and integer-only: every amount is a whole number of
- * minor currency units (USD cents for the Core baseline). Nothing here changes campaign state; the GM Command ledger
+ * minor currency units (USD cents for the Core baseline). Nothing here changes campaign state; the Codex ledger
  * applies the results. All numbers live in FINANCING_DEFAULTS and are PROPOSED WORKING DEFAULTS pending the owner's
  * numerical ratification and playtest (F18B header), so no app may type them again.
  */

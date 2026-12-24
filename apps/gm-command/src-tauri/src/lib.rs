@@ -1,4 +1,4 @@
-//! Blackbox GM Command desktop shell.
+//! Cindrix TTRPG Codex desktop shell.
 //!
 //! The app runs in the webview. The shell adds casting: a second, chrome-free
 //! window (label "cast") that the GM window feeds with player-facing images,
@@ -51,7 +51,7 @@ fn open_cast_window(app: AppHandle, monitor: Option<usize>) -> Result<(), String
     let monitors = app.available_monitors().map_err(|e| e.to_string())?;
     let target = monitor.and_then(|i| monitors.get(i));
     let window = WebviewWindowBuilder::new(&app, CAST_LABEL, WebviewUrl::App("index.html?cast=1".into()))
-        .title("Blackbox cast display")
+        .title("Codex cast display")
         .inner_size(1280.0, 720.0)
         .decorations(false)
         .focused(false)
@@ -132,7 +132,7 @@ fn lan_cast_blank(state: tauri::State<'_, LanCast>) -> Result<(), String> {
     Ok(())
 }
 
-/// The optional Blackbox OS companion link (player page + per-character requests).
+/// The optional Codex Player Companion link (player page + per-character requests).
 #[derive(Default)]
 struct Companion(Mutex<Option<companion::Server>>);
 
@@ -160,7 +160,7 @@ fn companion_stop(state: tauri::State<'_, Companion>) -> Result<(), String> {
     Ok(())
 }
 
-/// GM Command's own tokens and already-filtered views. Never a campaign.
+/// The Codex's own tokens and already-filtered views. Never a campaign.
 #[tauri::command]
 fn companion_publish(state: tauri::State<'_, Companion>, tokens: std::collections::HashMap<String, String>, views: std::collections::HashMap<String, String>) -> Result<(), String> {
     match state.0.lock().map_err(|e| e.to_string())?.as_ref() {
@@ -177,7 +177,7 @@ fn companion_catalogue(state: tauri::State<'_, Companion>, json: String) -> Resu
     }
 }
 
-/// Replace the files GM Command grants to one character: (id, mime, base64 bytes). Rejected whole if any is bad.
+/// Replace the files the Codex grants to one character: (id, mime, base64 bytes). Rejected whole if any is bad.
 #[tauri::command]
 fn companion_publish_assets(state: tauri::State<'_, Companion>, character: String, files: Vec<(String, String, String)>) -> Result<(), String> {
     match state.0.lock().map_err(|e| e.to_string())?.as_ref() {
@@ -242,5 +242,5 @@ pub fn run() {
         .manage(Companion::default())
         .invoke_handler(tauri::generate_handler![list_monitors, open_cast_window, close_cast_window, lan_cast_start, lan_cast_stop, lan_cast_show, lan_cast_blank, dlna_discover, dlna_push, dlna_stop, companion_start, companion_stop, companion_publish, companion_catalogue, companion_publish_assets, companion_take])
         .run(tauri::generate_context!())
-        .expect("error while running Blackbox GM Command");
+        .expect("error while running Cindrix TTRPG Codex");
 }

@@ -2,5 +2,5 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 fn main() {
-    blackbox_gm_command_lib::run()
+    cindrix_ttrpg_codex_lib::run()
 }

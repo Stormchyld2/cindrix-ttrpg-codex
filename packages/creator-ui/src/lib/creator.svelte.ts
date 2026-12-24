@@ -9,7 +9,7 @@ const STEP_KEY = "blackbox-character-creator:step";
 
 let current: CharacterStore | null = null;
 /**
- * Use a host's character store instead of the creator's own, so the GM Command
+ * Use a host's character store instead of the creator's own, so the Codex
  * tab and Characters tab show the same characters. Call before the creator renders.
  */
 export function useCharacterStore(store: CharacterStore) {
@@ -122,7 +122,7 @@ export const session = new Session();
 
 /**
  * The GM's campaign file (era, resource tier, optional rules). A player imports
- * it once; GM Command's tab supplies the GM's own campaign instead, so there
+ * it once; the Codex's tab supplies the GM's own campaign instead, so there
  * `managed` is true and nothing is stored or removable here. A character is only
  * seeded from it when created, or when the person applies it, never silently.
  */
@@ -152,7 +152,7 @@ class CampaignContext {
     this.file = null;
     try { localStorage.removeItem(CAMPAIGN_KEY); } catch { /* storage may be blocked */ }
   }
-  /** The host app (GM Command) supplies the campaign directly. */
+  /** The host app (the Codex) supplies the campaign directly. */
   host(file: CampaignFile | null) {
     this.managed = true;
     this.file = file;

@@ -1,7 +1,7 @@
 <script lang="ts">
   /**
    * Shop Online with no connection: browse the catalogue bundled with this version. Ordering, financing and the GM's
-   * approvals go through GM Command, so once a profile is added the shop opens the full page (cart and checkout) instead.
+   * approvals go through the Codex, so once a profile is added the shop opens the full page (cart and checkout) instead.
    * Dead Zone has its own Suppliers directory, which is not part of this build yet.
    */
   import { market } from "@blackbox/rules";

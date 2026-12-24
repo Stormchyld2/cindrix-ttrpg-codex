@@ -9,7 +9,7 @@
   const os = useOs();
   const PANELS = [
     { id: "profiles", title: "Character profiles", hint: "Add, switch or remove" },
-    { id: "connection", title: "Connection and sync", hint: "GM Command link, last sync, waiting requests" },
+    { id: "connection", title: "Connection and sync", hint: "The Codex link, last sync, waiting requests" },
     { id: "preferences", title: "Application preferences", hint: "Theme, text size, motion" },
     { id: "storage", title: "Storage and data", hint: "Backup, restore, clear cache" },
     { id: "information", title: "Information", hint: "Version, guide, credits, licences" },
@@ -17,7 +17,7 @@
   const panel = $derived(nav.panel === "add-profile" ? "profiles" : nav.panel);
   const title = $derived(PANELS.find((p) => p.id === panel)?.title ?? "Settings");
   const stamp = (iso: string) => (iso ? iso.slice(0, 19).replace("T", " ") + " UTC" : "never");
-  const connection = $derived(os.link === "connected" ? "Connected to GM Command" : os.link === "offline" ? "Offline: showing what GM Command last confirmed" : "Not connected");
+  const connection = $derived(os.link === "connected" ? "Connected to the Codex" : os.link === "offline" ? "Offline: showing what the Codex last confirmed" : "Not connected");
 
   let link = $state(""), address = $state(""), addError = $state("");
   function add() {
@@ -52,13 +52,13 @@
   async function restore() {
     if (!pendingRestore || typeof pendingRestore === "string") return;
     const err = restoreBackup(os.store, pendingRestore) || (await restoreFiles(os.blobs, pendingRestore));
-    note = err || "Restored. Waiting requests carry their own ids, so GM Command never applies one twice.";
+    note = err || "Restored. Waiting requests carry their own ids, so the Codex never applies one twice.";
     pendingRestore = null;
     os.refresh();
   }
   function clear() {
     const n = clearCache(os.store as KeyedStore);
-    note = `Cleared ${n} cached item${n === 1 ? "" : "s"}. Your profiles, waiting requests and characters were kept. GM Command sends the data again on the next sync.`;
+    note = `Cleared ${n} cached item${n === 1 ? "" : "s"}. Your profiles, waiting requests and characters were kept. The Codex sends the data again on the next sync.`;
     os.refresh();
   }
 </script>
@@ -81,12 +81,12 @@
     <h2>{title}</h2>
 
     {#if panel === "profiles"}
-      <p class="muted">Each character on this phone is a profile. Linking to GM Command attaches the link to that character, and its notes, contacts and waiting requests stay with it.</p>
+      <p class="muted">Each character on this phone is a profile. Linking to the Codex attaches the link to that character, and its notes, contacts and waiting requests stay with it.</p>
       <ul class="plain">
         {#each os.roster as r (r.id)}
           {@const lp = os.linkOf(r.id)}
           <li class="profile" data-testid="character-row">
-            <span><strong>{r.name || "Unnamed character"}</strong><span class="muted">{r.occupation || "No occupation yet"} · {lp ? `Linked to ${lp.base || "GM Command"}` : "Not linked to GM Command"}{os.characterId === r.id ? " · active" : ""}</span></span>
+            <span><strong>{r.name || "Unnamed character"}</strong><span class="muted">{r.occupation || "No occupation yet"} · {lp ? `Linked to ${lp.base || "the Codex"}` : "Not linked to the Codex"}{os.characterId === r.id ? " · active" : ""}</span></span>
             <span class="acts">
               {#if os.characterId !== r.id}<button data-testid="character-switch-row" onclick={() => os.selectCharacter(r.id)}>Switch</button>{/if}
               {#if !lp}<button data-testid="character-link" onclick={() => { os.selectCharacter(r.id); nav.open("settings", "add-profile"); }}>Link to GM</button>
@@ -94,8 +94,8 @@
             </span>
           </li>
           {#if confirmRemove === "char:" + r.id}
-            <li class="confirm" aria-label="Disconnect from GM Command">
-              <p>Disconnect {r.name || "this character"} from GM Command? Its waiting requests and saved view on this device are deleted. The character, its notes and its contacts are kept.</p>
+            <li class="confirm" aria-label="Disconnect from the Codex">
+              <p>Disconnect {r.name || "this character"} from the Codex? Its waiting requests and saved view on this device are deleted. The character, its notes and its contacts are kept.</p>
               <span class="acts"><button data-testid="remove-cancel" onclick={() => (confirmRemove = "")}>Keep it</button><button class="primary" data-testid="disconnect-confirm" onclick={() => { os.disconnect(r.id); confirmRemove = ""; }}>Disconnect</button></span>
             </li>
           {/if}
@@ -119,16 +119,16 @@
       </ul>
       {#if attachError}<p class="error" role="alert" data-testid="attach-error">{attachError}</p>{/if}
       <section class="card" aria-label="Add profile" data-testid="add-profile-panel">
-        <h3>{os.character ? `Link ${os.character.name || "this character"} to GM Command` : "Add a GM link"}</h3>
+        <h3>{os.character ? `Link ${os.character.name || "this character"} to the Codex` : "Add a GM link"}</h3>
         {#if !os.character}<p class="muted">Make or import your character first and the link will belong to it. You can also add the link now and attach it to a character later.</p>{/if}
         {#if os.character && os.linkOf(os.character.id)}<p class="muted">This character already has a link. Adding another replaces it; the old link stays in the list above until you remove it.</p>{/if}
         <ol class="steps">
-          <li>On the computer, open GM Command and turn on sharing.</li>
+          <li>On the computer, open the Codex and turn on sharing.</li>
           <li>Find your character's link and paste it below. If you only have the key, type the key and the address shown next to it.</li>
           <li>Keep this device on the same Wi-Fi as the computer. After that you can use the app offline; it syncs when you reconnect.</li>
         </ol>
         <label>Link or access key from your GM<input data-testid="profile-link" bind:value={link} autocomplete="off" /></label>
-        <label>GM Command address (only if you typed a key)<input data-testid="profile-address" bind:value={address} placeholder="http://192.168.1.5:8788" autocomplete="off" /></label>
+        <label>The Codex address (only if you typed a key)<input data-testid="profile-address" bind:value={address} placeholder="http://192.168.1.5:8788" autocomplete="off" /></label>
         {#if addError}<p class="error" role="alert" data-testid="add-error">{addError}</p>{/if}
         <button class="primary" data-testid="profile-add" onclick={add}>{os.character ? "Link character" : "Add link"}</button>
       </section>
@@ -137,10 +137,10 @@
         <div><dt>Status</dt><dd data-testid="conn-status">{connection}</dd></div>
         <div><dt>Last sync</dt><dd data-testid="conn-last">{stamp(os.lastSync)}</dd></div>
         <div><dt>Requests waiting</dt><dd data-testid="conn-pending">{os.pending}</dd></div>
-        <div><dt>Era</dt><dd data-testid="conn-era">{ERA_LABEL[os.era.era]} ({os.era.source === "gm" ? "from GM Command" : os.era.source === "last-confirmed" ? "last confirmed by GM Command" : "from your character sheet"}){os.era.mismatch ? " · differs from your character sheet's era; the sheet is not changed" : ""}</dd></div>
+        <div><dt>Era</dt><dd data-testid="conn-era">{ERA_LABEL[os.era.era]} ({os.era.source === "gm" ? "from the Codex" : os.era.source === "last-confirmed" ? "last confirmed by the Codex" : "from your character sheet"}){os.era.mismatch ? " · differs from your character sheet's era; the sheet is not changed" : ""}</dd></div>
       </dl>
-      {#if !os.profile}<p>You are not linked to a GM Command yet. Add a profile to connect.</p>{/if}
-      {#if os.link === "offline"}<p class="muted">GM Command could not be reached. Check that it is running with sharing on and that you are on the same Wi-Fi. Waiting requests are kept and sent when it is reachable.</p>{/if}
+      {#if !os.profile}<p>You are not linked to a Codex yet. Add a profile to connect.</p>{/if}
+      {#if os.link === "offline"}<p class="muted">The Codex could not be reached. Check that it is running with sharing on and that you are on the same Wi-Fi. Waiting requests are kept and sent when it is reachable.</p>{/if}
       <button data-testid="reconnect" disabled={!os.profile} onclick={() => os.poll()}>Reconnect now</button>
     {:else if panel === "preferences"}
       <label>Theme<select data-testid="pref-theme" value={os.prefs.theme} onchange={(e) => os.setPrefs({ theme: e.currentTarget.value as "dark" | "light" })}><option value="dark">Dark</option><option value="light">Light</option></select></label>
@@ -162,10 +162,10 @@
       {#if note}<p role="status" data-testid="storage-note">{note}</p>{/if}
     {:else if panel === "information"}
       <dl class="facts">
-        <div><dt>Blackbox OS</dt><dd data-testid="info-version">Version 0.1.0 (first player build)</dd></div>
+        <div><dt>Codex Player Companion</dt><dd data-testid="info-version">Version 0.1.0 (first player build)</dd></div>
       </dl>
       <h3>Guide</h3>
-      <p>Blackbox OS is your companion for Blackbox Protocol. You can make characters and use the dice tray with no connection. Add a profile with the link your GM shows to see your money, shop and the rest of what your GM shares.</p>
+      <p>The Codex Player Companion is the player app for games run with Cindrix TTRPG Codex. You can make characters and use the dice tray with no connection. Add a profile with the link your GM shows to see your money, shop and the rest of what your GM shares.</p>
       <h3>Credits and licences</h3>
       <ul class="plain muted">
         <li>Blackbox Protocol rules and setting: Jason.</li>

@@ -85,7 +85,7 @@
       {#if tab === "appearance"}
         <fieldset>
           <legend>Interface accent</legend>
-          <p class="help">Colours selected tabs and active controls. The Blackbox logo stays red.</p>
+          <p class="help">Colours selected tabs and active controls. The Codex mark does not change.</p>
           <div class="swatches">
             {#each ACCENTS as accent (accent.id)}
               <label class="swatch" class:selected={s.accent === accent.id}>

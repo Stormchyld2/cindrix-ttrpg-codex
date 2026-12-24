@@ -114,7 +114,7 @@ describe("campaign builder", () => {
     expect(copy.name).toBe("Round trip");
     expect(copy.pcs[0].name).toBe("Ana");
     expect(() => parseCampaign("nope")).toThrow(/not a campaign/);
-    expect(() => parseCampaign(JSON.stringify({ hello: 1 }))).toThrow(/not a Blackbox GM Command campaign/);
+    expect(() => parseCampaign(JSON.stringify({ hello: 1 }))).toThrow(/not a Cindrix TTRPG Codex campaign/);
   });
 
   it("keeps only known fields when loading", () => {

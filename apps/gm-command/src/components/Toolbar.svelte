@@ -1,6 +1,6 @@
 <script lang="ts">
   import { ArrowLeft, ChevronDown, ChevronRight, Dices, Map as MapIcon, Maximize, Minimize, MonitorPlay, NotebookPen, Search, Settings } from "lucide-svelte";
-  import emblem from "../assets/bp-emblem-128.png";
+  import emblem from "../assets/codex-mark-128.png";
   import { campaign } from "../lib/campaign.svelte";
   import { ui } from "../lib/ui.svelte";
   import EraSelect from "./EraSelect.svelte";
@@ -44,7 +44,7 @@
     </button>
     <span class="toolbar__sep" aria-hidden="true"></span>
     <img src={emblem} alt="" width="30" height="30" />
-    <span class="toolbar__name">GM Command</span>
+    <span class="toolbar__name">Codex</span>
     <span class="toolbar__sep" aria-hidden="true"></span>
     <h1 class="toolbar__screen">GM Screen</h1>
   </div>

@@ -45,7 +45,7 @@ describe("GM Screen", () => {
     render(App);
     await fireEvent.click(screen.getByTestId("open-dice"));
     const logo = document.querySelector(".dice-tray__mat-logo") as HTMLImageElement;
-    expect(logo.getAttribute("src")).toContain("blackbox-protocol-logo-muted");
+    expect(logo.getAttribute("src")).toContain("codex-wordmark-muted");
     expect(logo.getAttribute("alt")).toBe("");
   });
 

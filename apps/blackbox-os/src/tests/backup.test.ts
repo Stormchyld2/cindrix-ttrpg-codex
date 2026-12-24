@@ -8,7 +8,7 @@ function store(init: Record<string, string> = {}, full = false) {
 
 describe("backup", () => {
   const data = { "bb-os-profiles": "[1]", "bb-os-queue:k": "[2]", "blackbox-character-creator:characters": "[3]", "other-app": "x" };
-  it("saves only Blackbox OS and creator keys, and restores them", () => {
+  it("saves only Codex Player Companion and creator keys, and restores them", () => {
     const b = makeBackup(store(data), new Date("2026-12-03T10:00:00Z"));
     expect(Object.keys(b.entries).sort()).toEqual(["bb-os-profiles", "bb-os-queue:k", "blackbox-character-creator:characters"]);
     const parsed = parseBackup(JSON.stringify(b));
@@ -18,8 +18,8 @@ describe("backup", () => {
     expect(target.m.get("bb-os-queue:k")).toBe("[2]");
   });
   it("refuses other files, newer versions and foreign keys", () => {
-    expect(parseBackup("nope")).toContain("not a Blackbox OS backup");
-    expect(parseBackup(JSON.stringify({ format: "other" }))).toContain("not a Blackbox OS backup");
+    expect(parseBackup("nope")).toContain("not a Codex Player Companion backup");
+    expect(parseBackup(JSON.stringify({ format: "other" }))).toContain("not a Codex Player Companion backup");
     expect(parseBackup(JSON.stringify({ format: "blackbox-os-backup", version: 99, entries: {} }))).toContain("newer version");
     const p = parseBackup(JSON.stringify({ format: "blackbox-os-backup", version: 1, entries: { "evil-key": "x", "bb-os-prefs": "{}" } }));
     expect(Object.keys((p as { entries: object }).entries)).toEqual(["bb-os-prefs"]);

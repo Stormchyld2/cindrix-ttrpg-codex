@@ -1,7 +1,7 @@
 <script lang="ts">
   /**
    * Characters: the existing Character Creator and sheet viewer (packages/creator-ui, packages/sheet-ui), embedded as they are.
-   * It works with no GM Command: characters are saved on this device. With a profile, a character can also be sent to the GM,
+   * It works with no Codex: characters are saved on this device. With a profile, a character can also be sent to the GM,
    * who accepts or declines it. The creator's own screens are laid out for a wide window, so a phone layout pass is a separate,
    * device-tested step.
    */
@@ -34,7 +34,7 @@
     nav.home();
     return "";
   }
-  const WORD: Record<string, string> = { queued: "Waiting to reach GM Command", sent: "Sent", pending: "Waiting for the GM", accepted: "Accepted by the GM", rejected: "Declined by the GM", stale: "Replaced by a newer version", duplicate: "Already received" };
+  const WORD: Record<string, string> = { queued: "Waiting to reach the Codex", sent: "Sent", pending: "Waiting for the GM", accepted: "Accepted by the GM", rejected: "Declined by the GM", stale: "Replaced by a newer version", duplicate: "Already received" };
 </script>
 
 <div class="characters" data-testid="characters-section">
@@ -60,7 +60,7 @@
   {/if}
   <section class="send" aria-label="Import a character" data-testid="import-card">
     <h2>Import a character</h2>
-    <p class="muted">Add a character file that is already on this phone (made in the Blackbox Character Creator or exported from GM Command).</p>
+    <p class="muted">Add a character file that is already on this phone (made in the Codex Character Creator or exported from the Codex).</p>
     <ImportCharacter store={characters} big />
   </section>
   <Creator embedded {onSave} />

@@ -1,5 +1,5 @@
-// Builds the Blackbox OS app (apps/blackbox-os: home screen, characters, dice tray, finance and shop, settings) as this
-// Android shell's own front end, so the app opens and works with no connection. It talks to GM Command's sharing server over
+// Builds the Codex Player Companion app (apps/blackbox-os: home screen, characters, dice tray, finance and shop, settings) as this
+// Android shell's own front end, so the app opens and works with no connection. It talks to the Codex's sharing server over
 // the Wi-Fi only when one is reachable. One Svelte/Vite build serves Android and the browser (decision D5).
 import { execFileSync } from "node:child_process";
 import { dirname, resolve } from "node:path";

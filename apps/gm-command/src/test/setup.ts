@@ -9,7 +9,7 @@ if (typeof globalThis.ResizeObserver === "undefined") {
 
 
 /**
- * Offline guard. GM Command must work with no network at all, so any test
+ * Offline guard. The Codex must work with no network at all, so any test
  * that reaches for the network fails: fetch, XMLHttpRequest, WebSocket,
  * EventSource, sendBeacon and Image loads are watched, and only same-origin
  * or data/blob URLs are allowed.
@@ -61,7 +61,7 @@ afterEach(() => {
   cleanup();
   localStorage.clear();
   campaign.reloadFromDisk();
-  expect(networkAttempts, "GM Command must work offline: no network requests").toEqual([]);
+  expect(networkAttempts, "The Codex must work offline: no network requests").toEqual([]);
 });
 
 vi.mock("@tauri-apps/api/core", () => ({ invoke: vi.fn() }));

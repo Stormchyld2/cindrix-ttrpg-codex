@@ -1,16 +1,16 @@
-//! Blackbox OS companion link (Cindrix Financial). Opt-in, LAN only, no internet.
+//! Codex Player Companion link (Cindrix Financial). Opt-in, LAN only, no internet.
 //!
 //! Serves the player page and two endpoints, each behind a per-character access
 //! token (Bearer header or `?t=`):
-//!   GET  /api/state    the already privacy-filtered view GM Command published for that character
-//!   POST /api/request  a player envelope, queued for GM Command to apply
-//!   GET  /api/assets   manifest [{id,mime,size}] of the files GM Command granted to that character
+//!   GET  /api/state    the already privacy-filtered view the Codex published for that character
+//!   POST /api/request  a player envelope, queued for the Codex to apply
+//!   GET  /api/assets   manifest [{id,mime,size}] of the files the Codex granted to that character
 //!   GET  /api/asset/<id>  one granted file (never another character's; ids are content hashes)
 //!
 //! This module never reads a campaign and never decides anything. It only holds
 //! (a) token -> character id, (b) the last published view per character, and
 //! (c) an inbox of requests. The character id attached to a queued request is the
-//! one the TOKEN belongs to, never one the client claims. GM Command drains the
+//! one the TOKEN belongs to, never one the client claims. The Codex drains the
 //! inbox, applies each request to the ledger, persists, then republishes views.
 //! Standard library plus serde_json only.
 
@@ -39,13 +39,13 @@ const PAGE: &str = include_str!("../../../blackbox-os-web/player.html");
 pub struct Shared {
     /// token -> character id
     pub tokens: HashMap<String, String>,
-    /// character id -> view JSON (already filtered by GM Command)
+    /// character id -> view JSON (already filtered by the Codex)
     pub views: HashMap<String, String>,
     /// { "authenticated": <character id>, "envelope": <json> }
     pub inbox: Vec<serde_json::Value>,
     /// Slim product list (JSON array) for the player's shop. Public reference data, same for everyone.
     pub catalogue: String,
-    /// character id -> asset id (64 lowercase hex, a SHA-256 of the bytes) -> file. Only what GM Command granted.
+    /// character id -> asset id (64 lowercase hex, a SHA-256 of the bytes) -> file. Only what the Codex granted.
     pub assets: HashMap<String, HashMap<String, Asset>>,
 }
 

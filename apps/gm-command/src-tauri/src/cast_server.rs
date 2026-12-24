@@ -162,7 +162,7 @@ fn handle(mut conn: TcpStream, key: &str, shown: &Mutex<Shown>) {
     }
     let head = method == "HEAD";
     if param(target, "k") != Some(key) {
-        return respond(&mut conn, "403 Forbidden", "text/plain", b"Open the address shown in Blackbox GM Command.");
+        return respond(&mut conn, "403 Forbidden", "text/plain", b"Open the address shown in Cindrix TTRPG Codex.");
     }
     let path = target.split('?').next().unwrap_or("");
     match path {
@@ -185,7 +185,7 @@ fn handle(mut conn: TcpStream, key: &str, shown: &Mutex<Shown>) {
 }
 
 /// Plain ES5 on purpose: runs on old smart-TV browsers. Polls once a second.
-const VIEWER: &str = r#"<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Blackbox cast</title>
+const VIEWER: &str = r#"<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Codex cast</title>
 <style>html,body{margin:0;height:100%;background:#000;overflow:hidden;cursor:none}img{position:fixed;left:0;top:0;width:100%;height:100%;object-fit:contain}</style></head>
 <body><img id="i" alt="" style="display:none"><script>
 var k=location.search.match(/k=([0-9a-f]+)/)[1],last=-1,img=document.getElementById('i');

@@ -374,7 +374,7 @@ export function parseCampaignFile(text: string): { campaign: Campaign; images: u
     throw new Error("That file is not a campaign file.");
   }
   const d = data as { app?: unknown; version?: unknown; campaign?: unknown; images?: unknown };
-  if (!d || d.app !== "blackbox-gm-command" || !d.campaign) throw new Error("That file is not a Blackbox GM Command campaign.");
+  if (!d || d.app !== "blackbox-gm-command" || !d.campaign) throw new Error("That file is not a Cindrix TTRPG Codex campaign.");
   if (d.version !== undefined && (typeof d.version !== "number" || !Number.isInteger(d.version) || d.version < 1 || d.version > SCHEMA_VERSION)) throw new Error("Unsupported campaign version. Open it with a compatible build.");
   if (typeof d.campaign !== "object" || Array.isArray(d.campaign)) throw new Error("Invalid campaign record.");
   const raw = d.campaign as Record<string, unknown>;

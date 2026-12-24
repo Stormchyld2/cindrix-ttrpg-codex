@@ -65,7 +65,7 @@
   {#if notice.text}<p class="notice" class:notice--error={notice.kind === "error"} role={notice.kind === "error" ? "alert" : "status"} data-testid="finance-notice">{notice.text}</p>{/if}
 
   <details class="comp" data-testid="companion">
-    <summary>Player companion (Blackbox OS on the Wi-Fi) · {companion.on ? "On" : "Off"}</summary>
+    <summary>Codex Player Companion on the Wi-Fi · {companion.on ? "On" : "Off"}</summary>
     <p class="muted small">Players open their own link on a phone or tablet to see their balances, send money and request early settlement. They see only their own figures, and nothing changes until it is confirmed here. Off until you turn it on; the link stops working when you stop sharing.</p>
     <div class="bar">
       {#if companion.on}

@@ -1,5 +1,5 @@
 /**
- * Characters that players made on their own device and sent for the GM to accept (Blackbox OS standalone creation).
+ * Characters that players made on their own device and sent for the GM to accept (Codex Player Companion standalone creation).
  * They wait in the finance ledger's pending list (so they are saved and backed up with the campaign) and change nothing
  * until the GM accepts. Accepting brings the sheet in as the player character it was sent for.
  */

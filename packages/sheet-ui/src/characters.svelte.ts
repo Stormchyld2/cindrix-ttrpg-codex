@@ -90,7 +90,7 @@ export interface Character {
   tierSource: "player" | "campaign";
   campaignId: string;
   campaignName: string;
-  /** Starting faction standing from the campaign file (read only; empty when the campaign sets none). Moves in play are the GM's, in GM Command. */
+  /** Starting faction standing from the campaign file (read only; empty when the campaign sets none). Moves in play are the GM's, in the Codex. */
   startingStanding: StartingStanding[];
   /** The optional rule switches of the campaign file this character was built under (read only; empty means all defaults). */
   campaignRules: OptionalRuleSwitches;

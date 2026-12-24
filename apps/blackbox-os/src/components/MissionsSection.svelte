@@ -1,6 +1,6 @@
 <script lang="ts">
   /**
-   * Missions & Jobs. Only the GM creates jobs; this board shows what GM Command shares with this character, works offline from
+   * Missions & Jobs. Only the GM creates jobs; this board shows what the Codex shares with this character, works offline from
    * the last confirmed copy, and queues applications with stable ids. Rewards are whatever the GM wrote, never calculated here.
    */
   import { useOs } from "../lib/context";
@@ -24,7 +24,7 @@
     const w = waiting(m);
     if (m.mine === "assigned") return "You are on this job";
     if (m.mine === "declined") return "The GM did not take you on";
-    if (m.mine === "applied" || w) return w?.status === "queued" ? "Application waiting to reach GM Command" : "Applied: waiting for the GM";
+    if (m.mine === "applied" || w) return w?.status === "queued" ? "Application waiting to reach the Codex" : "Applied: waiting for the GM";
     return "";
   };
   function apply(m: PlayerMission) {
@@ -38,13 +38,13 @@
   {#if !os.profile}
     <section class="card" data-testid="missions-unlinked">
       <h2>Missions & Jobs</h2>
-      <p>Jobs come from your GM. Link this character to GM Command to see the board and apply.</p>
-      <button class="primary" data-testid="missions-link" onclick={() => nav.open("settings", "add-profile")}>Link to GM Command</button>
+      <p>Jobs come from your GM. Link this character to the Codex to see the board and apply.</p>
+      <button class="primary" data-testid="missions-link" onclick={() => nav.open("settings", "add-profile")}>Link to the Codex</button>
     </section>
   {:else if jobs === undefined}
     <section class="card" data-testid="missions-old">
       <h2>Missions & Jobs</h2>
-      <p>The GM Command you are linked to does not share jobs yet. Update GM Command to see the board.</p>
+      <p>The Codex you are linked to does not share jobs yet. Update the Codex to see the board.</p>
     </section>
   {:else if open}
     <button class="chip" data-testid="mission-back" onclick={() => { openId = ""; error = ""; }}>Back to the board</button>
@@ -72,7 +72,7 @@
       <button class="chip" aria-pressed={tab === "mine"} data-testid="tab-mine" onclick={() => (tab = "mine")}>My jobs ({mine.length})</button>
       <button class="chip" aria-pressed={tab === "past"} data-testid="tab-past" onclick={() => (tab = "past")}>Past ({past.length})</button>
     </nav>
-    {#if os.link !== "connected"}<p class="muted">Showing what GM Command last confirmed. Applications are sent when it is reachable.</p>{/if}
+    {#if os.link !== "connected"}<p class="muted">Showing what the Codex last confirmed. Applications are sent when it is reachable.</p>{/if}
     {#if !list.length}<p class="muted" data-testid="missions-empty">{tab === "board" ? "No jobs on the board right now." : tab === "mine" ? "You are not on any job." : "Nothing here yet."}</p>{/if}
     <ul class="list">
       {#each list as m (m.id)}

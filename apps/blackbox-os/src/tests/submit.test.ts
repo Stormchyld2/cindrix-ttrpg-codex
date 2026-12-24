@@ -10,7 +10,7 @@ const mem = (init: Record<string, string> = {}) => { const m = new Map(Object.en
 const view = { name: "Ana", campaignId: "camp1", characterId: "ana", acks: [] as { id: string; status: string; message: string }[] };
 const ana = { id: "sheet-1", name: "Ana Reyes", version: 1, occupation: "Medic" };
 
-/** A GM Command stand-in that runs the real engine on the posted envelope. */
+/** A Codex stand-in that runs the real engine on the posted envelope. */
 function gm() {
   const s = { ledger: ok(setProfile(emptyLedger("camp1"), "ana", { cash: 0, bank: 0, netIncome: 0, lifestyle: 0 })), down: false, posts: 0 };
   const post = async (_url: string, init: { body: string }) => {
@@ -25,9 +25,9 @@ function gm() {
 }
 
 describe("sending a character to the GM", () => {
-  it("needs one earlier sync, because the slot and campaign come from GM Command", () => {
+  it("needs one earlier sync, because the slot and campaign come from the Codex", () => {
     const store = mem();
-    expect(queueSubmission(store, token, null, ana)).toContain("Connect to GM Command once");
+    expect(queueSubmission(store, token, null, ana)).toContain("Connect to the Codex once");
     expect(loadSubmissions(store, token)).toEqual([]);
   });
 
@@ -46,7 +46,7 @@ describe("sending a character to the GM", () => {
     expect(g.s.posts).toBe(1); // never resent once received
   });
 
-  it("stays queued offline and is sent once when GM Command is back; a restart in between changes nothing", async () => {
+  it("stays queued offline and is sent once when the Codex is back; a restart in between changes nothing", async () => {
     const store = mem(), g = gm();
     queueSubmission(store, token, view, ana);
     g.s.down = true;

@@ -1,8 +1,8 @@
 <script lang="ts">
   /**
-   * Mailbox: Inbox, Sent, Outbox, Drafts and Archive for this character. Messages are GM Command's record and are read
+   * Mailbox: Inbox, Sent, Outbox, Drafts and Archive for this character. Messages are the Codex's record and are read
    * offline from the last confirmed copy. Writing works offline too: a message waits in the Outbox with a stable id and
-   * goes out when GM Command is reachable. Attachments, and any era-specific delivery limits, are not part of this block.
+   * goes out when the Codex is reachable. Attachments, and any era-specific delivery limits, are not part of this block.
    */
   import { onDestroy } from "svelte";
   import { assetKey } from "../lib/assets";
@@ -98,20 +98,20 @@
     persist(saveDraft(st, newDraft({ to: r.toId, subject: r.subject, body: r.body, replyTo: r.replyTo })));
     openId = ""; folder = "drafts";
   }
-  const stateText = (r: Row) => r.state === "queued" ? "Waiting to reach GM Command" : r.state === "sent" ? "Sent: waiting for GM Command to confirm" : r.state === "held" ? "Waiting for your GM to release it" : r.state === "rejected" ? r.note : "";
+  const stateText = (r: Row) => r.state === "queued" ? "Waiting to reach the Codex" : r.state === "sent" ? "Sent: waiting for the Codex to confirm" : r.state === "held" ? "Waiting for your GM to release it" : r.state === "rejected" ? r.note : "";
 </script>
 
 <main class="mail" data-testid="mailbox-section">
   {#if !os.profile}
     <section class="card" data-testid="mail-unlinked">
       <h2>Mailbox</h2>
-      <p>Messages go through your GM. Link this character to GM Command to send and receive.</p>
-      <button class="primary" data-testid="mail-link" onclick={() => nav.open("settings", "add-profile")}>Link to GM Command</button>
+      <p>Messages go through your GM. Link this character to the Codex to send and receive.</p>
+      <button class="primary" data-testid="mail-link" onclick={() => nav.open("settings", "add-profile")}>Link to the Codex</button>
     </section>
   {:else if os.view && os.view.mail === undefined}
     <section class="card" data-testid="mail-old">
       <h2>Mailbox</h2>
-      <p>The GM Command you are linked to does not carry messages yet. Update GM Command to use the Mailbox.</p>
+      <p>The Codex you are linked to does not carry messages yet. Update the Codex to use the Mailbox.</p>
     </section>
   {:else}
     {#if error}<p class="error" role="alert" data-testid="mail-error">{error}</p>{/if}
@@ -137,7 +137,7 @@
           <button class="chip" data-testid="mail-save-draft" onclick={keepDraft}>Save as draft</button>
           <button class="chip" data-testid="mail-discard" onclick={() => { if (draft) persist(deleteDraft(st, draft.id)); draft = null; }}>Discard</button>
         </div>
-        {#if os.link !== "connected"}<p class="muted">You are offline. Sending keeps it in your Outbox until GM Command is reachable.</p>{/if}
+        {#if os.link !== "connected"}<p class="muted">You are offline. Sending keeps it in your Outbox until the Codex is reachable.</p>{/if}
       </article>
     {:else if open}
       <button class="chip" data-testid="mail-back" onclick={() => { openId = ""; confirmRemove = ""; }}>Back</button>
@@ -155,7 +155,7 @@
               <img src={urls[a.id]} alt={a.name} />
               <figcaption>{a.name} <button class="chip" data-testid="mail-attachment-save" onclick={() => save(a)}>Save to phone</button> <button class="chip" data-testid="mail-attachment-map" onclick={() => addToMaps(a, open.subject)}>Add to my maps</button></figcaption>
             {:else}
-              <figcaption data-testid="mail-attachment-pending">{a.name}: still downloading. Connect to GM Command to finish.</figcaption>
+              <figcaption data-testid="mail-attachment-pending">{a.name}: still downloading. Connect to the Codex to finish.</figcaption>
             {/if}
           </figure>
         {/each}

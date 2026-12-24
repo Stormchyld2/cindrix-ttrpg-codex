@@ -1,5 +1,5 @@
 /**
- * Blackbox OS companion link, GM side (Cindrix Financial CF-04). The desktop app serves the player page on the Wi-Fi; this
+ * Codex Player Companion link, GM side (Cindrix Financial CF-04). The desktop app serves the player page on the Wi-Fi; this
  * module is the only thing that touches the ledger on its behalf. Every 2 seconds it drains the requests players sent,
  * applies each through the same persist-first path as the GM's own actions, then publishes a privacy-filtered view per
  * character. Players only ever see what was confirmed here. Off until the GM turns it on.

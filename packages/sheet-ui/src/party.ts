@@ -1,4 +1,4 @@
-/** How a sheet is linked to a party member; supplied by the host app (GM Command's campaign). */
+/** How a sheet is linked to a party member; supplied by the host app (the Codex's campaign). */
 export type PartyPatch = {
   name: string;
   player: string;

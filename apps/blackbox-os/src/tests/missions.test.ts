@@ -34,7 +34,7 @@ describe("Missions screen", () => {
     open(mem()); go("#/missions");
     await waitFor(() => expect(screen.getByTestId("missions-unlinked")).toBeTruthy());
   });
-  it("says so when GM Command is too old to share jobs", async () => {
+  it("says so when the Codex is too old to share jobs", async () => {
     open(store(view())); go("#/missions");
     await waitFor(() => expect(screen.getByTestId("missions-old")).toBeTruthy());
   });
@@ -59,7 +59,7 @@ describe("Missions screen", () => {
     expect(screen.getByTestId("mission-detail").textContent).toContain("Goods, fair tickets");
     await fireEvent.input(screen.getByTestId("mission-note"), { target: { value: "I can repair it" } });
     await fireEvent.click(screen.getByTestId("mission-apply"));
-    await waitFor(() => expect(screen.getByTestId("mission-status").textContent).toContain("waiting to reach GM Command"));
+    await waitFor(() => expect(screen.getByTestId("mission-status").textContent).toContain("waiting to reach the Codex"));
     expect(screen.queryByTestId("mission-apply")).toBeNull();
     expect(loadSubmissions(st, key)[0]!.env.payload).toEqual({ missionId: "m1", note: "I can repair it" });
   });

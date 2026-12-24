@@ -1,6 +1,6 @@
 /// <reference types="node" />
 /**
- * Offline-first checks. GM Command ships everything it needs: rules data,
+ * Offline-first checks. The Codex ships everything it needs: rules data,
  * fonts, images and the dice assets. These tests read the source and the
  * Tauri config and fail if anything points at the network.
  */

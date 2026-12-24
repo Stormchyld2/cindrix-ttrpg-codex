@@ -16,7 +16,7 @@
   }
 
   onMount(() => {
-    document.title = "Blackbox cast display";
+    document.title = "Codex cast display";
     const channel = typeof BroadcastChannel === "undefined" ? null : new BroadcastChannel(CAST_CHANNEL);
     if (!channel) return;
     channel.onmessage = (e: MessageEvent<CastMessage>) => {

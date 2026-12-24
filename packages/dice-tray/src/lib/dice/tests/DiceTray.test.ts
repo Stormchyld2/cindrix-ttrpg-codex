@@ -278,7 +278,7 @@ describe("DiceTray", () => {
     diceTray.updateSettings({ diceColor: "amber" });
   });
 
-  it("prints the Blackbox Protocol logo into the mat as decoration only", async () => {
+  it("prints the Codex wordmark into the mat as decoration only", async () => {
     const { factory } = maxRenderer();
     await renderReady(factory);
     const logo = document.querySelector(".dice-tray__mat-logo") as HTMLImageElement;

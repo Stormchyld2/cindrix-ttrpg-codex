@@ -273,7 +273,7 @@ describe("shop with no connection", () => {
 });
 
 describe("home widget for a character made on this device", () => {
-  it("shows the created character instead of the empty box, with no GM Command link", async () => {
+  it("shows the created character instead of the empty box, with no Codex link", async () => {
     characters.list = [];
     characters.add({ name: "Ana Reyes", occupation: "Medic", conditions: ["Unwell"] });
     open();
@@ -281,7 +281,7 @@ describe("home widget for a character made on this device", () => {
     expect(screen.getByTestId("widget-profile").textContent).toContain("Medic");
     expect(screen.getByTestId("widget-profile").textContent).toContain("Blackbox Protocol");
     expect(screen.queryByTestId("widget-profile-empty")).toBeNull();
-    expect(screen.getByTestId("widget-connection").textContent).toContain("Not linked to GM Command");
+    expect(screen.getByTestId("widget-connection").textContent).toContain("Not linked to the Codex");
     expect(screen.getByTestId("widget-conditions").textContent).toContain("Unwell");
     expect(screen.queryByTestId("widget-funds")).toBeNull();
   });

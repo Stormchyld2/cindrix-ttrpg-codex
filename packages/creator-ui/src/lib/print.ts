@@ -1,7 +1,7 @@
 import { settings } from "./settings.svelte";
 /**
  * Print one element and nothing else. The creator can sit inside a host window
- * (GM Command's nav, top bar and scrolling view), so printing the page would
+ * (the Codex's nav, top bar and scrolling view), so printing the page would
  * print all of that. Before printing, everything that is not on the path to the
  * sheet is marked hidden, and the path itself is freed from fixed heights and
  * scrolling so the sheet flows across pages. The marks come off afterwards.

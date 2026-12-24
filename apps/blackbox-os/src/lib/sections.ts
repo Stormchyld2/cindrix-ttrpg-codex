@@ -1,4 +1,4 @@
-/** The twelve sections of Blackbox OS. `standalone` sections work with no GM Command connection. */
+/** The twelve sections of Codex Player Companion. `standalone` sections work with no Codex connection. */
 export type SectionId =
   | "characters" | "inventory" | "shop" | "financial" | "dice" | "evidence" | "notes" | "missions" | "maps"
   | "mailbox" | "contacts" | "settings";

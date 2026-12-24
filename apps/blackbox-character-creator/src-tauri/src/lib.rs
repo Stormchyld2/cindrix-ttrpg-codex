@@ -1,4 +1,4 @@
-//! Blackbox Character Creator desktop shell.
+//! Codex Character Creator desktop shell.
 //!
 //! The wizard runs entirely in the webview and works offline. Characters are
 //! saved in the webview's local storage and exported as files; no backend
@@ -8,5 +8,5 @@
 pub fn run() {
     tauri::Builder::default()
         .run(tauri::generate_context!())
-        .expect("error while running Blackbox Character Creator");
+        .expect("error while running Codex Character Creator");
 }

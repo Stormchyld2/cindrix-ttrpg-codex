@@ -55,7 +55,7 @@ describe("queueing a message", () => {
     expect(queueMessage(s, key, v as never, { to: "gm", fromName: "", subject: "", body: " " })).toContain("Write");
     expect(queueMessage(mem(), key, null, { to: "gm", fromName: "", subject: "x", body: "" })).toContain("Connect");
   });
-  it("an Outbox row disappears once GM Command's copy is in the view, and a refusal stays", () => {
+  it("an Outbox row disappears once the Codex's copy is in the view, and a refusal stays", () => {
     const s = store(v);
     queueMessage(s, key, v as never, { to: "ben", fromName: "Ana", subject: "A", body: "b" }, 1000);
     const subs = loadSubmissions(s, key);
@@ -70,7 +70,7 @@ describe("queueing a message", () => {
 describe("Mailbox screen", () => {
   const open = (st: ReturnType<typeof mem>) => render(App, { state: new OsState(st, (() => Promise.reject(new TypeError("offline"))) as never) });
 
-  it("asks to link, and says so when GM Command is too old", async () => {
+  it("asks to link, and says so when the Codex is too old", async () => {
     const r = open(mem()); go("#/mailbox");
     await waitFor(() => expect(screen.getByTestId("mail-unlinked")).toBeTruthy());
     r.unmount();
@@ -89,7 +89,7 @@ describe("Mailbox screen", () => {
     expect((screen.getByTestId("mail-subject") as HTMLInputElement).value).toBe("Re: Docks");
     await fireEvent.input(screen.getByTestId("mail-body"), { target: { value: "On my way." } });
     await fireEvent.click(screen.getByTestId("mail-send"));
-    await waitFor(() => expect(screen.getByTestId("mail-item").textContent).toContain("Waiting to reach GM Command"));
+    await waitFor(() => expect(screen.getByTestId("mail-item").textContent).toContain("Waiting to reach the Codex"));
     expect(loadSubmissions(st, key)[0]).toMatchObject({ kind: "message-send", env: { payload: { to: "ben", replyTo: "m-1", body: "On my way." } } });
     expect(loadMailState(st, key).read).toContain("m-1");
   });

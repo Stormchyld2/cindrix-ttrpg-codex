@@ -1,4 +1,4 @@
-/* Blackbox OS look: the shared Blackbox palette (calm charcoal, off-white text, hairlines, no glow). Red is for the logo and critical alerts only. */
+/* Codex Player Companion look: the shared Blackbox palette (calm charcoal, off-white text, hairlines, no glow). Red is for the logo and critical alerts only. */
 html, body, #app { min-height: 100%; }
 html[data-theme="light"] {
   color-scheme: light;

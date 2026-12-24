@@ -27,15 +27,32 @@ The 5 skipped tests need a Blackbox-Protocol checkout (`BLACKBOX_PROTOCOL_DIR`) 
 
 **Rebrand.** See commit `Rebrand the applications to Cindrix TTRPG Codex`. The mark and wordmark in `images/codex/` are **placeholders I drew**; final art is needed. Old Blackbox icons and logos are kept in `docs/blackbox/brand/`.
 
-**Security and licences.** No SQL package was found in `package-lock.json` or the Rust dependency tree. `npm audit` reports 4 vulnerabilities (1 critical, in dev-server tooling: vite 7.3.5, and vitest and esbuild), fixed by patch updates. Not applied, because dependency upgrades were outside the assignment. Production dependencies are MIT, Apache-2.0, ISC, BSD or CC0. Dice Box and its bundled asset licences are kept in `packages/dice-tray/static/assets/dice-box/`. The repository has no top-level licence file. The `images/` art, mockups and the Inter font have not been cleared for reuse.
+**Security and licences.** No SQL package was found in `package-lock.json` or the Rust dependency tree. `npm audit` originally reported 4 vulnerabilities in dev-server tooling; they were patched on 2026-12-24 (see Stage A below). Production dependencies are MIT, Apache-2.0, ISC, BSD or CC0. Dice Box and its bundled asset licences are kept in `packages/dice-tray/static/assets/dice-box/`. The repository has no top-level licence file. The `images/` art, mockups and the Inter font have not been cleared for reuse.
 
 **Outstanding**
 
-- Decisions D1 to D6 in `docs/analysis/SEPARATION-ANALYSIS.md`.
+- Decisions D1 to D6 were approved on 2026-12-24 (see Stage A).
 - Final brand art and a repository licence.
 - Run the 5 skipped tests and the extractor against current Blackbox-Protocol (paths may have moved).
-- Decide on the `npm audit` updates.
 - `docs/blackbox/` documents describe Blackbox and are history for this repository, not Codex plans.
-- The Codex `README.md` still says "no application implementation has begun"; the owner should confirm its new wording.
 
 **Documents:** [Blackbox inventory](analysis/BLACKBOX-INVENTORY.md), [separation analysis](analysis/SEPARATION-ANALYSIS.md).
+
+## 2026-12-24: Stage A, close the import baseline
+
+**Owner decisions.** D1 to D6 approved with requirements; recorded in the last section of `docs/design/APPROVED-DESIGN-BASELINE.md`. Stages A to F authorized. The Catalyst donor assessment is handled in a separate thread and is not part of this thread.
+
+**Verified.** PR #1 matches its scope: Codex docs kept, 607 of 622 files unchanged, four release workflows moved out of `.github/workflows/`, results as reported above.
+
+**Security patch.** vite 7.3.5 to 7.3.8, vitest 4.1.11 to 4.1.12 (both pinned exactly) and a non-forced `npm audit fix` (esbuild 0.27.7 to 0.28.2). `npm audit`: 0 vulnerabilities. After the patch: type checks 0 errors in 5 workspaces; 1,162 tests passed, 5 skipped; the three web builds pass. Native Rust was not affected (no Rust dependency changed) and was not re-run for this change.
+
+**CI.** GitHub reported no check runs for PR #1 (0 runs on the head commit), so CI has not yet executed on GitHub. The verification above was run locally. I cannot read the Actions settings from this environment.
+
+**Docs reconciled.** Design baseline (supersession section appended, history kept), README, AGENTS.md, `docs/ROADMAP.md`, `docs/specs/LIBRARY-METADATA-V1.md` (provisional, to be tested).
+
+**Open items carried forward**
+
+- Repository licence: owner's choice, not selected. Artwork and font clearance: not done. Brand art: placeholder.
+- The five skipped source-verification tests are kept; they need `BLACKBOX_PROTOCOL_DIR`. Universal verification will not depend on them.
+- The three mixed Blackbox source commits (`eb0f257`, `6ea58f3`, `54f6ab1`) are not a coherent rules release.
+- Windows and Android are not verified.

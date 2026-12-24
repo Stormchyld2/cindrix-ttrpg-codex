@@ -12,15 +12,23 @@
 
 - Cindrix TTRPG Foundation remains the mechanical authority for universal rules; game-specific tabletop repositories are authoritative for their additions/overrides.
 - The Codex is an optional software companion. No tabletop mechanic may require it to play.
+- The Foundation is the primary project; Codex work must be resumable in small verified packages.
 - Development of the Codex must not delay or dictate tabletop Foundation E-series work.
 - The original Blackbox GM Command source repository must remain untouched unless separately approved.
 
 ## Approved application scope
 
-- Three principal navigation destinations: Rules Reference, GM Screen and Settings.
-- Do not import campaign management, character creation or sheets, session notes, dice trays/calculators, synchronization, virtual tabletop, encounter/adventure generation or automated mechanical resolution into the reusable application.
-- Reuse Blackbox GM Command components selectively, only after dependency and license review. Prefer excluding unused functionality and dependencies rather than hiding it in navigation.
-- The original source code is reference material, not a general license to import Blackbox mechanics or branding.
+Updated 2026-12-24 by owner approval (see the last section of docs/design/APPROVED-DESIGN-BASELINE.md). The earlier three-destination scope is superseded.
+
+- Codex is a complete universal, offline-first GM workstation: Dashboard, Rules Library, GM Screen, Campaign Manager, sessions, Character Studio, Worldbuilding Wiki, NPCs and factions, encounters, maps and handouts, calendar and timeline, Dice Tray, Notes, finance and inventory, synchronization, Print and Export, Settings.
+- Game profiles decide which capabilities and modules apply. No game's mechanics (including Blackbox) may be imposed on another game.
+- Game-specific code lives behind versioned adapter contracts. The universal application must not import Blackbox or any other game implementation.
+- Blackbox stays in this repository as an isolated adapter and regression reference. Moving it to its own repository needs separate owner authorization.
+- Only Signal Lost and Dead Zone are playable Blackbox eras. Core is history only. Do not invent mechanics for them; disable what lacks authoritative rules and say so.
+- Do not hide game-specific dependencies behind disabled navigation; separate them.
+- No arbitrary run-time execution of downloaded scripts or untrusted plug-ins.
+- Theater of the mind: no mandatory tactical grid or virtual tabletop.
+- The original Blackbox source is a donor: never modify it, and never treat its mechanics or branding as universal.
 
 ## Architectural constraints
 
@@ -35,4 +43,4 @@
 
 ## Implementation gate
 
-Only documentation/repository initialization is authorized by the current repository handoff. Do not begin software source migration or application coding until explicit owner approval. Read the complete approved baseline in docs/design/APPROVED-DESIGN-BASELINE.md before proposing implementation.
+Superseded 2026-12-24: the owner approved developing the application infrastructure while the Foundation is completed. Codex adapts to the Foundation, never the reverse. Do not modify the Foundation or donor repositories. Stop for owner input only on a genuine unresolved decision about mechanics, architecture, licensing, destructive changes or scope. The original gate text is preserved in git history.

@@ -1,6 +1,6 @@
 # Cindrix TTRPG Codex
 
-**Status:** Repository initialized for approved design documentation; no application implementation has begun.
+**Status:** Blackbox GM Command was imported and rebranded on 2026-12-24 as the starting code base. It is not yet generic: see [the development register](docs/DEVELOPMENT-REGISTER.md) and [the separation analysis](docs/analysis/SEPARATION-ANALYSIS.md). The design documents below remain the approved baseline.
 
 Cindrix TTRPG Codex is a future offline-first, optional rules reference and configurable GM screen for paper tabletop RPGs. It is a reusable software foundation, not a replacement for any tabletop game.
 

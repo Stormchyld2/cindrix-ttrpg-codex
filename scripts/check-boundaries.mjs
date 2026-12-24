@@ -7,7 +7,7 @@ import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 
 const root = new URL("..", import.meta.url).pathname;
-const UNIVERSAL = ["packages/core", "packages/shared-ui/src"];
+const UNIVERSAL = ["packages/core", "packages/contracts", "packages/shared-ui/src"];
 const FORBIDDEN = [/from\s+["']@blackbox\//, /import\(\s*["']@blackbox\//, /["'][^"']*\/generated\/[^"']*["']/, /BLACKBOX_PROTOCOL_DIR/];
 
 const walk = (dir) => readdirSync(dir).flatMap((n) => {

@@ -13,7 +13,9 @@ Status words: **verified** (checked by tests or by running it), **implemented**,
 
 ## Deferred or outside this assignment
 
-- **Catalyst donors** (`Catalyst`, `Catalyst-Character-Builder`): a worldbuilding wiki (official canon, campaign canon, working material) and a universal character engine for classless, class-based and hybrid games. A separate thread assesses them read-only. Incorporation needs a later owner-approved package.
+- **Catalyst donors** (assessed read-only 2026-12-24, nothing imported; see [CATALYST-DONOR-ASSESSMENT.md](analysis/CATALYST-DONOR-ASSESSMENT.md)). Incorporation needs a later owner-approved package.
+  - **Worldbuilding Wiki** (donor `Catalyst`), deferred: a dedicated workspace that separates official setting canon, campaign canon and working material. Depends on Stage E.
+  - **Universal Character Studio** (donor `Catalyst-Character-Builder`), deferred: classless, class-based and hybrid games. The game profile sets the permitted creation methods, fields, modules and progression; players see a method selector only when the game permits more than one. Depends on Stage C and approved Foundation mechanics.
 - Moving Blackbox to its own repository (needs separate authorization).
 - Repository licence (owner's choice). Artwork clearance. Final Codex brand art.
 - Windows and Android builds: inherited workflows are disabled in `docs/blackbox/workflows-disabled/`; neither platform has been verified in this repository.

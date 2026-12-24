@@ -75,3 +75,14 @@ The 5 skipped tests need a Blackbox-Protocol checkout (`BLACKBOX_PROTOCOL_DIR`) 
 - `apps/gm-command` imports `@blackbox/rules` and `@blackbox/engines` directly in about 40 files. Replacing those with contract-driven configuration is Stage C and D.
 - `checks`, `combat`, `stress`, `financing`, `financeLedger`, `marketplace`, `missions`, `mailbox`, `notices`, `inventoryTrade`, `inventoryCommerceBridge` and the other engines carry Blackbox numbers or eras and stay in the adapter. The inherited generated JSON is untouched.
 - `packages/dice-tray` has a Blackbox D100 theme; its generic parts are not yet split out.
+
+## 2026-12-24: Stage C package 1 (`@cindrix/contracts`) and supplemental directives
+
+**Contracts.** New `packages/contracts` (`@cindrix/contracts`, contract version 1.0.0), verified by 29 tests and the boundary check (type check clean): capabilities (17, split into universal and mechanical), document and section metadata per `docs/specs/LIBRARY-METADATA-V1.md`, library and profile validation (an empty library is valid), module states, adapter registry, campaign and character envelopes, lossless legacy Blackbox wrapping that records the era without converting it, and legacy storage copy with a receipt that never overwrites. Status: **implemented and unit-tested**. Not yet used by any application: Stage D wires it in.
+
+**Supplemental directives recorded as owner-approved authorization (2026-12-24).**
+
+1. *Paper-first principles* (ten, permanent) were incorporated into `AGENTS.md`, `README.md` and the design baseline. Conflicting wording was reconciled explicitly in each (see the notes in those files).
+2. *Catalyst donor integration* (W1 to W4, wiki and Character Studio priorities, shared architecture). Accepted findings are in `docs/analysis/CATALYST-DONOR-ASSESSMENT.md` (PR #2, owned by another thread). Integration is scheduled only at its dependency checkpoints: Character Studio after the Stage C contracts are stable, the Worldbuilding Wiki after Stage E vault services work. Nothing from the donors has been imported.
+
+**Not done:** `docs/ROADMAP.md` is left for after PR #2 merges, because both touch it.

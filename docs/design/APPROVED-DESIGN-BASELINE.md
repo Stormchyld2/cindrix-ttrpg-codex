@@ -182,3 +182,14 @@ New storage keys and file-format identifiers use Cindrix names. Legacy Blackbox 
 ### Unchanged principles
 
 Paper tabletop is authoritative; no mechanic requires software; offline-first; no compulsory account or cloud; no SQL of any kind including transitive dependencies; Svelte 5, TypeScript, Tauri 2 and Rust; Markdown for rules and human documents, YAML for human-maintained metadata and configuration, JSON for application records, settings, layouts and rebuildable indexes; Obsidian-compatible vaults without Obsidian; no visible scrollbars; no horizontal overflow, clipping or inaccessible content.
+
+
+## Owner approval: paper-first principles and application architecture — 2026-12-24
+
+Permanent, owner-approved development requirements (not provisional). The ten principles are stated in full in `AGENTS.md`; in short: tabletop authority; complete paper playability; optional automation; mechanical parity; offline independence; GM authority; printable alternatives; development independence; minimal bookkeeping; equal playability. Motto: *Paper first. Digital by choice. Never digital by necessity.*
+
+**Reconciliation.** These principles agree with, and tighten, the earlier "paper-first principles" section of this document (complete tabletop rules before the digital companion; tabletop authoritative; digital optional; no software-dependent mechanics; software must not delay or dictate tabletop development). One point is made explicit: the earlier ordering "tabletop mechanics before the corresponding digital companion" is superseded for application *infrastructure* by the 2026-12-24 approval above, but still holds for *mechanics*: a mechanical implementation that needs an undecided Foundation rule stays deferred.
+
+**Architecture.** One universal application with modular workspaces: GM Toolkit, Game Builder Toolkit, Worldbuilding Wiki, Universal Character Studio, Rules Library, and shared campaign and reference infrastructure. Game branding, themes, rules, profiles, templates and authorized mechanical adapters configure it. Shared entities use authoritative records, not per-workspace copies. The Game Builder Toolkit's detailed specification is subject to later owner approval; only its architectural direction is approved.
+
+**Canon layers (W2).** Official setting canon (read-only in normal GM operation), campaign canon (additions and explicitly identified overrides, kept separate) and working material (independently editable, never automatically canon). Foundation inheritance, game additions and overrides go through the versioned game-library contract only (W3); Character Studio gets no second mechanism.

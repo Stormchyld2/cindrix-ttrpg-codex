@@ -1,0 +1,18 @@
+# Build outputs and generated state
+node_modules/
+dist/
+build/
+target/
+src-tauri/target/
+.vite/
+coverage/
+*.log
+*.tmp
+*.bak
+.DS_Store
+Thumbs.db
+
+# Local application/vault workspace data
+.local/
+.local-data/
+.codex-workspace/

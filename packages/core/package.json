@@ -1,0 +1,14 @@
+{
+  "name": "@cindrix/core",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Game-neutral Codex helpers: fog of war, player-visible sharing, mail, inventory ledger. No game rules, no generated data.",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "check": "tsc -p tsconfig.json"
+  }
+}

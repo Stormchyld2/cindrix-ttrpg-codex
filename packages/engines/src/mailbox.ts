@@ -8,7 +8,7 @@ import { outstandingBalance, paidCount, remainingCount, unpaidCount, paymentStat
 import {
   accessibleFunds, deposit, historyOf, monthlyFigures, settleEarly, transfer, withdraw, type Ack, type EraKey, type FinanceLedger, type PendingRequest, type Result, characterStatus, hasRepo,
 } from "./financeLedger";
-import { type Delivery, type PlayerSend } from "./mail";
+import { type Delivery, type PlayerSend } from "@cindrix/core";
 import { MISSION_APPLY, parseApplication } from "./missions";
 import { confirmCheckout, type Catalogue, type CheckoutRequest } from "./marketplace";
 

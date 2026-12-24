@@ -56,3 +56,22 @@ The 5 skipped tests need a Blackbox-Protocol checkout (`BLACKBOX_PROTOCOL_DIR`) 
 - The five skipped source-verification tests are kept; they need `BLACKBOX_PROTOCOL_DIR`. Universal verification will not depend on them.
 - The three mixed Blackbox source commits (`eb0f257`, `6ea58f3`, `54f6ab1`) are not a coherent rules release.
 - Windows and Android are not verified.
+
+## 2026-12-24: Stage A closed; Stage B package 1, `@cindrix/core`
+
+**Stage A.** PR #1 merged by merge commit `239d1fe` after CI passed on GitHub (type check, tests and web builds; Rust tests; inventory-source). Windows and Android were not built.
+
+**New package `packages/core` (`@cindrix/core`).** Moved with `git mv` from `packages/engines/src`: `fog.ts`, `shared.ts`, `mail.ts`, `inventory.ts`, `inventoryMigration.ts` and their tests (`shared`, `inventory`, `inventoryMigration`). They import nothing from Blackbox. `mail.ts` had Blackbox era names in a comment; the code was already neutral and the comment was reworded.
+
+- `@blackbox/engines` re-exports `@cindrix/core`, so all existing consumers work unchanged. Seven engine modules now import from `@cindrix/core`.
+- `packages/core/src/boundary.test.ts` fails if core source mentions a game package, generated data or a rules repository, and loads core alone.
+- `scripts/check-boundaries.mjs` (`npm run check:boundaries`, part of `npm run check`) fails on the same for `packages/core` and `packages/shared-ui/src`. Demonstrated failing on a planted import, then removed.
+
+**Verified:** `npm run check` exit 0; 1,165 tests passed, 5 skipped (27 in core, 347 in engines, 3 more than before because of the boundary tests); three web builds pass. Rust was not touched and was not re-run.
+
+**Still Blackbox-coupled (not yet separated, by design):**
+
+- `@blackbox/engines` entry point still loads Blackbox rules JSON when imported. It is now the Blackbox adapter's engine package; renaming it waits for the adapter contract (Stage C).
+- `apps/gm-command` imports `@blackbox/rules` and `@blackbox/engines` directly in about 40 files. Replacing those with contract-driven configuration is Stage C and D.
+- `checks`, `combat`, `stress`, `financing`, `financeLedger`, `marketplace`, `missions`, `mailbox`, `notices`, `inventoryTrade`, `inventoryCommerceBridge` and the other engines carry Blackbox numbers or eras and stay in the adapter. The inherited generated JSON is untouched.
+- `packages/dice-tray` has a Blackbox D100 theme; its generic parts are not yet split out.

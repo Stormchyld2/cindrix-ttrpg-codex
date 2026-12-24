@@ -1,4 +1,4 @@
-import {applyInventoryCommand,validateInventory,type InventoryLedger,type InventoryLot} from "./inventory";
+import {applyInventoryCommand,validateInventory,type InventoryLedger,type InventoryLot} from "@cindrix/core";
 import {purchase,adjustBalance,effectiveServices,type FinanceLedger,type EraKey} from "./financeLedger";
 type Move={lotId:string;quantity:number;newLotId:string;destination:Pick<InventoryLot,"ownerId"|"custodianId"|"locationId"|"carried">};
 export type InventoryTrade={id:string;campaignId:string;expectedRevision:number;actor:string;gmApproved:boolean;characterId:string;era:EraKey;move:Move} & ({kind:"purchase"|"sale";amountCents:number;method:"cash"|"debit"}|{kind:"barter";exchange:Move});

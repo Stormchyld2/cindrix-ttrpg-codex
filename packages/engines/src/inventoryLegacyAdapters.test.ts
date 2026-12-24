@@ -2,10 +2,10 @@ import {describe,it,expect} from "vitest";
 import {market} from "@blackbox/rules";
 import {EQUIPMENT} from "./equipment";
 import {emptyLedger,type Holding} from "./financeLedger";
-import {emptyInventory,applyInventoryCommand} from "./inventory";
+import {emptyInventory,applyInventoryCommand} from "@cindrix/core";
 import {characterMigrationRows,commerceMigrationRows} from "./inventoryLegacyAdapters";
 import {reconcileCommerceInventory} from "./inventoryCommerceBridge";
-import {migrateLegacyInventory} from "./inventoryMigration";
+import {migrateLegacyInventory} from "@cindrix/core";
 const product=market.products.find(p=>p.kind==="equipment")!;
 const holding:Holding={instanceId:"inst:1",characterId:"pc",productId:product.id,name:product.name,qty:2,orderId:"o",lineId:"l",agreementId:"",custody:"character"};
 function fixture(){const before=emptyLedger("c"),after=emptyLedger("c");after.commerce.inventory=[{...holding}];return {before,after};}

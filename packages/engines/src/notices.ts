@@ -5,7 +5,7 @@
  * event, so replaying a ledger, a restore or a second commit never makes a duplicate. They are addressed to one character.
  */
 import { characterStatus, type EraKey, type FinanceLedger, type Order, type OrderState } from "./financeLedger";
-import { MAX_MAIL, type MailMessage } from "./mail";
+import { MAX_MAIL, type MailMessage } from "@cindrix/core";
 
 const usd = (cents: number) => `${cents < 0 ? "-" : ""}$${(Math.abs(cents) / 100).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 

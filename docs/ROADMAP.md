@@ -4,8 +4,8 @@ Status words: **verified** (checked by tests or by running it), **implemented**,
 
 | Stage | Package | Status |
 |---|---|---|
-| A | Import baseline, security patches, design reconciliation | in progress |
-| B | Break Blackbox load-time dependencies | proposed |
+| A | Import baseline, security patches, design reconciliation | verified; PR #1 merged |
+| B | Break Blackbox load-time dependencies | package 1 verified (`@cindrix/core`); app-level imports remain for Stage C |
 | C | Universal contracts: library, profile, module, metadata, adapter, records, versions | proposed |
 | D | Standalone operation with synthetic libraries | proposed |
 | E | Markdown vault: discovery, frontmatter, links, backlinks, search, watcher, indexes | proposed |

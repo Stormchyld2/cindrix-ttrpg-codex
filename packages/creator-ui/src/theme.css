@@ -1,0 +1,53 @@
+/*
+ * Blackbox Character Creator: the shared Blackbox working palette (dark, same as GM Command).
+ * The colors come from @blackbox/shared-ui tokens.css; this block only gives the creator's older
+ * names (--paper, --ink, --rule) to those shared tokens, so every Blackbox Protocol program stays
+ * in step when the shared palette changes. Only the printed sheet keeps its own look (it is the
+ * paper output): see components/sheet.
+ */
+.creator-root {
+  --paper: var(--color-bg);
+  --paper-raised: var(--color-panel);
+  --ink: var(--color-text);
+  --ink-muted: var(--color-text-muted);
+  --rule: var(--color-line);
+  --rule-soft: var(--color-line-soft);
+  --ok: #7fc08f;
+  color-scheme: dark;
+  background: var(--color-bg);
+  color: var(--color-text);
+}
+
+.creator-root button { cursor: pointer; }
+.creator-root button.primary { background: var(--accent); color: var(--on-accent); border: 1px solid var(--accent); border-radius: var(--radius-s); padding: 8px 14px; font: inherit; }
+.creator-root button.primary:disabled { opacity: 0.45; cursor: not-allowed; }
+.creator-root button.plain { background: transparent; color: var(--ink); border: 1px solid var(--rule); border-radius: var(--radius-s); padding: 8px 14px; font: inherit; }
+.creator-root button.plain:disabled { opacity: 0.45; cursor: not-allowed; }
+
+@media print {
+  .no-print { display: none !important; }
+}
+
+/* Phone and small tablet: one column, thumb-sized controls, tables as cards, tray as a bottom sheet. */
+@media (max-width: 700px) {
+  .creator-root :is(button, select, input, textarea) { min-height: 44px; font-size: 16px; }
+  .creator-root :is(input[type="checkbox"], input[type="radio"]) { min-height: 24px; min-width: 24px; }
+  .creator-root table.cards thead { display: none; }
+  .creator-root table.cards, .creator-root table.cards tbody { display: block; }
+  .creator-root table.cards tr { display: block; margin-bottom: 8px; padding: 6px 8px; border: 1px solid var(--rule); background: var(--paper); }
+  .creator-root table.cards td { display: flex; justify-content: space-between; gap: 12px; padding: 3px 0; border: 0; text-align: right; }
+  .creator-root table.cards td::before { content: attr(data-label); font-weight: 700; color: var(--ink-muted); text-align: left; }
+  .creator-root table.cards td[data-label=""]::before, .creator-root table.cards td:not([data-label])::before { content: none; }
+  .creator-root table.cards td input { width: 90px; }
+}
+
+/* Printing the creator's sheet (see lib/print.ts): only the path to the sheet shows, and it flows across pages. */
+@media print {
+  [data-print-hide] { display: none !important; }
+  [data-print-path] { display: block !important; position: static !important; overflow: visible !important; height: auto !important; max-height: none !important; min-height: 0 !important; width: auto !important; margin: 0 !important; padding: 0 !important; border: 0 !important; background: #fff !important; color: #000 !important; inset: auto !important; transform: none !important; }
+}
+
+@page { size: letter; margin: 0.25in; }
+
+/* Focus: a neutral light outline instead of the accent red, so the field you are typing in is not flagged as an error. */
+.creator-root :where(input, select, textarea, button, summary):focus-visible { outline: 2px solid var(--color-text-muted); outline-offset: 1px; }

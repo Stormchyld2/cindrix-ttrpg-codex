@@ -1,0 +1,2 @@
+/* Colors come from the shared Blackbox palette (@blackbox/shared-ui), the same as GM Command. */
+html, body, #app { min-height: 100%; }

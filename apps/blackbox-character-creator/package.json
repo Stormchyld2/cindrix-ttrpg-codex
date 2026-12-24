@@ -1,0 +1,22 @@
+{
+  "name": "@blackbox/blackbox-character-creator",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Blackbox Character Creator: a guided character builder for players and the GM",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "check": "svelte-check --tsconfig ./tsconfig.json",
+    "tauri": "tauri"
+  },
+  "dependencies": {
+    "@blackbox/creator-ui": "*",
+    "@blackbox/shared-ui": "*"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "2.12.6"
+  }
+}

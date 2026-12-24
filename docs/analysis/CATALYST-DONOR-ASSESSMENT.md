@@ -1,6 +1,6 @@
 # Catalyst donor assessment
 
-**Date:** 2026-12-24. **Status:** read-only assessment. No donor code was imported, neither donor was modified, and nothing here is approved for implementation. Incorporation needs a separate owner-approved package.
+**Date:** 2026-12-24. **Status:** read-only assessment. No donor code was imported, neither donor was modified, and this document implements nothing. **Owner decisions:** the owner accepted these findings on 2026-12-24 and authorized selective integration at later checkpoints; see [section 10](#10-owner-decisions-2026-12-24). Sections 1 to 9 are the assessment as accepted. Where they say approval is still needed, section 10 supersedes them.
 
 | Donor | Commits examined |
 |---|---|
@@ -172,3 +172,22 @@ None is authorized. Each depends on the Codex stage shown.
 - The running desktop application. Findings come from source, tests and direct calls to the code.
 - Compatibility with real Foundation documents. The Foundation repository was not available to this assessment.
 - Other unmerged Catalyst branches, except where named above.
+
+## 10. Owner decisions, 2026-12-24
+
+Source: the owner's supplemental directive "Catalyst Donor Integration" (project chat, 2026-12-24).
+
+**Ownership.** The owner confirms owning `Stormchyld2/Catalyst`, `Stormchyld2/Catalyst-Character-Builder`, `Stormchyld2/Blackbox-GM-Command` and `Stormchyld2/cindrix-ttrpg-codex`, and their original software. Owner-authored code may be reused across them. A missing repository licence does not block that reuse.
+
+| # | Decision |
+|---|---|
+| W1 | `test/combined-build-v3` is the preferred Catalyst baseline. Pin the exact source commit for every incorporated component. Do not import the whole application or merge its branch into Codex |
+| W2 | Three separate layers: official setting canon, campaign canon and working material. Official published canon is read-only in normal GM operation. Campaign additions and explicitly identified overrides stay separate from it. Working material is independently editable and never becomes canon automatically. Authorized developers may edit their own development sources through the Builder Toolkit, under the approval and versioning procedures |
+| W3 | Foundation inheritance, game additions and authorized overrides are managed only by the universal versioned game-library contract. Character Studio gets no competing mechanism. Published game libraries are self-contained and pinned to their Foundation version |
+| W4 | Owner-authored components are authorized for reuse. Preserve third-party licences, attribution and notices, and record provenance. Make targeted checks of selected components, particularly LithoMark and Kindling material. Isolate anything with unresolved third-party rights and continue unaffected work. Public distribution licensing remains a separate owner decision |
+
+**Checkpoints.** Character Studio infrastructure may start once the relevant Stage C contracts are stable. Wiki integration may start once the relevant Stage E vault services work. Neither waits for all of Stage F. Work that needs unfinished Foundation mechanics stays deferred. No integration has started.
+
+**Required before incorporation.** Correct the limitations in sections 3.2, 3.3 and 4.3 that affect the component. Catalyst's link resolver and Markdown preview are not to be used in production. The expression evaluator needs its defects fixed and substantive tests first. Keep mechanical architecture (classless, class-based, hybrid) separate from creation workflow (manual, guided).
+
+**Record for each incorporated component:** source repository, commit and file paths; reused functionality; adaptations; dependencies and attribution; verification results; known limitations.

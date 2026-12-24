@@ -13,9 +13,9 @@ Status words: **verified** (checked by tests or by running it), **implemented**,
 
 ## Deferred or outside this assignment
 
-- **Catalyst donors** (assessed read-only 2026-12-24, nothing imported; see [CATALYST-DONOR-ASSESSMENT.md](analysis/CATALYST-DONOR-ASSESSMENT.md)). Incorporation needs a later owner-approved package.
-  - **Worldbuilding Wiki** (donor `Catalyst`), deferred: a dedicated workspace that separates official setting canon, campaign canon and working material. Depends on Stage E.
-  - **Universal Character Studio** (donor `Catalyst-Character-Builder`), deferred: classless, class-based and hybrid games. The game profile sets the permitted creation methods, fields, modules and progression; players see a method selector only when the game permits more than one. Depends on Stage C and approved Foundation mechanics.
+- **Catalyst donors** (assessed read-only 2026-12-24, nothing imported; see [CATALYST-DONOR-ASSESSMENT.md](analysis/CATALYST-DONOR-ASSESSMENT.md)). The owner accepted the assessment and decisions W1 to W4 on 2026-12-24 and authorized selective integration at the checkpoints below ([decisions](analysis/CATALYST-DONOR-ASSESSMENT.md#10-owner-decisions-2026-12-24)). Not started.
+  - **Worldbuilding Wiki** (donor `Catalyst`), deferred: a dedicated workspace that separates official setting canon, campaign canon and working material. Starts once the relevant Stage E vault services work.
+  - **Universal Character Studio** (donor `Catalyst-Character-Builder`), deferred: classless, class-based and hybrid games. The game profile sets the permitted creation methods, fields, modules and progression; players see a method selector only when the game permits more than one. Infrastructure starts once the relevant Stage C contracts are stable; mechanics wait for approved Foundation rules.
 - Moving Blackbox to its own repository (needs separate authorization).
 - Repository licence (owner's choice). Artwork clearance. Final Codex brand art.
 - Windows and Android builds: inherited workflows are disabled in `docs/blackbox/workflows-disabled/`; neither platform has been verified in this repository.

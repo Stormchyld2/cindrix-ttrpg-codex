@@ -2,11 +2,44 @@
 
 **Status:** active development. Blackbox GM Command was imported on 2026-12-24 as the starting code base; the architecture is being separated into a universal application, versioned game-library contracts and isolated game adapters. See [docs/ROADMAP.md](docs/ROADMAP.md) and [docs/DEVELOPMENT-REGISTER.md](docs/DEVELOPMENT-REGISTER.md) for what is verified and what is not.
 
-Cindrix TTRPG Codex is a universal, modular, offline-first gamemaster workstation for tabletop RPGs. It is optional software: the paper game is authoritative and no tabletop mechanic requires it.
+Cindrix TTRPG Codex is a universal, modular, offline-first toolkit for tabletop roleplaying games, game masters and game designers. One integrated application provides shared infrastructure for multiple games, with game-specific rules, mechanics, profiles, templates, themes and branding.
 
-## Scope (updated 2026-12-24)
+## Paper first. Digital by choice. Never digital by necessity.
 
-The owner approved a complete GM workstation, superseding the earlier three-area scope: Dashboard, Rules Library, GM Screen, Campaign Manager, sessions, Character Studio, Worldbuilding Wiki, NPCs and factions, encounters, maps and handouts, calendar and timeline, Dice Tray, Notes, finance and inventory, synchronization, Print and Export, and Settings. Game profiles decide which capabilities apply. The earlier text is kept in the design baseline as history.
+Cindrix games are complete paper-first tabletop RPGs. Codex is optional software that simplifies preparation, play, bookkeeping and game development without becoming a prerequisite for any tabletop mechanic.
+
+- Published tabletop rules remain authoritative; digital mechanics must preserve mechanical parity.
+- Every gameplay mechanic remains executable with physical dice, printed references and character sheets.
+- Automation reduces bookkeeping without introducing mandatory complexity.
+- The GM retains adjudication authority.
+- Essential gameplay records and references have practical printable alternatives.
+- Normal functionality works offline without compulsory accounts, subscriptions or external services.
+- Software limitations must not dictate tabletop mechanical design.
+
+## Product direction
+
+The following describes the intended product scope, not a claim that every feature is implemented.
+
+| Workspace | Purpose |
+| --- | --- |
+| GM Toolkit | Campaigns, session preparation, encounters, NPCs, factions, maps, handouts, calendars, notes, dice, inventory, finance and optional synchronization. |
+| Game Builder Toolkit | Game development, rules and mechanics authoring, game profiles, templates, catalogues and validation. Detailed feature specification remains subject to owner approval. |
+| Worldbuilding Wiki | Linked setting and campaign records, locations, cultures, history, relationships, chronology and working material. |
+| Universal Character Studio | Profile-driven classless, class-based and hybrid character architectures, creation, advancement, records and printable sheets. |
+| Rules Library and GM Screen | Searchable rules, configurable digital reference panels, printable inserts and reference sheets. |
+| Dashboard, Settings, Print and Export | Shared application navigation, configuration and output. |
+
+Workspaces share authoritative entity records and common infrastructure rather than maintaining competing copies of the same information. Official published setting canon, campaign canon and working material remain distinct.
+
+## One application, many games
+
+Compatible game packages configure the universal application through versioned rules libraries, game profiles, enabled modules, terminology, branding, themes, templates and authorized mechanical adapters. A compatible data-only library can provide reference and nonmechanical functionality without a new application build; executable game-specific calculations may require a compatible compiled adapter.
+
+Blackbox Protocol and Avendria's Legacy are intended game-specific experiences within the same application architecture, not separate required companion applications. Paper-only, digitally assisted and extensively digitally managed campaigns are equally valid.
+
+## Development approach
+
+The imported Blackbox GM Command code provides the starting point for architecture separation. Selected components and concepts from Catalyst and Catalyst Character Builder are intended for dependency-gated integration after the relevant shared contracts and vault services are ready. Neither donor application is intended for wholesale import. Preserve source provenance and applicable third-party notices.
 
 ## Technology and source format
 

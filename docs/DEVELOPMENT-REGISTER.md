@@ -86,3 +86,7 @@ The 5 skipped tests need a Blackbox-Protocol checkout (`BLACKBOX_PROTOCOL_DIR`) 
 2. *Catalyst donor integration* (W1 to W4, wiki and Character Studio priorities, shared architecture). Accepted findings are in `docs/analysis/CATALYST-DONOR-ASSESSMENT.md` (PR #2, owned by another thread). Integration is scheduled only at its dependency checkpoints: Character Studio after the Stage C contracts are stable, the Worldbuilding Wiki after Stage E vault services work. Nothing from the donors has been imported.
 
 **Not done:** `docs/ROADMAP.md` is left for after PR #2 merges, because both touch it.
+
+## 2026-12-25: Cindrix Extensions directive recorded
+
+Owner-approved direction (first-party only) recorded in `AGENTS.md`, `README.md`, the design baseline and `docs/ROADMAP.md`. Deferred functional work and its dependencies are in the new `docs/PARKING-LOT.md`. No extension runtime or manager was built. Compatible existing requirements (paper first, offline first, no SQL, compiled adapters, mechanical authority) are unchanged; no wording conflicted. Status: **documentation only**.

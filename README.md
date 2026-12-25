@@ -8,6 +8,11 @@ Cindrix TTRPG Codex is a universal, modular, offline-first gamemaster workstatio
 
 Cindrix Games makes complete paper-first tabletop RPGs. Codex is optional: paper-only, digitally assisted and heavily digital campaigns are equally valid. Tabletop rules are authoritative and software must match them; no mechanic requires software; normal use needs no internet or account; the GM's judgment always wins. The ten owner-approved development principles are in [AGENTS.md](AGENTS.md).
 
+## Cindrix Extensions
+
+Direction only: optional first-party extensions (themes, branding packs, game libraries, templates, printable packs, generators, GM widgets, development tools) that never become mandatory and never replace core features. Declarative and data-driven first; no community plugins. No extension runtime exists yet. Details: [AGENTS.md](AGENTS.md) and [docs/PARKING-LOT.md](docs/PARKING-LOT.md).
+
+
 ## Scope (updated 2026-12-24)
 
 The owner approved a complete GM workstation, superseding the earlier three-area scope: Dashboard, Rules Library, GM Screen, Campaign Manager, sessions, Character Studio, Worldbuilding Wiki, NPCs and factions, encounters, maps and handouts, calendar and timeline, Dice Tray, Notes, finance and inventory, synchronization, Print and Export, and Settings. Game profiles decide which capabilities apply. It is one application with modular workspaces (GM Toolkit, Game Builder Toolkit, Worldbuilding Wiki, Universal Character Studio, Rules Library) sharing authoritative records. The earlier text is kept in the design baseline as history.

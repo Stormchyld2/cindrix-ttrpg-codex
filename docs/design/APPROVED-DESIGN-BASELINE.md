@@ -193,3 +193,15 @@ Permanent, owner-approved development requirements (not provisional). The ten pr
 **Architecture.** One universal application with modular workspaces: GM Toolkit, Game Builder Toolkit, Worldbuilding Wiki, Universal Character Studio, Rules Library, and shared campaign and reference infrastructure. Game branding, themes, rules, profiles, templates and authorized mechanical adapters configure it. Shared entities use authoritative records, not per-workspace copies. The Game Builder Toolkit's detailed specification is subject to later owner approval; only its architectural direction is approved.
 
 **Canon layers (W2).** Official setting canon (read-only in normal GM operation), campaign canon (additions and explicitly identified overrides, kept separate) and working material (independently editable, never automatically canon). Foundation inheritance, game additions and overrides go through the versioned game-library contract only (W3); Character Studio gets no second mechanism.
+
+## Owner approval: Cindrix Extensions direction (2026-12-25)
+
+Codex supports a first-party extension ecosystem, working name **Cindrix Extensions**: optional enhancements made and maintained by Cindrix Games. Community plugins, third-party marketplaces and unrestricted executable extensions are outside the approved scope.
+
+Categories (architectural direction only, not authorization to build each): themes and appearance packs; game branding packs; game libraries and content packages; document and character-sheet templates; printable reference packs; procedural generators; specialized GM utilities and widgets; specialized game development tools.
+
+Rules: prefer declarative, data-driven extensions over code; stable versioned interfaces; functional extensions use restricted, permission-based interfaces with enforceable isolation; the approved compiled mechanical adapters are unchanged; access to files, campaign records, GM-classified information, network services and authoritative content is restricted; offline install, compatibility validation and per-extension configuration; automatic updates off by default; disabling or removing an extension never silently destroys user information; extensions use the shared storage, search, document and character infrastructure and add no competing systems; no extension is mandatory for core functionality or paper play.
+
+Core stays core: GM Toolkit, Game Builder Toolkit, Worldbuilding Wiki, Character Studio, Rules Library, Campaign Manager, GM Screen and shared printing. Extensions enhance these and never replace them.
+
+Current obligation: keep themes, branding, templates and game packages configurable rather than hardcoded. Deferred until shared infrastructure is stable: plugin execution environment, permission enforcement, extension manager, SDK, independent distribution. See [PARKING-LOT.md](../PARKING-LOT.md).

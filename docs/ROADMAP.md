@@ -1,12 +1,14 @@
 # Codex roadmap
 
+**Governing principle (owner-approved, permanent):** *Paper first. Digital by choice. Never digital by necessity.* Every item below is optional assistance; tabletop rules stay authoritative and nothing here may require software to play. The ten principles are in [AGENTS.md](../AGENTS.md). Codex is one application with modular workspaces (GM Toolkit, Game Builder Toolkit, Worldbuilding Wiki, Universal Character Studio, Rules Library) sharing authoritative records. The Game Builder Toolkit specification is not yet approved; only its direction is.
+
 Status words: **verified** (checked by tests or by running it), **implemented**, **partial**, **proposed**, **deferred**, **blocked**. Updated at the end of each package; details and checkpoints are in [DEVELOPMENT-REGISTER.md](DEVELOPMENT-REGISTER.md).
 
 | Stage | Package | Status |
 |---|---|---|
 | A | Import baseline, security patches, design reconciliation | verified; PR #1 merged |
 | B | Break Blackbox load-time dependencies | package 1 verified (`@cindrix/core`); app-level imports remain for Stage C |
-| C | Universal contracts: library, profile, module, metadata, adapter, records, versions | proposed |
+| C | Universal contracts: library, profile, module, metadata, adapter, records, versions | package 1 implemented and unit-tested (`@cindrix/contracts`, 29 tests); Blackbox mapping and app wiring remain |
 | D | Standalone operation with synthetic libraries | proposed |
 | E | Markdown vault: discovery, frontmatter, links, backlinks, search, watcher, indexes | proposed |
 | F | Universalize GM functionality; GM screen to the approved design; print and PDF | proposed |

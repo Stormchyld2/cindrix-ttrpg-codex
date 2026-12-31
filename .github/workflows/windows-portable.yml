@@ -32,6 +32,25 @@ jobs:
       - name: Build portable application (no installer)
         working-directory: apps/gm-command
         run: npx tauri build --no-bundle
+      - name: Smoke test Windows executable startup
+        shell: pwsh
+        run: |
+          $exe = "apps/gm-command/src-tauri/target/release/cindrix-ttrpg-codex.exe"
+          if (!(Test-Path $exe)) { throw "Executable missing: $exe" }
+          $process = Start-Process -FilePath (Resolve-Path $exe) -PassThru
+          try {
+            Start-Sleep -Seconds 10
+            $process.Refresh()
+            if ($process.HasExited) {
+              throw "Codex exited during the 10-second startup smoke test (exit code $($process.ExitCode))."
+            }
+            Write-Host "Codex remained running for 10 seconds."
+          }
+          finally {
+            if (!$process.HasExited) {
+              Stop-Process -Id $process.Id -Force -ErrorAction SilentlyContinue
+            }
+          }
       - name: Package portable executable and checksum
         shell: pwsh
         run: |

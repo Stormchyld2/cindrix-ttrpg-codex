@@ -18,6 +18,7 @@ beforeEach(async () => {
   settings.update(defaultSettings());
   campaign.reloadFromDisk();
   campaign.replace(null);
+  campaign.update({ game: "blackbox" });
   ui.closeAll();
   nav.go("campaign");
   nav.campaignSection = "overview";

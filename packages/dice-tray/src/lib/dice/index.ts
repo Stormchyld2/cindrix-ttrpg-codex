@@ -24,7 +24,7 @@ export {
   type RollActor,
 } from "./integration/rollRequests";
 export { canView, visibleTo, type RollViewer } from "./integration/visibility";
-export type { DiceSessionInfo, DiceSessionHistory } from "./integration/campaignSessions";
+export type { DiceSessionFiles, DiceSessionInfo, DiceSessionHistory } from "./integration/campaignSessions";
 export type {
   DieType,
   DieResult,

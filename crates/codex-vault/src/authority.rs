@@ -88,6 +88,17 @@ pub struct LibraryDefinition {
     /// Editions or eras of a game.
     #[serde(default)]
     pub profiles: Vec<Profile>,
+    /// Sections worth having open at the table. Places only: the text always comes from the library itself.
+    #[serde(default)]
+    pub screen: Vec<ScreenPart>,
+}
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct ScreenPart {
+    pub title: String,
+    pub path: String,
+    #[serde(default)]
+    pub anchor: String,
 }
 /// A part of the rules that a game or campaign can switch on.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]

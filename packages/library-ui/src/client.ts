@@ -24,7 +24,7 @@ export interface Summary {
   id: string;
   path: string;
   title: string;
-  library: { id: string; title: string; game: string; declaredVersion?: string; definedBy: string; foundationVersion?: string; adapter?: string; modules: LibraryModule[]; profiles: LibraryProfile[] } | null;
+  library: { id: string; title: string; game: string; declaredVersion?: string; definedBy: string; foundationVersion?: string; adapter?: string; modules: LibraryModule[]; profiles: LibraryProfile[]; screen?: { title: string; path: string; anchor: string }[] } | null;
   access: "read-only" | "read-write";
   accessNote?: string;
   available: boolean;

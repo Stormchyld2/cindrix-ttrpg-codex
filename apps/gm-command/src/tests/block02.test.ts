@@ -15,6 +15,7 @@ import { ui } from "../lib/ui.svelte";
 beforeEach(async () => {
   settings.update(defaultSettings());
   campaign.replace(null);
+  campaign.update({ game: "blackbox" });
   ui.closeAll();
   nav.go("campaign");
   nav.campaignSection = "overview";
@@ -70,6 +71,7 @@ describe("main program shell", () => {
 
 describe("the setting belongs to the campaign", () => {
   it("has no selector in the title bar or on the GM Screen, and assumes no game for a new campaign", async () => {
+    campaign.replace(null);
     render(App);
     expect(screen.queryByTestId("era-select")).toBeNull();
     expect(screen.getByTestId("main-status").textContent).not.toContain("Blackbox");

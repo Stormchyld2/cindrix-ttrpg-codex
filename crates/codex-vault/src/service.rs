@@ -68,6 +68,7 @@ pub struct LibraryInfo {
     pub foundation_version: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub adapter: Option<String>,
+    pub screen: Vec<crate::authority::ScreenPart>,
     pub modules: Vec<Module>,
     pub profiles: Vec<Profile>,
 }
@@ -343,6 +344,7 @@ impl VaultService {
             adapter: l.adapter.clone(),
             modules: index.modules.clone(),
             profiles: l.profiles.clone(),
+            screen: l.screen.clone(),
         });
         let protected = self.protected(root, &index);
         // The cache only saves time; failing to write it is worth a note, not a stop.

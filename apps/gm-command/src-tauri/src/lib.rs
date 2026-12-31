@@ -239,6 +239,41 @@ async fn dlna_stop(state: tauri::State<'_, Dlna>, id: String) -> Result<(), Stri
     tauri::async_runtime::spawn_blocking(move || dlna::stop(&r)).await.map_err(|e| e.to_string())?
 }
 
+/// The main window, which may open empty windows for undocked panes and nothing else. The main window fills them itself:
+/// they run no code of their own, load no address and have no permission to call a command.
+fn open_main_window(app: &AppHandle) -> tauri::Result<()> {
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    use tauri::webview::NewWindowResponse;
+    static NEXT: AtomicUsize = AtomicUsize::new(1);
+    let config = app.config().app.windows.iter().find(|w| w.label == "main").cloned().expect("the main window is configured");
+    let handle = app.clone();
+    WebviewWindowBuilder::from_config(app, &config)?
+        .on_new_window(move |url, features| {
+            if url.as_str() != "about:blank" || handle.webview_windows().keys().filter(|l| l.starts_with("pane-")).count() >= 12 {
+                return NewWindowResponse::Deny;
+            }
+            let label = format!("pane-{}", NEXT.fetch_add(1, Ordering::Relaxed));
+            match WebviewWindowBuilder::new(&handle, label, WebviewUrl::External(url))
+                .window_features(features)
+                .title("Cindrix Codex")
+                .on_navigation(|to| to.as_str() == "about:blank")
+                .on_document_title_changed(|w, title| {
+                    // The main window asks for a pane's window to be closed by this title.
+                    if title == "cindrix:close-pane" { w.close().ok(); } else { w.set_title(&title).ok(); }
+                })
+                .build()
+            {
+                Ok(window) => NewWindowResponse::Create { window },
+                Err(e) => {
+                    runtime::log_line("warn", &format!("pane window: {e}"));
+                    NewWindowResponse::Deny
+                }
+            }
+        })
+        .build()?;
+    Ok(())
+}
+
 /// Returns the exit code.
 pub fn run() -> i32 {
     let context = tauri::generate_context!();
@@ -289,6 +324,7 @@ pub fn run() -> i32 {
                 use tauri::Emitter;
                 let _ = handle.emit_to("main", "record-failed", (key, e.message.clone()));
             }));
+            open_main_window(app.handle())?;
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![list_monitors, open_cast_window, close_cast_window, lan_cast_start, lan_cast_stop, lan_cast_show, lan_cast_blank, dlna_discover, dlna_push, dlna_stop, companion_start, companion_stop, companion_publish, companion_catalogue, companion_publish_assets, companion_take, vaults::vault_restore, vaults::vault_choose, vaults::vault_open, vaults::vault_close, vaults::vault_forget, vaults::vault_summary, vaults::vault_refresh, vaults::vault_documents, vaults::vault_attachments, vaults::vault_document, vaults::vault_source, vaults::vault_search, vaults::vault_diagnostics, vaults::vault_place, vaults::vault_picture, vaults::vault_open_file, vaults::open_address, vaults::runtime_info, vaults::runtime_ready, vaults::runtime_log, vaults::runtime_log_tail, records::records_load, records::record_put, projects::project_call, projects::project_current, projects::project_open, projects::project_close, projects::project_audio, projects::project_picture, projects::project_pick, dev_lab::dev_lab_call]);

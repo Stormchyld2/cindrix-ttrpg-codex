@@ -7,6 +7,8 @@ import { campaign } from "./campaign.svelte";
 import { scope, scoped } from "./scope.svelte";
 import { readJson, writeJson } from "./storage";
 import { ProjectRecords, RULES_KEY } from "./projectRecords.svelte";
+import { diceTray } from "@blackbox/dice-tray";
+import { Board, startLayout } from "./board.svelte";
 import type { Component } from "svelte";
 
 const storage = () => { try { return globalThis.localStorage ?? null; } catch { return null; } };
@@ -27,3 +29,16 @@ export const devLab = new DevLab(labClient());
 /** Game adapters compiled into this build. */
 export const ADAPTERS = ["blackbox"] as const;
 export const extensions = new Extensions<Component>(() => ADAPTERS);
+
+/** Roll logs are files of the open campaign: `Sessions/Roll Logs`. */
+diceTray.files = {
+  start: (project, title) => studio.client!.in(project, "start_dice_session", { title }),
+  append: (project, session, roll) => studio.client!.in(project, "append_roll", { session, roll }),
+  read: (project, session) => studio.client!.in(project, "get_dice_session", { session }),
+  list: (project) => studio.client!.in(project, "list_dice_sessions"),
+};
+// A log belongs to one campaign: rolls made in the next one never go into it.
+studio.onOpened((p) => { if (diceTray.campaign && diceTray.campaign.projectRoot !== p?.id) { diceTray.endCampaignSession(); diceTray.history.clear(); } });
+
+export const board = new Board(studio, () => startLayout(library.vault?.library?.id ?? "", library.vault?.library?.screen ?? []));
+studio.beforeLeaving(() => board.flush());

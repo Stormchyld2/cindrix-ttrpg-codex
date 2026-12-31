@@ -7,7 +7,7 @@
   import "./studio.css";
 
   /** `small` leaves out editing, for a pane on the GM Screen. */
-  let { board, small = false }: { board: SoundboardBoard; small?: boolean } = $props();
+  let { board, small = false, set = "", onSet }: { board: SoundboardBoard; small?: boolean; /** The set of sounds to start with, by tag. */ set?: string; onSet?: (tag: string) => void } = $props();
   const engine = $derived(board.engine);
   const layout = $derived(board.layout);
   const ICON = { music: Music, ambient: Wind, effects: Zap } as const;
@@ -15,7 +15,8 @@
   const unused = $derived(board.files.filter((f) => !layout.pads.some((p) => p.file === f.path)));
   const playing = $derived(layout.pads.filter((p) => engine.playing[p.id]));
   const percent = (v: number) => Math.round(clampVolume(v) * 100);
-  let tag = $state("");
+  // svelte-ignore state_referenced_locally
+  let tag = $state(set);
   let pad = $state<SoundPad | null>(null);
   let tags = $state("");
   let isNew = $state(false);
@@ -46,7 +47,7 @@
 <div class="st board stack" class:small data-testid="soundboard">
   <div class="row">
     {#if !small}<h2 class="big">Soundboard</h2>{/if}
-    {#if padTags(layout).length}<select class="set" bind:value={tag} aria-label="Set of sounds"><option value="">All sounds</option>{#each padTags(layout) as t (t)}<option>{t}</option>{/each}</select>{/if}
+    {#if padTags(layout).length}<select class="set" bind:value={tag} onchange={() => onSet?.(tag)} aria-label="Set of sounds"><option value="">All sounds</option>{#each padTags(layout) as t (t)}<option>{t}</option>{/each}</select>{/if}
     <span class="muted" role="status">{playing.length ? `Playing: ${playing.map((p) => p.label).join(", ")}` : "Silent"}</span>
     <span class="row push">
       {#if !small && board.project}<button type="button" class="btn" onclick={() => board.importFiles()}><FolderInput size={15} aria-hidden="true" /> Add sounds</button><button type="button" class="btn icon" title="Look for new files in Assets/Audio" aria-label="Look for new files" onclick={() => board.refreshFiles()}><RefreshCw size={15} aria-hidden="true" /></button>{/if}

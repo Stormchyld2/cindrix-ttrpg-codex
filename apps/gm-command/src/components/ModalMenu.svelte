@@ -1,13 +1,18 @@
 <script lang="ts">
-  /** "Quick reference" menu: the GM-05 to GM-10 modals, each one click away. */
+  /** "Quick reference" menu: reference sheets and campaign records, each one click away. */
   import { BookOpen } from "lucide-svelte";
   import { reference } from "@blackbox/rules";
   import { SHORTCUTS, shortcutLabel } from "../lib/shortcuts";
   import { MODAL_SECTIONS } from "../lib/sections";
   import { settings } from "../lib/settings.svelte";
+  import { campaign } from "../lib/campaign.svelte";
+  import { library } from "../lib/context";
+  import { nav } from "../lib/nav.svelte";
   import { ui } from "../lib/ui.svelte";
 
   let open = $state(false);
+  /** The open library's own reference sheets. Blackbox reference is offered only to a Blackbox campaign. */
+  const sheets = $derived(library.vault?.library?.screen ?? []);
   let root: HTMLElement;
   const keyFor = (id: string) => SHORTCUTS.find((s) => s.action === `modal:${id}`)?.keys ?? "";
 
@@ -49,7 +54,7 @@
   </button>
   {#if open}
     <ul class="menu__list" data-testid="quick-reference-menu">
-      <li class="menu__group" aria-hidden="true">Rules</li>
+      {#if campaign.value.game === "blackbox"}<li class="menu__group" aria-hidden="true">Rules</li>
       {#each reference.modals as m (m.id)}
         <li>
           <button type="button" data-testid="menu-{m.id}" onclick={() => pick(m.id)}>
@@ -58,6 +63,8 @@
           </button>
         </li>
       {/each}
+      {:else if sheets.length}<li class="menu__group" aria-hidden="true">Rules</li>
+        {#each sheets as s (s.path + s.anchor)}<li><button type="button" onclick={() => { open = false; ui.closeAll(); nav.go("library"); void library.go(s.path, s.anchor); }}><span>{s.title}</span></button></li>{/each}{/if}
       <li class="menu__group" aria-hidden="true">Campaign</li>
       {#each MODAL_SECTIONS as s (s.id)}
         <li>

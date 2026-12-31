@@ -9,7 +9,7 @@
  */
 import { execFileSync, spawn } from "node:child_process";
 import { createHash } from "node:crypto";
-import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 
@@ -264,6 +264,68 @@ try {
     await app.shot(`11-${id}`);
   }
   await app.size(1600, 900);
+
+  console.log("GM Screen");
+  if (await app.js(`return !document.querySelector('${T("nav-gm-screen")}')`)) await app.click(T("nav-group-campaign"));
+  await app.click(T("nav-gm-screen"));
+  await app.until("the rules in the panes", `return document.querySelectorAll('${T("pane-rules")} ${T("library-document")}').length === 5`);
+  const heads = await app.js(`return [...document.querySelectorAll('${T("pane-rules")}')].map((p) => p.querySelector(".reader .body :is(h1,h2,h3,h4)")?.textContent.trim() ?? "")`);
+  assert(heads.every(Boolean) && !(await app.js(`return document.querySelector('${T("gm-board")} [role="alert"], ${T("pane-not-current")}')?.textContent`)), `a new screen shows the Foundation's own reference sheets (${heads.join("; ")})`);
+  await app.shot("11-gm-screen");
+  await app.type(T("log-title"), "First night");
+  await app.click(T("log-start"));
+  await app.find(T("roll-log"));
+  await app.type(T("roll-text"), "2d6+3");
+  await app.click(T("roll-go"));
+  await app.until("a roll", `return /2d6/.test(document.querySelector('${T("roll-list")}').textContent)`);
+  const logs = join(home, "Sessions", "Roll Logs");
+  const rolled = () => readdirSync(logs).flatMap((d) => { try { return readFileSync(join(logs, d, "rolls.jsonl"), "utf8").trim().split("\n"); } catch { return []; } });
+  for (let i = 0; i < 50 && !(existsSync(logs) && rolled().length); i++) await sleep(100);
+  assert(JSON.parse(rolled()[0]).expression === "2d6+3", "a roll is written to the campaign's roll log");
+  await app.click(T("board-add"));
+  await app.type(T("add-search"), "exhaustion");
+  await app.click(`${T("add-item")}`);
+  assert(await app.until("the new pane", `return document.querySelectorAll('${T("pane-rules")}').length === 6`), "a rule found by search becomes a pane");
+  const wide = () => app.js(`const out = []; for (const e of document.querySelectorAll('${T("gm-board")} *')) if (!/INPUT|TEXTAREA|SELECT/.test(e.tagName) && e.scrollWidth > e.clientWidth + 1 && e.clientWidth && !["hidden", "clip"].includes(getComputedStyle(e).overflowX) && getComputedStyle(e).display !== "inline") out.push(e.tagName + "." + e.className + " " + e.scrollWidth + ">" + e.clientWidth); return out.slice(0, 5)`);
+  for (const w of [1024, 1600]) {
+    await app.size(w, w === 1024 ? 640 : 900);
+    let cut = ["?"];
+    for (let i = 0; i < 15 && cut.length; i++) { await sleep(200); cut = await wide(); }
+    assert(!cut.length, `nothing is cut off sideways in the GM Screen at ${w} ${cut.join(" | ")}`);
+    await app.shot(`11-gm-screen-${w}`);
+  }
+  const main = await call("GET", `${app.session}/window`);
+  await app.click(`${T("pane-rules")} ${T("pane-undock")}`);
+  let other;
+  for (let i = 0; i < 100 && !other; i++) { await sleep(100); other = (await call("GET", `${app.session}/window/handles`)).find((h) => h !== main); }
+  assert(other, "a pane opens in a window of its own");
+  await call("POST", `${app.session}/window`, { handle: other });
+  await app.until("the rule in the other window", `return document.querySelector(".reader .body")?.textContent.length > 200`);
+  const look = await app.js(`const p = document.querySelector(".pane"); return { background: getComputedStyle(p).backgroundColor, header: getComputedStyle(p.querySelector("header")).display, bridge: typeof window.__TAURI_INTERNALS__ }`);
+  assert(look.background !== "rgba(0, 0, 0, 0)" && look.header === "flex", `it looks like the program (${look.background})`);
+  await app.js(`window.asked = ""; const t = window.__TAURI_INTERNALS__; if (!t) window.asked = "no bridge"; else t.invoke("project_current").then(() => { window.asked = "ANSWERED"; }, (e) => { window.asked = "refused: " + e; }); setTimeout(() => { window.asked ||= "no answer"; }, 3000)`);
+  const asked = await app.until("the answer to a command", "return window.asked");
+  assert(asked !== "ANSWERED", `a pane's window cannot call the program's commands (${asked})`);
+  await app.shot("11-gm-pane-window");
+  // By position: the driver on Linux does not find elements in a window that has no address of its own.
+  const at = await app.js(`const r = document.querySelector('${T("pane-dock")}').getBoundingClientRect(); return { x: Math.round(r.x + r.width / 2), y: Math.round(r.y + r.height / 2) }`);
+  await call("POST", `${app.session}/actions`, { actions: [{ type: "pointer", id: "mouse", parameters: { pointerType: "mouse" }, actions: [{ type: "pointerMove", duration: 0, origin: "viewport", ...at }, { type: "pointerDown", button: 0 }, { type: "pointerUp", button: 0 }] }] }).catch((e) => console.log(`      ${e.message}`)); // The window may be gone before the driver answers.
+  await call("POST", `${app.session}/window`, { handle: main });
+  assert(await app.until("the pane to come back", `return document.querySelectorAll('${T("pane-rules")}').length === 6`), "and goes back into the screen");
+  for (let i = 0; i < 50 && (await call("GET", `${app.session}/window/handles`)).length > 1; i++) await sleep(100);
+  assert((await call("GET", `${app.session}/window/handles`)).length === 1, "its window closes");
+  await app.click(T("board-save"));
+  await app.type(T("board-name"), "First night");
+  await app.click(T("board-keep"));
+  const kept = join(home, "Game Master", "gm-screen.json");
+  let screen;
+  for (let i = 0; i < 50 && !screen?.layouts?.["First night"]; i++) { await sleep(100); try { screen = JSON.parse(readFileSync(kept, "utf8")); } catch {} }
+  assert(screen?.layouts["First night"]?.columns.length === 3, "a screen is saved under a name in the campaign folder");
+  const shared = await app.js(`return [...document.querySelectorAll('[data-pane]')].filter((p) => p.querySelector("header select").value !== "GM").map((p) => p.querySelector("h2").textContent).join()`);
+  await app.click(T("board-players"));
+  assert((await app.js(`return [...document.querySelectorAll('[data-pane] h2')].map((e) => e.textContent).join()`)) === shared, `the players' view shows only what is shared (${shared})`);
+  await app.click(T("board-players"));
+  await app.click(T("exit-gm-screen"));
 
   console.log("Dev Lab");
   assert(await app.js(`return document.querySelector('${T("workspace-codex-studio")}')?.getAttribute("aria-pressed") === "true"`), "the program works in Codex Studio until the Dev Lab is asked for");

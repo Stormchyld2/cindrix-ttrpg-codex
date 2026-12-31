@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { ArrowLeft, ChevronDown, ChevronRight, Dices, Map as MapIcon, Maximize, Minimize, MonitorPlay, NotebookPen, Search, Settings } from "lucide-svelte";
+  import { ArrowLeft, ChevronDown, ChevronRight, Dices, LayoutDashboard, Map as MapIcon, Maximize, Minimize, MonitorPlay, NotebookPen, Search, Settings } from "lucide-svelte";
   import emblem from "../assets/codex-mark-128.png";
   import { campaign } from "../lib/campaign.svelte";
   import { ui } from "../lib/ui.svelte";
@@ -12,6 +12,7 @@
     showSide,
     shortcuts,
     onExit,
+    onBoard,
     onFullscreen,
     onToggleIndex,
     onToggleSide,
@@ -21,6 +22,7 @@
     showSide: boolean;
     shortcuts: boolean;
     onExit: () => void;
+    onBoard?: () => void;
     onFullscreen: () => void;
     onToggleIndex: () => void;
     onToggleSide: () => void;
@@ -51,6 +53,7 @@
   {#if campaign.undoAvailable}<button type="button" class="tb-button" onclick={() => campaign.undoRemoval()}>Undo removal</button>{/if}
   {#if campaign.saveFailed}<span role="alert">Campaign not saved</span>{/if}
   <div class="toolbar__actions" role="toolbar" aria-label="GM Screen tools">
+    {#if onBoard}<button type="button" class="tb-button" data-testid="use-board" title="Use the screen you can arrange, with rules from your library" onclick={onBoard}><LayoutDashboard size={16} aria-hidden="true" /><span class="lbl lbl-3">Arrange</span></button>{/if}
     <button
       type="button"
       class="tb-button tb-button--toggle"

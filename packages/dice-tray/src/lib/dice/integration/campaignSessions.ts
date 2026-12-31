@@ -10,7 +10,6 @@
  * The files are authoritative and readable without Catalyst. The service
  * validates every record before writing it. No database is involved.
  */
-import { invoke } from "@tauri-apps/api/core";
 import type { RollRecord } from "../types/dice";
 import type { RollHistorySink } from "./sessionHistory.svelte";
 
@@ -36,13 +35,9 @@ export interface DiceSessionFiles {
   list(projectRoot: string): Promise<DiceSessionInfo[]>;
 }
 
-export const diceSessionFiles: DiceSessionFiles = {
-  start: (projectRoot, title) => invoke("start_dice_session", { projectRoot, title }),
-  append: (projectRoot, sessionId, record) =>
-    invoke("append_dice_roll", { projectRoot, sessionId, record }),
-  read: (projectRoot, sessionId) => invoke("get_dice_session_history", { projectRoot, sessionId }),
-  list: (projectRoot) => invoke("list_dice_sessions", { projectRoot }),
-};
+const none = () => Promise.reject(new Error("Open a campaign to keep a roll log."));
+/** Without an open campaign there is nowhere to keep a log. */
+export const diceSessionFiles: DiceSessionFiles = { start: none, append: none, read: none, list: () => Promise.resolve([]) };
 
 /** Appends each recorded roll to the active session's file. */
 export class CampaignSessionSink implements RollHistorySink {

@@ -74,8 +74,8 @@ function snippetFor(entry: SearchEntry, terms: string[]): string {
   return (at > 0 ? "…" : "") + line.slice(at, at + 110) + (line.length > at + 110 ? "…" : "");
 }
 
-/** Every word must appear. Title matches rank first, then rule codes, then body text. */
-export function search(query: string, index: SearchEntry[] = [...searchIndex, ...campaignEntries()]): SearchResult[] {
+/** Blackbox reference is searched only for a Blackbox campaign. Every word must appear. Title matches rank first, then rule codes, then body text. */
+export function search(query: string, index: SearchEntry[] = [...(campaign.value.game === "blackbox" ? searchIndex : []), ...campaignEntries()]): SearchResult[] {
   const terms = query.toLowerCase().split(/\s+/).filter(Boolean);
   if (!terms.length) return [];
   const results: SearchResult[] = [];

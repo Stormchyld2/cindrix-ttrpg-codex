@@ -15,6 +15,7 @@ import { ui } from "../lib/ui.svelte";
 beforeEach(async () => {
   settings.update(defaultSettings());
   campaign.replace(null);
+  campaign.update({ game: "blackbox" });
   ui.closeAll();
   nav.go("gm-screen");
   diceTray.close();

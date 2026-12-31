@@ -84,3 +84,11 @@ module_index:
   'off': 'Off'
   # "[F16](Social Interaction.md)" is one rule in that file, not the whole file.
   part_link: '^[A-Z]+[0-9]'
+
+# What a new GM Screen shows: the Foundation's own reference sheets for the table.
+screen:
+  - { title: Checks and difficulty, path: Rules and Mechanics/Resolution.md, anchor: gm-01--difficulty-and-checks-quick-reference }
+  - { title: Combat, path: Rules and Mechanics/Combat.md, anchor: combat-quick-reference }
+  - { title: Actions, path: Rules and Mechanics/Time and Actions.md, anchor: 4-quick-reference }
+  - { title: "Injury, dying and recovery", path: Rules and Mechanics/Injuries and Recovery.md, anchor: gm-03--injury-dying-and-recovery-reference }
+  - { title: Stress and pressure, path: Rules and Mechanics/Psychology.md, anchor: gm-04--psychology-stress-resilience-and-major-events }

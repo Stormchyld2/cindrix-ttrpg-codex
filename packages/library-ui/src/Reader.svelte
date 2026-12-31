@@ -5,7 +5,7 @@
   import { STANDING_LABEL, statusWord } from "./tree";
 
   /** `plain` leaves out the standing, which means nothing for the user's own project. */
-  let { library, plain = false }: { library: Library; plain?: boolean } = $props();
+  let { library, plain = false, compact = false }: { library: Pick<Library, "document" | "client" | "target" | "follow">; plain?: boolean; compact?: boolean } = $props();
   const doc = $derived(library.document);
   let scroller = $state<HTMLElement>();
   let body = $state<HTMLElement>();
@@ -75,23 +75,23 @@
   function follow(e: Event) {
     const a = (e.target as HTMLElement).closest<HTMLElement>("a");
     if (!a || !body?.contains(a)) return;
-    if (e instanceof KeyboardEvent && e.key !== "Enter") return;
+    if ("key" in e && e.key !== "Enter") return; // Not "instanceof": a page can be in another window.
     e.preventDefault();
     void library.follow(a.dataset);
   }
 </script>
 
 {#if doc}
-  <article class="reader no-scrollbar" bind:this={scroller} data-testid="library-document" data-path={doc.path}>
-    <header>
-      <p class="path">{doc.path}</p>
-      {#if !plain}<p class="class">
+  <article class="reader no-scrollbar" class:compact bind:this={scroller} data-testid="library-document" data-path={doc.path}>
+    {#if !(compact && plain)}<header>
+      {#if !compact}<p class="path">{doc.path}</p>{/if}
+      {#if !plain}<p class="class" title={compact ? `${doc.path}. ${doc.class.basis}` : undefined}>
         <span class="chip chip--{doc.class.standing}" data-testid="library-standing">{STANDING_LABEL[doc.class.standing]}</span>
         {#if (doc.class.standing === "rules" || doc.class.standing === "game" || statusWord(doc.class) !== "Unclassified") && statusWord(doc.class) !== STANDING_LABEL[doc.class.standing]}<span class="chip">{statusWord(doc.class)}</span>{/if}
         {#if doc.class.audience}<span class="chip">{doc.class.audience}</span>{/if}
-        <span class="basis">{doc.class.basis}</span>
+        {#if !compact}<span class="basis">{doc.class.basis}</span>{/if}
       </p>{/if}
-    </header>
+    </header>{/if}
     <!-- svelte-ignore a11y_no_static_element_interactions, a11y_click_events_have_key_events (the links inside are focusable and Enter works) -->
     <div class="body" bind:this={body} onclick={follow} onkeydown={follow}>
       {#key doc.html}{@html doc.html}{/key}
@@ -101,6 +101,10 @@
 
 <style>
   .reader { min-width: 0; min-height: 0; overflow: hidden auto; padding: var(--space-4) var(--space-5) 40vh; background: var(--color-panel); }
+  .compact { padding: var(--space-3); }
+  .compact .body :global(:is(h1, h2, h3, h4):first-child) { margin-top: 0; }
+  .compact .body :global(h1) { font-size: 1.2em; } .compact .body :global(h2) { font-size: 1.12em; }
+  .compact .body { max-width: none; font-size: var(--text-sm); line-height: 1.5; }
   header { margin-bottom: var(--space-4); padding-bottom: var(--space-3); border-bottom: 1px solid var(--color-line); }
   .path, .class { margin: 0 0 6px; color: var(--color-text-muted); font-size: var(--text-xs); overflow-wrap: anywhere; }
   .class { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }

@@ -4,12 +4,14 @@ import { diceTray } from "@blackbox/dice-tray";
 import App from "../App.svelte";
 import { defaultSettings, settings } from "../lib/settings.svelte";
 import { fullscreen } from "../lib/fullscreen.svelte";
+import { campaign } from "../lib/campaign.svelte";
 import { nav } from "../lib/nav.svelte";
 import { ui } from "../lib/ui.svelte";
 
 beforeEach(async () => {
   settings.update(defaultSettings());
   ui.closeAll();
+  campaign.update({ game: "blackbox" });
   nav.go("gm-screen");
   diceTray.close();
   await fullscreen.exit();

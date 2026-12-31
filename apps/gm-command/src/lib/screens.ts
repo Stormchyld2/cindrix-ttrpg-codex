@@ -96,4 +96,4 @@ extensions.search.add({
   },
 });
 
-export const ADAPTER_LABEL: Record<string, string> = { blackbox: "Blackbox" };
+export { ADAPTER_LABEL } from "./adapters";

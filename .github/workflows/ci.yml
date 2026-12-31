@@ -31,10 +31,22 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      # The real Foundation, read only, at the revision the library definition was checked against.
+      - uses: actions/checkout@v4
+        with:
+          repository: Stormchyld2/Cindrix-ttrpg-foundation
+          ref: 405ca00746ccfc2aab7404e0c45537e39bf2e0fa
+          path: foundation
+          persist-credentials: false
       - name: Install the Tauri Linux libraries
         run: |
           sudo apt-get update
           sudo apt-get install -y libwebkit2gtk-4.1-dev libgtk-3-dev librsvg2-dev libayatana-appindicator3-dev
+      - name: Vault service, with the real Foundation
+        env:
+          CINDRIX_FOUNDATION_DIR: ${{ github.workspace }}/foundation
+          CINDRIX_REQUIRE_FOUNDATION: '1'
+        run: cargo test --locked --manifest-path crates/codex-vault/Cargo.toml -- --nocapture
       # Tauri checks at compile time that the front end folder exists; these tests do not use it.
       - run: mkdir -p apps/gm-command/dist
       - run: cargo test --lib --locked --manifest-path apps/gm-command/src-tauri/Cargo.toml

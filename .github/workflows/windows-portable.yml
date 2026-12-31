@@ -3,12 +3,16 @@ name: Codex Windows Portable
 on:
   push:
     branches: [main]
-    paths:
-      - '.github/workflows/windows-portable.yml'
+  pull_request:
   workflow_dispatch:
 
 permissions:
   contents: read
+
+# A newer commit on a pull request replaces the build in progress.
+concurrency:
+  group: windows-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   portable:
@@ -17,6 +21,13 @@ jobs:
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
+      # The real Foundation, read only, at the revision the library definition was checked against.
+      - uses: actions/checkout@v4
+        with:
+          repository: Stormchyld2/Cindrix-ttrpg-foundation
+          ref: 405ca00746ccfc2aab7404e0c45537e39bf2e0fa
+          path: foundation
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -26,31 +37,32 @@ jobs:
           targets: x86_64-pc-windows-msvc
       - uses: Swatinem/rust-cache@v2
         with:
-          workspaces: apps/gm-command/src-tauri
+          workspaces: |
+            apps/gm-command/src-tauri
+            crates/codex-vault
+      - name: Test the vault service on Windows, with the real Foundation
+        env:
+          CINDRIX_FOUNDATION_DIR: ${{ github.workspace }}\foundation
+          CINDRIX_REQUIRE_FOUNDATION: '1'
+        run: cargo test --locked --manifest-path crates/codex-vault/Cargo.toml -- --nocapture
       - name: Install dependencies
         run: npm ci
       - name: Build portable application (no installer)
         working-directory: apps/gm-command
         run: npx tauri build --no-bundle
-      - name: Smoke test Windows executable startup
+      - name: Start, close and unexpected end
         shell: pwsh
-        run: |
-          $exe = "apps/gm-command/src-tauri/target/release/cindrix-ttrpg-codex.exe"
-          if (!(Test-Path $exe)) { throw "Executable missing: $exe" }
-          $process = Start-Process -FilePath (Resolve-Path $exe) -PassThru
-          try {
-            Start-Sleep -Seconds 10
-            $process.Refresh()
-            if ($process.HasExited) {
-              throw "Codex exited during the 10-second startup smoke test (exit code $($process.ExitCode))."
-            }
-            Write-Host "Codex remained running for 10 seconds."
-          }
-          finally {
-            if (!$process.HasExited) {
-              Stop-Process -Id $process.Id -Force -ErrorAction SilentlyContinue
-            }
-          }
+        run: ./scripts/windows-lifecycle.ps1 -Exe apps/gm-command/src-tauri/target/release/cindrix-ttrpg-codex.exe
+      - name: Use the real application on the real Foundation
+        run: node scripts/e2e.mjs apps/gm-command/src-tauri/target/release/cindrix-ttrpg-codex.exe foundation screenshots
+      - name: Upload screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-screenshots
+          path: screenshots
+          if-no-files-found: ignore
+          retention-days: 14
       - name: Package portable executable and checksum
         shell: pwsh
         run: |

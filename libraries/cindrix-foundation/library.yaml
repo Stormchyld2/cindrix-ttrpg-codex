@@ -73,3 +73,14 @@ section_index:
   quote: "It records classifications that existing owner decisions already establish; it approves nothing"
   file_heading: '^(?P<path>.+\.md) \(owner [A-Z0-9-]+\)$'
   columns: { reference: Qualified reference, audience: Audience, status: Status, note: Note }
+
+# The Foundation's own table of optional modules. Only rows it calls Elective with a default of Off become switches.
+# Presets, and modules used at the GM's or a player's choice, are not modelled here.
+module_index:
+  file: Rules and Mechanics/Optional Rules.md
+  quote: "as the one place that states a module's status and how it is switched on"
+  columns: { id: ID, title: Module, kind: Kind, rule: Owning rule, default: Default }
+  optional_kind: Elective
+  'off': 'Off'
+  # "[F16](Social Interaction.md)" is one rule in that file, not the whole file.
+  part_link: '^[A-Z]+[0-9]'

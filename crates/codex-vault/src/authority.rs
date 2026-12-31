@@ -72,6 +72,86 @@ pub struct LibraryDefinition {
     pub paths: Vec<PathRule>,
     #[serde(default)]
     pub section_index: Option<SectionIndexRule>,
+    /// Version of the library's own content, for a library that has no release statement to read.
+    #[serde(default)]
+    pub content_version: Option<String>,
+    /// The Foundation version a game was made for.
+    #[serde(default)]
+    pub foundation_version: Option<String>,
+    /// The compiled game adapter that supplies its mechanics. A name only: a library never brings code.
+    #[serde(default)]
+    pub adapter: Option<String>,
+    #[serde(default)]
+    pub modules: Vec<Module>,
+    #[serde(default)]
+    pub module_index: Option<ModuleIndexRule>,
+    /// Editions or eras of a game.
+    #[serde(default)]
+    pub profiles: Vec<Profile>,
+}
+/// A part of the rules that a game or campaign can switch on.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct Module {
+    pub id: String,
+    pub title: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub description: Option<String>,
+    /// Where its rules are: a document, or a section and everything under it. Absent when the library does not say.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub path: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub anchor: Option<String>,
+}
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum ModuleState {
+    Required,
+    Optional,
+    Unavailable,
+}
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum ProfileStatus {
+    Playable,
+    /// Reference only.
+    Historical,
+}
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Profile {
+    pub id: String,
+    pub title: String,
+    pub status: ProfileStatus,
+    #[serde(default)]
+    pub capabilities: Vec<String>,
+    /// A module not named here is unavailable.
+    #[serde(default)]
+    pub modules: BTreeMap<String, ModuleState>,
+    #[serde(default)]
+    pub limitations: Vec<String>,
+}
+/// A table in the library that lists its modules. Rows are used only when their kind and default say "optional, off".
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ModuleIndexRule {
+    pub file: String,
+    pub quote: String,
+    pub columns: ModuleColumns,
+    pub optional_kind: String,
+    /// What the default column must begin with.
+    pub off: String,
+    /// A link with no heading covers its whole document, unless its text matches this: then it names only a part.
+    pub part_link: String,
+}
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ModuleColumns {
+    pub id: String,
+    pub title: String,
+    pub kind: String,
+    pub rule: String,
+    pub default: String,
 }
 #[derive(Debug, Clone, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -134,8 +214,23 @@ impl LibraryDefinition {
         if let Some(a) = d.paths.iter().filter_map(|p| p.audience.as_deref()).find(|a| !AUDIENCES.contains(a)) {
             return Err(bad(format!("Audience \"{a}\" is not one of {}.", AUDIENCES.join(", "))));
         }
-        for p in d.release.iter().map(|r| &r.pattern).chain(d.section_index.iter().map(|s| &s.file_heading)) {
+        for p in d.release.iter().map(|r| &r.pattern).chain(d.section_index.iter().map(|s| &s.file_heading)).chain(d.module_index.iter().map(|m| &m.part_link)) {
             Regex::new(p).map_err(|e| bad(e.to_string()))?;
+        }
+        let mut seen = std::collections::HashSet::new();
+        if let Some(m) = d.modules.iter().find(|m| m.id.trim().is_empty() || !seen.insert(m.id.as_str())) {
+            return Err(bad(format!("Module id \"{}\" is empty or used twice.", m.id)));
+        }
+        let mut seen = std::collections::HashSet::new();
+        for p in &d.profiles {
+            if p.id.trim().is_empty() || !seen.insert(p.id.as_str()) {
+                return Err(bad(format!("Profile id \"{}\" is empty or used twice.", p.id)));
+            }
+            if d.module_index.is_none() {
+                if let Some(m) = p.modules.keys().find(|m| !d.modules.iter().any(|x| x.id == **m)) {
+                    return Err(bad(format!("Profile \"{}\" names a module that is not defined: \"{m}\".", p.id)));
+                }
+            }
         }
         Ok(d)
     }
@@ -176,6 +271,7 @@ pub struct Authority {
     /// path → anchor → row
     index: HashMap<String, HashMap<String, IndexRow>>,
     index_file: String,
+    pub modules: Vec<Module>,
     pub diagnostics: Vec<Diagnostic>,
 }
 
@@ -187,7 +283,7 @@ impl Authority {
     /// `source` gives the text of a document and `docs` its parsed form.
     pub fn new<'a>(library: Option<&LibraryDefinition>, source: &dyn Fn(&str) -> Option<String>, docs: &dyn Fn(&str) -> Option<&'a Document>) -> Self {
         let Some(lib) = library else { return Self::default() };
-        let mut a = Self { library_game: Some(lib.game.clone()), ..Default::default() };
+        let mut a = Self { library_game: Some(lib.game.clone()), modules: lib.modules.clone(), ..Default::default() };
         let mut texts: HashMap<String, Option<String>> = HashMap::new();
         let mut quoted = |file: &str, quote: &str| texts.entry(file.to_string()).or_insert_with(|| source(file).map(|t| squash(&t))).as_ref().is_some_and(|t| t.contains(&squash(quote)));
         for r in &lib.paths {
@@ -216,7 +312,62 @@ impl Authority {
                 Some(d) => a.read_index(rule, d, docs),
             }
         }
+        if let Some(rule) = &lib.module_index {
+            match docs(&rule.file) {
+                Some(d) if quoted(&rule.file, &rule.quote) => a.read_modules(rule, d, docs),
+                _ => a.diagnostics.push(Diagnostic::warn("authority.modules-unread", "The library's table of optional modules is missing or no longer describes itself the same way, so its modules are not known.").at(rule.file.clone())),
+            }
+        }
         a
+    }
+
+    fn read_modules<'a>(&mut self, rule: &ModuleIndexRule, doc: &Document, docs: &dyn Fn(&str) -> Option<&'a Document>) {
+        let Ok(part) = Regex::new(&rule.part_link) else { return };
+        let c = &rule.columns;
+        for t in &doc.tables {
+            let col = |name: &str| t.headers.iter().position(|h| h == name);
+            let (Some(id), Some(title), Some(kind), Some(owner), Some(default)) = (col(&c.id), col(&c.title), col(&c.kind), col(&c.rule), col(&c.default)) else { continue };
+            for row in &t.rows {
+                let cell = |i: usize| row.cells.get(i).map_or("", |s| s.trim());
+                if cell(kind) != rule.optional_kind || !cell(default).starts_with(&rule.off) || self.modules.iter().any(|m| m.id == cell(id)) {
+                    continue;
+                }
+                let mut m = Module { id: cell(id).into(), title: cell(title).into(), description: None, path: None, anchor: None };
+                // The owning rule must be exactly one link; "Personal Life section 3" names a part it does not link to.
+                if let Some(l) = doc.links.iter().find(|l| l.line == row.line && l.text.trim() == cell(owner)) {
+                    let (path, anchor) = l.target.split_once('#').unwrap_or((&l.target, ""));
+                    let path = percent_encoding::percent_decode_str(path).decode_utf8_lossy();
+                    let path = if path.is_empty() { Some(rule.file.clone()) } else { crate::paths::join_relative(crate::paths::parent(&rule.file), &path) };
+                    if let Some((p, d)) = path.and_then(|p| docs(&p).map(|d| (p, d))) {
+                        if anchor.is_empty() {
+                            m.path = (!part.is_match(cell(owner))).then_some(p);
+                        } else if d.sections.iter().any(|s| s.slug == anchor) {
+                            (m.path, m.anchor) = (Some(p), Some(anchor.into()));
+                        }
+                    }
+                }
+                self.modules.push(m);
+            }
+        }
+        if self.modules.is_empty() {
+            self.diagnostics.push(Diagnostic::warn("authority.modules-unread", "No optional modules were found in the library's table of modules.").at(rule.file.clone()));
+        }
+    }
+
+    /// The module that owns a place: the innermost section that belongs to one, or the whole document's.
+    fn module_at(&self, path: &str, doc: &Document, section: Option<usize>) -> Option<String> {
+        let here: Vec<&Module> = self.modules.iter().filter(|m| m.path.as_deref() == Some(path)).collect();
+        if here.is_empty() {
+            return None;
+        }
+        let mut at = section;
+        while let Some(s) = at {
+            if let Some(m) = here.iter().find(|m| m.anchor.as_deref() == Some(&doc.sections[s].slug)) {
+                return Some(m.id.clone());
+            }
+            at = doc.sections[s].parent;
+        }
+        here.iter().find(|m| m.anchor.is_none()).map(|m| m.id.clone())
     }
 
     fn read_index<'a>(&mut self, rule: &SectionIndexRule, doc: &Document, docs: &dyn Fn(&str) -> Option<&'a Document>) {
@@ -273,7 +424,7 @@ impl Authority {
             status: effective(place, declared.as_deref()),
             recorded: None,
             audience: doc.meta.audience.clone().or(rule.and_then(|r| r.audience.clone())),
-            module: doc.meta.module.clone().or(rule.and_then(|r| r.module.clone())),
+            module: doc.meta.module.clone().or(rule.and_then(|r| r.module.clone())).or_else(|| self.module_at(path, doc, None)),
             basis: if declared.is_some() { "document metadata".into() } else { place_basis },
             note: None,
         };
@@ -323,6 +474,8 @@ impl Authority {
             }
             if s.meta.module.is_some() {
                 c.module = s.meta.module.clone();
+            } else if let Some(m) = self.module_at(path, doc, Some(out.len())) {
+                c.module = Some(m);
             }
             out.push(c);
         }
@@ -467,6 +620,20 @@ section_index:
     }
 
     #[test]
+    fn modules_come_from_the_librarys_own_table() {
+        let lib = LibraryDefinition::parse("format: cindrix-library-definition\nversion: 1\nid: t\ntitle: T\ngame: t\nmodule_index: { file: Rules/Optional.md, quote: the module table, columns: { id: ID, title: Module, kind: Kind, rule: Rule, default: Default }, optional_kind: Elective, 'off': 'Off', part_link: '^[A-Z]+[0-9]' }\n").unwrap();
+        let table = "the module table\n\n| ID | Module | Kind | Rule | Default |\n|---|---|---|---|---|\n| M1 | Magic | Elective | [Magic](Magic%20Rules.md) | Off |\n| M2 | Part | Elective | [F2](Core.md#part-two) | Off; ask |\n| M3 | Loose | Elective | [F3](Core.md) | Off |\n| M4 | Named | Elective | [Core](Core.md) section 3 | Off |\n| M5 | On | Elective | [Core](Core.md) | On |\n| M6 | Fixed | Core | [Core](Core.md) | Off |\n";
+        let files = [("Rules/Optional.md", table), ("Rules/Magic Rules.md", "# Magic\n## Spells\n"), ("Rules/Core.md", "# Core\n## Part two\n### Deep\n## Part three\n")];
+        let docs: HashMap<String, Document> = files.iter().map(|(p, t)| (p.to_string(), parse(p, t, MetaMode::Working))).collect();
+        let a = Authority::new(Some(&lib), &|p| files.iter().find(|(f, _)| *f == p).map(|(_, t)| t.to_string()), &|p| docs.get(p));
+        assert_eq!(a.modules.iter().map(|m| (m.id.as_str(), m.path.is_some())).collect::<Vec<_>>(), [("M1", true), ("M2", true), ("M3", false), ("M4", false)]);
+        let of = |p: &str| { let (d, s) = a.classify(p, &docs[p]); (d.module, s.into_iter().skip(1).map(|c| c.module).collect::<Vec<_>>()) };
+        let m = |s: &str| Some(s.to_string());
+        assert_eq!(of("Rules/Magic Rules.md"), (m("M1"), vec![m("M1"), m("M1")]));
+        assert_eq!(of("Rules/Core.md"), (None, vec![None, m("M2"), m("M2"), None]));
+    }
+
+    #[test]
     fn definitions_are_checked() {
         for (yaml, code) in [
             ("format: other", "library.invalid-definition"),
@@ -474,6 +641,9 @@ section_index:
             ("format: cindrix-library-definition\nversion: 9\nnew_thing: 1", "library.unsupported-version"),
             ("format: cindrix-library-definition\nversion: 1\nid: a\ntitle: T\ngame: g\nrelease: {file: a, pattern: '('}", "library.invalid-definition"),
             ("format: cindrix-library-definition\nversion: 1\nid: a\ntitle: T\ngame: g\nscript: run.exe", "library.invalid-definition"),
+            ("format: cindrix-library-definition\nversion: 1\nid: a\ntitle: T\ngame: g\nmodules: [{id: m, title: M}, {id: m, title: N}]", "library.invalid-definition"),
+            ("format: cindrix-library-definition\nversion: 1\nid: a\ntitle: T\ngame: g\nprofiles: [{id: p, title: P, status: playable, modules: {ghost: optional}}]", "library.invalid-definition"),
+            ("format: cindrix-library-definition\nversion: 1\nid: a\ntitle: T\ngame: g\nprofiles: [{id: p, title: P, status: maybe}]", "library.invalid-definition"),
         ] {
             assert_eq!(LibraryDefinition::parse(yaml).unwrap_err().code, code, "{yaml}");
         }

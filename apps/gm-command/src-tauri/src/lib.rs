@@ -9,6 +9,7 @@
 mod cast_server;
 mod companion;
 mod dlna;
+mod records;
 mod runtime;
 mod vaults;
 
@@ -276,9 +277,14 @@ pub fn run() -> i32 {
         .setup(move |app| {
             let handle = app.handle().clone();
             app.manage(vaults::Vaults::new(&data, move |c| vaults::tell(&handle, c)).map_err(|e| e.message)?);
+            let handle = app.handle().clone();
+            app.manage(records::Records::new(&data, move |key, e| {
+                use tauri::Emitter;
+                let _ = handle.emit_to("main", "record-failed", (key, e.message.clone()));
+            }));
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![list_monitors, open_cast_window, close_cast_window, lan_cast_start, lan_cast_stop, lan_cast_show, lan_cast_blank, dlna_discover, dlna_push, dlna_stop, companion_start, companion_stop, companion_publish, companion_catalogue, companion_publish_assets, companion_take, vaults::vault_restore, vaults::vault_choose, vaults::vault_open, vaults::vault_close, vaults::vault_forget, vaults::vault_summary, vaults::vault_refresh, vaults::vault_documents, vaults::vault_attachments, vaults::vault_document, vaults::vault_source, vaults::vault_search, vaults::vault_diagnostics, vaults::vault_place, vaults::vault_picture, vaults::vault_open_file, vaults::open_address, vaults::runtime_info, vaults::runtime_ready, vaults::runtime_log, vaults::runtime_log_tail]);
+        .invoke_handler(tauri::generate_handler![list_monitors, open_cast_window, close_cast_window, lan_cast_start, lan_cast_stop, lan_cast_show, lan_cast_blank, dlna_discover, dlna_push, dlna_stop, companion_start, companion_stop, companion_publish, companion_catalogue, companion_publish_assets, companion_take, vaults::vault_restore, vaults::vault_choose, vaults::vault_open, vaults::vault_close, vaults::vault_forget, vaults::vault_summary, vaults::vault_refresh, vaults::vault_documents, vaults::vault_attachments, vaults::vault_document, vaults::vault_source, vaults::vault_search, vaults::vault_diagnostics, vaults::vault_place, vaults::vault_picture, vaults::vault_open_file, vaults::open_address, vaults::runtime_info, vaults::runtime_ready, vaults::runtime_log, vaults::runtime_log_tail, records::records_load, records::record_put]);
     let app = match builder.build(context) {
         Ok(a) => a,
         Err(e) => {
@@ -292,6 +298,9 @@ pub fn run() -> i32 {
         tauri::RunEvent::Exit => {
             if let Some(v) = app.try_state::<vaults::Vaults>() {
                 v.close_all();
+            }
+            if let Some(r) = app.try_state::<records::Records>() {
+                r.stop();
             }
             app.state::<runtime::Runtime>().close();
         }

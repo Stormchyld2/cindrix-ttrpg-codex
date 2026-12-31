@@ -3,6 +3,7 @@ name: Codex Windows Portable
 on:
   push:
     branches: [main]
+    tags: ['codex-v*']
   pull_request:
   workflow_dispatch:
 
@@ -69,15 +70,36 @@ jobs:
           $exe = "apps/gm-command/src-tauri/target/release/cindrix-ttrpg-codex.exe"
           if (!(Test-Path $exe)) { throw "Expected Codex executable not found: $exe" }
           New-Item -ItemType Directory -Force -Path portable | Out-Null
-          Copy-Item $exe portable/Cindrix-TTRPG-Codex.exe
-          Get-FileHash portable/Cindrix-TTRPG-Codex.exe -Algorithm SHA256 |
-            ForEach-Object { "$($_.Hash)  Cindrix-TTRPG-Codex.exe" } |
+          Copy-Item $exe portable/Cindrix-Codex.exe
+          Get-FileHash portable/Cindrix-Codex.exe -Algorithm SHA256 |
+            ForEach-Object { "$($_.Hash)  Cindrix-Codex.exe" } |
             Set-Content portable/SHA256.txt
-          Compress-Archive -Path portable/* -DestinationPath Cindrix-TTRPG-Codex-Windows-x64-portable.zip -Force
-      - name: Upload portable ZIP
+      # The two files as they are: GitHub makes the one ZIP that a download needs.
+      - name: Upload the executable and its checksum
         uses: actions/upload-artifact@v4
         with:
-          name: Cindrix-TTRPG-Codex-Windows-x64-portable
-          path: Cindrix-TTRPG-Codex-Windows-x64-portable.zip
+          name: Cindrix-Codex-Windows-x64
+          path: |
+            portable/Cindrix-Codex.exe
+            portable/SHA256.txt
           if-no-files-found: error
           retention-days: 30
+
+  # Only for a tag the owner pushes. A draft: the owner publishes it. The files are attached directly, not zipped.
+  release:
+    name: Draft release with the executable
+    if: startsWith(github.ref, 'refs/tags/codex-v')
+    needs: portable
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: Cindrix-Codex-Windows-x64
+          path: portable
+      - name: Create the draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: gh release create "$GITHUB_REF_NAME" --draft --verify-tag --title "Cindrix Codex ${GITHUB_REF_NAME#codex-v}" portable/Cindrix-Codex.exe portable/SHA256.txt

@@ -1,5 +1,7 @@
 # Foundation-aware Mechanical Analysis Standard
 
+> **Amended 2026-12-31:** the application now has two workspaces. Codex Studio is AI-free; Dev Lab keeps its AI Gamemaster, Lorekeeper and local models. Statements below that rule out AI apply to Codex Studio and shared code only. Deferral notes below are lifted. See the [consolidated directive](../docs/decisions/2026-12-31-consolidated-owner-directive.md).
+
 **Owner:** Jay
 **Approved:** 2026-12-26
 **Status:** Approved core requirement for the internal Codex Development Workspace; implementation deferred until Converter and Imprint are completed.

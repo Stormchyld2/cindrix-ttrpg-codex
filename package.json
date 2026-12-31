@@ -17,6 +17,7 @@
     "packages/library-ui",
     "packages/rules",
     "packages/synchronization",
+    "packages/services",
     "packages/shared-ui",
     "packages/sheet-ui"
   ],

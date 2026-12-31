@@ -8,6 +8,7 @@ const COMMANDS: &[&str] = &[
     "vault_documents", "vault_attachments", "vault_document", "vault_source", "vault_search", "vault_diagnostics",
     "vault_place", "vault_picture", "vault_open_file", "open_address",
     "runtime_info", "runtime_ready", "runtime_log", "runtime_log_tail",
+    "records_load", "record_put",
 ];
 
 fn main() {

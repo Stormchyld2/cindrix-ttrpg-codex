@@ -1,6 +1,6 @@
 //! The searchable, linked picture of one vault. It is derived from the files, held in memory, and replaced as a whole
 //! when anything changes, so readers never see a half-updated index.
-use crate::authority::{Authority, Classification, LibraryDefinition};
+use crate::authority::{Authority, Classification, LibraryDefinition, Module};
 use crate::document::{Document, Link, LinkKind};
 use crate::error::Diagnostic;
 use crate::identity::{IdentityRegistry, Seen};
@@ -80,6 +80,7 @@ pub struct VaultIndex {
     pub diagnostics: Vec<Diagnostic>,
     pub search: SearchIndex,
     pub moved: Vec<(String, String)>,
+    pub modules: Vec<Module>,
     by_path: HashMap<String, usize>,
     by_id: HashMap<String, usize>,
     names: Names,
@@ -129,7 +130,7 @@ impl VaultIndex {
             add(2, &e.doc.title);
         }
 
-        let mut ix = Self { search: SearchIndex::build(&entries), ids, classes, links: vec![], backlinks: vec![vec![]; entries.len()], attachments, diagnostics: vec![], moved: assigned.moved, by_path, by_id, names, entries };
+        let mut ix = Self { search: SearchIndex::build(&entries), ids, classes, links: vec![], backlinks: vec![vec![]; entries.len()], attachments, diagnostics: vec![], moved: assigned.moved, modules: authority.modules, by_path, by_id, names, entries };
         ix.diagnostics.extend(authority.diagnostics);
         ix.diagnostics.extend(assigned.diagnostics);
         // One note for the vault, not one for each document: most vaults have no Codex metadata, and that is fine.

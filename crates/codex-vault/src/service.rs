@@ -1,6 +1,6 @@
 //! The one vault service every Codex workspace uses. It opens folders, keeps their indexes current, answers
 //! questions about them, and is the only thing that writes into them.
-use crate::authority::{Access, Classification, LibraryDefinition, Standing, DEFINITION_FILE};
+use crate::authority::{Access, Classification, LibraryDefinition, Module, Profile, Standing, DEFINITION_FILE};
 use crate::document;
 use crate::error::{Diagnostic, Result, Severity, VaultError};
 use crate::identity::{hash, IdentityRegistry};
@@ -64,6 +64,12 @@ pub struct LibraryInfo {
     pub declared_version: Option<String>,
     /// "built in" or the vault's own definition file.
     pub defined_by: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub foundation_version: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub adapter: Option<String>,
+    pub modules: Vec<Module>,
+    pub profiles: Vec<Profile>,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Serialize)]
@@ -331,8 +337,12 @@ impl VaultService {
             id: l.id.clone(),
             title: l.title.clone(),
             game: l.game.clone(),
-            declared_version: l.release.as_ref().and_then(|r| Regex::new(&r.pattern).ok()?.captures(&source(&r.file)?)?.name("version").map(|m| m.as_str().to_string())),
+            declared_version: l.release.as_ref().and_then(|r| Regex::new(&r.pattern).ok()?.captures(&source(&r.file)?)?.name("version").map(|m| m.as_str().to_string())).or_else(|| l.content_version.clone()),
             defined_by,
+            foundation_version: l.foundation_version.clone(),
+            adapter: l.adapter.clone(),
+            modules: index.modules.clone(),
+            profiles: l.profiles.clone(),
         });
         let protected = self.protected(root, &index);
         // The cache only saves time; failing to write it is worth a note, not a stop.

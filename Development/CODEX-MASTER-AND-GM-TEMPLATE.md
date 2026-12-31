@@ -1,5 +1,7 @@
 # Codex Master Edition and Reusable GM Distribution Template
 
+> **Amended 2026-12-31:** the application now has two workspaces. Codex Studio is AI-free; Dev Lab keeps its AI Gamemaster, Lorekeeper and local models. Statements below that rule out AI apply to Codex Studio and shared code only. Deferral notes below are lifted. See the [consolidated directive](../docs/decisions/2026-12-31-consolidated-owner-directive.md).
+
 **Decision date:** 2026-12-26  
 **Authority:** Jay, owner  
 **Status:** Owner-approved long-term direction; implementation deferred until the master application is complete and tested.

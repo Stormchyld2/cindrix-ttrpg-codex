@@ -45,7 +45,7 @@ fn the_real_foundation_opens_searches_links_and_stays_untouched() {
     let t = Instant::now();
     // Asked for writing on purpose: it must be refused.
     let (sum, _) = s.open(&dir, Access::ReadWrite).unwrap();
-    println!("first open {:?}\n{sum:#?}", t.elapsed());
+    println!("first open {:?}: {} documents, {:?}", t.elapsed(), sum.documents, sum.standings);
     let id = &sum.id;
 
     // Found everything a plain walk finds.
@@ -81,6 +81,19 @@ fn the_real_foundation_opens_searches_links_and_stays_untouched() {
     assert!(!findings.iter().any(|d| d.code == "authority.statement-changed" || d.code == "authority.index-file-missing" || d.code.starts_with("library.")), "a statement the library definition relies on has changed: {:?}", findings.iter().filter(|d| d.code.starts_with("authority")).collect::<Vec<_>>());
     println!("index rows without a heading: {}, broken links: {}", count("authority.index-row-unmatched"), count("link.broken"));
     assert!(count("authority.index-row-unmatched") <= 5);
+
+    // Optional modules, from the Foundation's own table.
+    let modules = &sum.library.as_ref().unwrap().modules;
+    println!("{} modules, {} with a known place", modules.len(), modules.iter().filter(|m| m.path.is_some()).count());
+    for m in modules { println!("  {} {:?} {:?}", m.id, m.path, m.anchor); }
+    assert!(!findings.iter().any(|d| d.code == "authority.modules-unread"));
+    let magic = modules.iter().find(|m| m.id == "E04-MAGIC").unwrap();
+    assert_eq!(magic.path.as_deref(), Some("Rules and Mechanics/Magic.md"));
+    let spells = |on: Option<Vec<String>>| s.search(id, &Query { text: "sustained spell".into(), limit: Some(500), modules: on, ..Default::default() }).unwrap();
+    assert!(spells(None).hits.iter().any(|h| h.path == "Rules and Mechanics/Magic.md"));
+    let off = spells(Some(vec![]));
+    assert!(!off.hits.iter().any(|h| h.path == "Rules and Mechanics/Magic.md") && off.modules_off["E04-MAGIC"] > 0);
+    assert!(spells(Some(vec!["E04-MAGIC".into()])).hits.iter().any(|h| h.path == "Rules and Mechanics/Magic.md"));
 
     // Search: rules first, nothing archived, and it says what was left out.
     for (q, path) in [("combat", "Rules and Mechanics/Combat.md"), ("CF-319", "Rules and Mechanics/Advancement and Training.md"), ("advancment", "Rules and Mechanics/Advancement and Training.md"), ("carry capacity", "Rules and Mechanics/Inventory Rules.md"), ("stamina recovery", "Rules and Mechanics/Injuries and Recovery.md")] {

@@ -10,6 +10,9 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 const TEMP_MARK: &str = ".cindrix-tmp-";
 const BACKUPS: usize = 5;
+/// Besides the newest copies, the last copy of each earlier day, so a mistake noticed days later can be undone.
+const BACKUP_DAYS: usize = 7;
+const DAY: u64 = 86_400_000;
 
 /// Replace a file in one step. A crash or a full disk leaves either the old file or the new one, never a mixture.
 pub fn atomic_write(path: &Path, bytes: &[u8]) -> Result<()> {
@@ -100,12 +103,12 @@ pub struct Loaded<T> {
 pub type Step = fn(Value) -> std::result::Result<Value, String>;
 
 /// One kind of state file: its name, its current version, and how to bring older versions forward.
-pub struct Kind {
-    pub name: &'static str,
+pub struct Kind<'a> {
+    pub name: &'a str,
     /// `steps[0]` takes version 1 to 2, and so on. The current version is `steps.len() + 1`.
     pub steps: &'static [Step],
 }
-impl Kind {
+impl Kind<'_> {
     fn version(&self) -> u32 {
         self.steps.len() as u32 + 1
     }
@@ -217,17 +220,28 @@ impl Store {
     fn copy_to_backup(&self, k: &Kind, path: &Path) -> Result<()> {
         let bytes = fs::read(path).map_err(|e| VaultError::io("read", path, &e))?;
         let have = self.backup_files(k.name);
-        let when = |p: &Path| p.file_stem().and_then(|s| s.to_string_lossy().rsplit('.').next().and_then(|d| d.parse::<u64>().ok())).unwrap_or(0);
         let old_version = serde_json::from_slice::<Envelope>(&bytes).is_ok_and(|e| e.format_version < k.version());
-        if !old_version && have.first().is_some_and(|b| now_ms().saturating_sub(when(b)) < 60_000) {
+        if !old_version && have.first().is_some_and(|b| now_ms().saturating_sub(copied_at(b)) < 60_000) {
             return Ok(());
         }
         atomic_write(&self.backups().join(format!("{}.{:015}.json", k.name, now_ms())), &bytes)?;
-        for extra in self.backup_files(k.name).iter().skip(BACKUPS) {
-            let _ = fs::remove_file(extra);
+        let mut days: Vec<u64> = vec![];
+        for (i, b) in self.backup_files(k.name).iter().enumerate() {
+            let day = copied_at(b) / DAY;
+            let last_of_day = !days.contains(&day);
+            if last_of_day {
+                days.push(day);
+            }
+            if i >= BACKUPS && !(last_of_day && days.len() <= BACKUP_DAYS) {
+                let _ = fs::remove_file(b);
+            }
         }
         Ok(())
     }
+}
+
+fn copied_at(p: &Path) -> u64 {
+    p.file_stem().and_then(|s| s.to_string_lossy().rsplit('.').next().and_then(|d| d.parse().ok())).unwrap_or(0)
 }
 
 /// Keep a dated copy of a document before it is replaced. Copies live outside the vault.
@@ -336,5 +350,24 @@ mod tests {
         s.save(&V1, &json!(2)).unwrap();
         assert_eq!(s.backup_files("thing").len(), BACKUPS);
         assert_eq!(s.backup_files("thing-other").len(), 1);
+    }
+
+    #[test]
+    fn the_last_copy_of_each_day_is_kept_for_a_week() {
+        let (_d, s) = store();
+        let today = now_ms() / DAY;
+        for back in 1..=12 {
+            for part in [1, 2] {
+                atomic_write(&s.backups().join(format!("thing.{:015}.json", (today - back) * DAY + part)), b"{}").unwrap();
+            }
+        }
+        s.save(&V1, &json!(1)).unwrap();
+        s.save(&V1, &json!(2)).unwrap();
+        let left: Vec<u64> = s.backup_files("thing").iter().map(|p| copied_at(p)).collect();
+        for back in 1..=6 {
+            assert!(left.contains(&((today - back) * DAY + 2)), "{back} days ago: {left:?}");
+        }
+        assert!(left.len() <= BACKUPS + BACKUP_DAYS);
+        assert!(left.iter().all(|t| t / DAY >= today - 7));
     }
 }

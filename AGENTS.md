@@ -8,6 +8,10 @@
 - Do not use Codex or external coding agents without explicit owner authorization.
 - Preserve authoritative documents and decision history in full, with traceable supersession rather than silent deletion or summary replacement.
 
+## Current owner directive
+
+The [consolidated owner directive of 2026-12-31](docs/decisions/2026-12-31-consolidated-owner-directive.md) is in force and wins over conflicting text below. In short: one application, **Cindrix Codex**, with two workspaces. **Codex Studio** opens by default and is AI-free. **Dev Lab** holds the analysis, simulation and AI tools and can be switched off without affecting Codex Studio.
+
 ## Paper first. Digital by choice. Never digital by necessity.
 
 Owner-approved permanent development requirements (2026-12-24). They are not recommendations.

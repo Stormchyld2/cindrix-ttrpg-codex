@@ -15,7 +15,8 @@ pub struct Query {
     pub standings: Vec<Standing>,
     /// Audiences to include; empty means all. A section with no audience is always included and says so.
     pub audiences: Vec<String>,
-    pub modules: Vec<String>,
+    /// Optional modules in use. Matches in other modules are counted, not shown. None searches every module.
+    pub modules: Option<Vec<String>>,
     /// Only documents in this folder.
     pub folder: Option<String>,
     pub limit: Option<usize>,
@@ -50,6 +51,8 @@ pub struct Results {
     pub total: usize,
     /// Matches left out by the standing filter, by standing.
     pub left_out: BTreeMap<Standing, usize>,
+    /// Matches in modules that are not in use, by module.
+    pub modules_off: BTreeMap<String, usize>,
     /// Words changed to find something, as (typed, used).
     pub corrected: Vec<(String, String)>,
 }
@@ -294,12 +297,15 @@ impl VaultIndex {
             if !q.audiences.is_empty() && class.audience.as_ref().is_some_and(|a| !q.audiences.contains(a)) {
                 continue;
             }
-            if !q.modules.is_empty() && class.module.as_ref().is_some_and(|m| !q.modules.contains(m)) {
-                continue;
-            }
             if !standings.contains(&class.standing) {
                 *out.left_out.entry(class.standing).or_default() += 1;
                 continue;
+            }
+            if let (Some(on), Some(m)) = (&q.modules, &class.module) {
+                if !on.contains(m) {
+                    *out.modules_off.entry(m.clone()).or_default() += 1;
+                    continue;
+                }
             }
             // Exact names beat everything, in the approved order: id or title, alias, heading, then text.
             let first = s <= 1;

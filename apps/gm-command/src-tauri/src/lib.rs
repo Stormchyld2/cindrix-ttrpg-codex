@@ -247,7 +247,14 @@ fn open_main_window(app: &AppHandle) -> tauri::Result<()> {
     static NEXT: AtomicUsize = AtomicUsize::new(1);
     let config = app.config().app.windows.iter().find(|w| w.label == "main").cloned().expect("the main window is configured");
     let handle = app.clone();
-    WebviewWindowBuilder::from_config(app, &config)?
+    let window = WebviewWindowBuilder::from_config(app, &config)?;
+    // Tests drive the packaged program through the web view's own debugging port. Without the variable there is none.
+    #[cfg(windows)]
+    let window = match std::env::var("CINDRIX_CODEX_TEST_PORT").ok().and_then(|p| p.parse::<u16>().ok()) {
+        Some(port) => window.additional_browser_args(&format!("--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection --autoplay-policy=no-user-gesture-required --remote-debugging-port={port}")),
+        None => window,
+    };
+    window
         .on_new_window(move |url, features| {
             if url.as_str() != "about:blank" || handle.webview_windows().keys().filter(|l| l.starts_with("pane-")).count() >= 12 {
                 return NewWindowResponse::Deny;

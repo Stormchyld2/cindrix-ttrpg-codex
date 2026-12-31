@@ -45,11 +45,14 @@ async function call(method, path, body) {
 const devtools = 9322;
 /** On Windows the program is started here and the driver attaches to it: the driver cannot find the web view's data folder, which Tauri chooses. */
 async function startOnWindows() {
-  const child = spawn(exe, [], { env: { ...env, WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: `--remote-debugging-port=${devtools}` }, stdio: "ignore" });
+  const child = spawn(exe, [], { env: { ...env, CINDRIX_CODEX_TEST_PORT: String(devtools) }, stdio: "ignore" });
   for (let i = 0; ; i++) {
     const pages = await fetch(`http://127.0.0.1:${devtools}/json`).then((r) => r.json(), () => []);
     if (pages.some((p) => p.type === "page" && /tauri/.test(p.url))) return child;
-    if (i > 300 || child.exitCode !== null) throw new Error(`the web view cannot be reached (exit ${child.exitCode}, pages ${JSON.stringify(pages.map((p) => p.url))})`);
+    if (i > 300 || child.exitCode !== null) {
+      try { console.error(execFileSync("powershell", ["-NoProfile", "-Command", "Get-CimInstance Win32_Process -Filter \"Name='msedgewebview2.exe'\" | Where-Object { $_.CommandLine -notmatch '--type=' } | ForEach-Object CommandLine"], { encoding: "utf8" })); } catch {}
+      throw new Error(`the web view cannot be reached (exit ${child.exitCode}, pages ${JSON.stringify(pages.map((p) => p.url))})`);
+    }
     await sleep(100);
   }
 }

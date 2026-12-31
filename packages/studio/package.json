@@ -5,7 +5,8 @@
   "description": "Codex Studio's project screens: campaigns, World Builder, adventures, manuscripts, import and the soundboard. Works on ordinary folders and knows no game.",
   "type": "module",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./studio.css": "./src/studio.css"
   },
   "scripts": {
     "test": "vitest run",

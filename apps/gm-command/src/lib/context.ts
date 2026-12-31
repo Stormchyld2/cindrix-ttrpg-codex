@@ -1,6 +1,7 @@
 /** The open library, the campaign and the choices that apply to them. */
 import { Extensions, WorkContext } from "@cindrix/services";
 import { desktopClient, Library } from "@cindrix/library-ui";
+import { DevLab, labClient } from "@cindrix/dev-lab";
 import { projectClient, Studio } from "@cindrix/studio";
 import { campaign } from "./campaign.svelte";
 import { scope, scoped } from "./scope.svelte";
@@ -21,6 +22,8 @@ export const records = new ProjectRecords(studio.client,
 context.onChoices = (id, libraries) => { if (scope.project && id === campaign.value.id) writeJson(scoped(RULES_KEY), { version: 1, libraries }); };
 studio.beforeLeaving(() => records.flush());
 studio.onOpened((p) => records.open(p));
+/** The other workspace. It knows this one only through what its view passes in, and can be switched off. */
+export const devLab = new DevLab(labClient());
 /** Game adapters compiled into this build. */
 export const ADAPTERS = ["blackbox"] as const;
 export const extensions = new Extensions<Component>(() => ADAPTERS);

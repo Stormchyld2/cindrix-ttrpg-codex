@@ -3,14 +3,14 @@
   import { ChevronDown, ChevronRight, Settings } from "lucide-svelte";
   import type { WorkspaceId } from "@cindrix/services";
   import emblem from "../assets/codex-mark-128.png";
-  import { extensions } from "../lib/context";
+  import { devLab as lab, extensions } from "../lib/context";
   import { nav } from "../lib/nav.svelte";
   import { GROUPS } from "../lib/screens";
   import { ui } from "../lib/ui.svelte";
 
   const all = extensions.screens.list();
   const here = $derived(all.filter((s) => s.workspace === nav.workspace));
-  const devLab = all.some((s) => s.workspace === "dev-lab");
+  const devLab = $derived(lab.on);
   const loose = $derived(here.filter((s) => !s.group));
   const groups = $derived(GROUPS.map((g) => ({ ...g, items: here.filter((s) => s.group === g.id) })).filter((g) => g.items.length));
   function change(id: WorkspaceId) {

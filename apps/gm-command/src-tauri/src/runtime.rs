@@ -107,8 +107,9 @@ impl Runtime {
     }
     /// The window has loaded and the interface is running.
     pub fn ready(&self) {
-        log_line("info", "interface ready");
+        // Recorded before it is said: whoever reads the log may end the program at once.
         self.phase(Phase::Running);
+        log_line("info", "interface ready");
     }
     pub fn close(&self) {
         self.phase(Phase::Closed);

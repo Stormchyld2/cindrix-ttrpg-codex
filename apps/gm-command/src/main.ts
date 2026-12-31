@@ -35,7 +35,7 @@ async function start() {
   const main = !CAST;
   if (main) startRuntime();
   if (main && isTauri()) await restoreWork();
-  const [{ default: App }, { library, records, studio }] = await Promise.all([import("./App.svelte"), import("./lib/context")]);
+  const [{ default: App }, { devLab, library, records, studio }] = await Promise.all([import("./App.svelte"), import("./lib/context")]);
   written = (key) => records.changed(key);
   if (main) await saveBeforeClosing(() => studio.saveAll());
   mount(App, { target: document.getElementById("app")! });
@@ -44,6 +44,8 @@ async function start() {
     // The last vault is ready before the Library is opened.
     void library.start();
     void studio.start();
+    // Reads whether it is switched on. It opens nothing until it is used.
+    void devLab.start();
   }
 }
 void start();

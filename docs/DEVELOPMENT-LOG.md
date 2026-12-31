@@ -26,3 +26,16 @@ Measured on the real Foundation (707 documents, 200 other files), release build,
 | Boundary check | `scripts/check-boundaries.mjs` | passed for 5 universal packages |
 | Built program, debug, Linux, real Foundation | `scripts/e2e.mjs` | passed, 24 checks, including recovery after the program's storage was deleted |
 | Windows, `a372d5c` | GitHub workflow | vault tests, build and start/close/recovery passed; use test failed to reach the test driver |
+
+## 2026-12-31: writing and Dev Lab
+
+| What | Checks run | Result |
+|---|---|---|
+| Dev Lab engines on the shared vault, real Foundation, Linux | `cargo test --workspace` | 134 passed |
+| Desktop shell | `cargo test --lib` | 33 passed |
+| Codex app | whole suite | 319 passed, 3 failed: they expected no Dev Lab. Corrected; those two files re-run, 33 passed |
+| Other packages, type checks, boundary check | `npm test`, `npm run check` | passed; 0 errors; passed for 7 universal packages |
+| Built program, debug, Linux, real Foundation | `scripts/e2e.mjs` | passed, Dev Lab included |
+| Windows, `ff0e118` | GitHub workflow | vault and project tests and build passed. The third start did not know that the second was ended by force |
+
+**Fault found on Windows, now fixed:** the program wrote "interface ready" to its log a moment before it recorded that it was running, so a program ended in that moment was taken for one that never finished starting.

@@ -148,3 +148,25 @@ Status words used from here on: **implemented**, **compiled**, **unit tested**, 
 **Windows, commit `a372d5c`.** Vault tests with the real Foundation passed. Build passed. The real program started, closed, noticed a forced end and refused an unusable data folder (11 checks). The use test did not run: the test driver was not ready when it was first asked. The test now waits for it.
 
 **Open owner decision.** Where Finance and Marketplace belong. Proposal: keep both, shown for campaigns whose game uses money or trade, and hidden for others. Until decided they stay, in the category Economy.
+
+### Increment: campaign folders, World Builder, soundboard, long-form writing
+
+| What | Status |
+|---|---|
+| A campaign is a folder of ordinary Markdown and YAML files. World Builder, Adventures and Campaign Notes work in it, with links, backlinks, templates and a bin | unit tested; verified in a built application (Linux) |
+| Soundboard as a shared tool | verified in a built application (Linux): a sound plays |
+| Long-form writing: manuscripts, chapters and scenes on the shared vault. Text is saved only when it survives being read back, otherwise the Markdown itself is shown | unit tested; verified in a built application (Linux) |
+
+### Increment: Dev Lab
+
+| What | Status |
+|---|---|
+| Dev Lab's engines read rules through the Codex's own vault service; no second reader of files | integration tested on the real Foundation |
+| Rules check, rule bench, exact chances, playtest, repeated runs, saved runs, Lorekeeper, test material, local AI | verified in a built application (Linux), except everything that needs a model |
+| AI Gamemaster, AI player and Lorekeeper answers | integration tested with a stand-in server only |
+| Repeated and compound acts are refused before narration, dice or any change | integration tested; verified in a built application (Linux) |
+| The Dev Lab can be switched off, and Codex Studio does not depend on it (checked in `scripts/check-boundaries.mjs`) | verified in a built application (Linux) |
+
+What is there and what is not, feature by feature: [Dev Lab features in the Codex](analysis/DEV-LAB-RECONCILIATION.md).
+
+The definition of combined penalties had switched itself off, because the Foundation section it quotes had been reworded since it was checked. The whole section was read again at `405ca007`; the meaning is the same, and the definition is renewed.

@@ -20,7 +20,8 @@
     "packages/services",
     "packages/shared-ui",
     "packages/sheet-ui",
-    "packages/studio"
+    "packages/studio",
+    "packages/dev-lab"
   ],
   "scripts": {
     "dev": "npm run dev -w @blackbox/gm-command",

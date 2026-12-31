@@ -53,6 +53,7 @@
     "allow-project-close",
     "allow-project-audio",
     "allow-project-picture",
-    "allow-project-pick"
+    "allow-project-pick",
+    "allow-dev-lab-call"
   ]
 }

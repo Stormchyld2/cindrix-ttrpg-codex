@@ -1,0 +1,12 @@
+/* On top of studio.css. */
+.lab { display: grid; align-content: start; gap: var(--space-4); max-width: 1280px; padding: var(--space-4); }
+.lab table { width: 100%; border-collapse: collapse; }
+.lab :where(th, td) { padding: 6px 8px; border-bottom: 1px solid var(--color-line-soft); text-align: left; vertical-align: top; overflow-wrap: anywhere; }
+.lab th { color: var(--color-text-muted); font-weight: 600; }
+.lab :where(td.n, th.n) { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.lab .two { display: grid; grid-template-columns: minmax(260px, 340px) minmax(0, 1fr); gap: var(--space-4); align-items: start; }
+.lab .tag { display: inline-block; padding: 1px 8px; border: 1px solid var(--color-line); border-radius: 99px; color: var(--color-text-muted); font-size: var(--text-xs); }
+.lab blockquote { margin: 0; padding-left: 10px; border-left: 2px solid var(--accent); color: var(--color-text-muted); overflow-wrap: anywhere; }
+.lab ul.plain { display: grid; gap: 6px; }
+.lab .box { max-height: 420px; }
+@media (max-width: 1000px) { .lab .two { grid-template-columns: minmax(0, 1fr); } }

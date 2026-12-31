@@ -6,6 +6,8 @@
    */
   import { untrack } from "svelte";
   import { ArrowLeft, ArrowRight } from "lucide-svelte";
+  import { devLab } from "../lib/context";
+  import { nav } from "../lib/nav.svelte";
   import DiagnosticsTab from "./DiagnosticsTab.svelte";
   import { status } from "../lib/status.svelte";
   import { ACCENTS, Modal } from "@blackbox/shared-ui";
@@ -23,9 +25,18 @@
     { id: "gm-screen", label: "GM Screen" },
     { id: "keyboard", label: "Keyboard" },
     { id: "backup", label: "Backup" },
+    { id: "dev-lab", label: "Dev Lab" },
     { id: "diagnostics", label: "Diagnostics" },
     { id: "about", label: "About" },
   ] as const;
+  let labProblem = $state("");
+  async function switchLab(box: HTMLInputElement) {
+    labProblem = "";
+    try {
+      await devLab.save({ ...devLab.settings, enabled: box.checked });
+      if (!devLab.settings.enabled && nav.workspace === "dev-lab") { nav.workspace = "codex-studio"; nav.go("dashboard"); }
+    } catch (e) { box.checked = devLab.settings.enabled; labProblem = String((e as Error)?.message ?? e); }
+  }
   let backups = $state<FullBackup[]>([]);
   let backupNote = $state("");
   let backupBusy = $state(false);
@@ -188,6 +199,15 @@
             Show the Check panel
           </label>
           <div><button type="button" class="link" onclick={() => settings.resetLayout()}>Reset columns to the default order</button></div>
+        </fieldset>
+      {:else if tab === "dev-lab"}
+        <fieldset>
+          <legend>Dev Lab</legend>
+          <p class="help">Probability, rules checks and playtesting, with or without a model that runs on this computer. Codex Studio does not need it.</p>
+          {#if devLab.client}
+            <label class="check"><input type="checkbox" checked={devLab.settings.enabled} data-testid="dev-lab-on" onchange={(e) => switchLab(e.currentTarget)} /> Use the Dev Lab</label>
+            {#if labProblem}<p class="help" role="alert">{labProblem}</p>{/if}
+          {:else}<p class="help">It works in the desktop application.</p>{/if}
         </fieldset>
       {:else if tab === "keyboard"}
         <fieldset>

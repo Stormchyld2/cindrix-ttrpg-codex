@@ -1,9 +1,10 @@
 /** Every screen of the application, registered in one place. The navigation, the title bar and the Dashboard read this. */
 import type { Screen } from "@cindrix/services";
-import { BookOpen, ClipboardList, Compass, FileText, FolderKanban, Globe2, Landmark, LayoutDashboard, Map as MapIcon, MonitorCog, Music, NotebookText, PenLine, ShoppingCart, UserPlus, Users } from "lucide-svelte";
+import { BookOpen, BookOpenCheck, BrainCircuit, ChartLine, FileCheck2, FlaskConical, History, MessageCircleQuestion, Swords, ClipboardList, Compass, FileText, FolderKanban, Globe2, Landmark, LayoutDashboard, Map as MapIcon, MonitorCog, Music, NotebookText, PenLine, ShoppingCart, UserPlus, Users } from "lucide-svelte";
 import type { Component } from "svelte";
 import AdventuresView from "../components/AdventuresView.svelte";
 import CampaignNotesView from "../components/CampaignNotesView.svelte";
+import LabView from "../components/LabView.svelte";
 import CampaignsView from "../components/CampaignsView.svelte";
 import CampaignView from "../components/CampaignView.svelte";
 import CharactersView from "../components/CharactersView.svelte";
@@ -30,6 +31,8 @@ export const GROUPS = [
   { id: "characters", label: "Characters" },
   { id: "economy", label: "Economy" },
   { id: "table", label: "Table Tools" },
+  { id: "lab-rules", label: "Rules Tests" },
+  { id: "lab-play", label: "Playtesting" },
 ] as const;
 
 const blackbox = { adapter: "blackbox" } as const;
@@ -53,6 +56,17 @@ const screens = [
   studio({ id: "finance", group: "economy", label: "Finance", icon: Landmark, view: FinanceView, order: 40, capability: "finance-inventory", ...blackbox }),
   studio({ id: "market", group: "economy", label: "Marketplace", icon: ShoppingCart, view: MarketView, order: 41, capability: "finance-inventory", ...blackbox }),
 ];
+const lab = (id: string, group: string | undefined, label: string, icon: unknown, order: number) => ({ id, group, label, icon, order, view: LabView, workspace: "dev-lab" }) as unknown as Screen<Component>;
+screens.push(
+  lab("lab-rules", undefined, "Rules Check", FileCheck2, 100),
+  lab("lab-bench", "lab-rules", "Rule Bench", FlaskConical, 110),
+  lab("lab-odds", "lab-rules", "Probability", ChartLine, 111),
+  lab("lab-keeper", "lab-rules", "Lorekeeper", MessageCircleQuestion, 112),
+  lab("lab-play", "lab-play", "Playtest", Swords, 120),
+  lab("lab-runs", "lab-play", "Saved Runs", History, 121),
+  lab("lab-material", "lab-play", "Test Material", BookOpenCheck, 122),
+  lab("lab-ai", undefined, "Local AI", BrainCircuit, 130),
+);
 for (const s of screens) for (const d of extensions.screens.add(s)) throw new Error(d.message);
 
 extensions.diagnostics.add({ id: "files", label: "File copies", order: 1, collect: () => status.files?.diagnostics ?? [] });

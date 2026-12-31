@@ -70,8 +70,11 @@ async function launch() {
     async element(css) { await app.find(css); return Object.values(await call("POST", `${s}/element`, { using: "css selector", value: css }))[0]; },
     /** The interface may replace an element between finding and clicking it; then it is found again. */
     async click(css, tries = 3) {
-      try { await call("POST", `${s}/element/${await app.element(css)}/click`, {}); }
-      catch (e) { if (tries <= 1 || !/stale element/.test(e.message)) { await app.shot("failure"); throw new Error(`click ${css}: ${e.message}`); } await app.click(css, tries - 1); }
+      const e = await app.element(css);
+      // The drivers do not scroll to something that is only partly hidden, as a person would.
+      await js(`document.querySelector(arguments[0])?.scrollIntoView({ block: "nearest" })`, css);
+      try { await call("POST", `${s}/element/${e}/click`, {}); }
+      catch (x) { if (tries <= 1 || !/stale element|not interactable/.test(x.message)) { await app.shot("failure"); throw new Error(`click ${css}: ${x.message}`); } await sleep(200); await app.click(css, tries - 1); }
     },
     async type(css, text) { const e = await app.element(css); await call("POST", `${s}/element/${e}/clear`, {}); await call("POST", `${s}/element/${e}/value`, { text }); },
     text: (css) => js("return document.querySelector(arguments[0])?.textContent ?? ''", css),
@@ -161,7 +164,9 @@ try {
 
   for (const [w, h] of [[1024, 640], [1600, 900]]) {
     await app.size(w, h); await sleep(400);
-    const wide = await app.js(`const out = []; for (const e of document.querySelectorAll('${T("library")} *')) if (e.tagName !== "INPUT" && e.scrollWidth > e.clientWidth + 1 && e.clientWidth && getComputedStyle(e).display !== "inline") out.push(e.tagName + "." + e.className + " " + e.scrollWidth + ">" + e.clientWidth + " " + e.textContent.slice(0, 40)); return out.slice(0, 5)`);
+    // A long document full of tables takes a moment to be laid out again.
+    let wide;
+    for (let i = 0; i < 20; i++) { wide = await app.js(`const out = []; for (const e of document.querySelectorAll('${T("library")} *')) if (e.tagName !== "INPUT" && e.scrollWidth > e.clientWidth + 1 && e.clientWidth && getComputedStyle(e).display !== "inline") out.push(e.tagName + "." + e.className + " " + e.scrollWidth + ">" + e.clientWidth + " " + e.textContent.slice(0, 40)); return out.slice(0, 5)`); if (!wide.length) break; await sleep(150); }
     assert(wide.length === 0, `nothing is cut off sideways at ${w}x${h} ${wide.join(" | ")}`);
     await app.shot(`5-${w}`);
   }
@@ -249,6 +254,65 @@ try {
     await app.shot(`11-${id}`);
   }
   await app.size(1600, 900);
+
+  console.log("Dev Lab");
+  assert(await app.js(`return document.querySelector('${T("workspace-codex-studio")}')?.getAttribute("aria-pressed") === "true"`), "the program works in Codex Studio until the Dev Lab is asked for");
+  await app.click(T("workspace-dev-lab"));
+  const counted = await app.until("the rules under test", `return document.querySelector('${T("lab-problems")}')?.textContent`);
+  assert(!(await app.js(`return document.querySelector('${T("dev-lab")} [role="alert"]')?.textContent`)), `it reads the open Foundation (${counted} problems)`);
+  assert(/6 rules can be run/.test(await app.text(T("dev-lab"))), "and every definition that ships still matches the Foundation's text");
+  await app.shot("12-lab-rules");
+  await app.click(T("nav-group-lab-rules"));
+  await app.click(T("nav-lab-bench"));
+  await app.type(T("lab-words"), "I climb and climb");
+  await app.click(`${T("lab-words")} + button`);
+  const reading = await app.until("a reading of the sentence", `return document.querySelector('${T("lab-meant")}')?.textContent`);
+  assert(/refused/.test(reading), `the same act twice in one sentence is refused (${reading.trim()})`);
+  await app.click(T("lab-run"));
+  const ran = await app.until("a result", `return document.querySelector('${T("lab-result")}')?.textContent`);
+  await app.shot("13-lab-bench");
+  assert(/Rolled \d+ against/.test(ran), `a rule runs and shows its roll (${ran})`);
+  await app.click(T("nav-lab-odds"));
+  await app.click(`label:has(${T("lab-odds-table")})`);
+  await app.js(`const s = document.querySelector('${T("lab-compare")}'); s.value = "difficulty"; s.dispatchEvent(new Event("change", { bubbles: true }))`);
+  await app.click(T("lab-work-out"));
+  assert(await app.until("a table", `return document.querySelectorAll('${T("lab-table")} tbody tr').length === 19`), "chances are worked out for every step");
+  await app.js(`document.querySelector('figure svg').focus()`);
+  await app.shot("14-lab-odds");
+  await app.click(T("nav-lab-rules"));
+  await app.click(T("lab-sample"));
+  await app.until("the sample game", `return document.querySelector('${T("lab-open-library")}') !== null`);
+  await app.click(T("nav-group-lab-play"));
+  await app.click(T("nav-lab-play"));
+  await app.click(T("lab-start"));
+  const said = (re) => app.until(`the playtest to say ${re}`, `const t = document.querySelector('${T("lab-log")}')?.textContent ?? ""; return ${re}.test(t) && !/Playing…/.test(t) && t`);
+  for (let i = 1; i <= 2; i++) { await app.click(T("lab-next")); await app.until(`turn ${i}`, `return /Turn ${i} of/.test(document.querySelector('${T("dev-lab")}').textContent) && document.querySelector('${T("lab-next")}') !== null`); }
+  assert(await said("/Rolled \\d+ against/"), "turns are played by the written rules, without AI");
+  const sheets = () => app.js(`return document.querySelector('${T("lab-sheets")}').textContent`);
+  const held = await sheets();
+  await app.type(T("lab-act"), "I shoot the drone twice");
+  await app.click(`${T("lab-act")} + button`);
+  await app.until("turn 3", `return /Turn 3 of/.test(document.querySelector('${T("dev-lab")}').textContent) && document.querySelector('${T("lab-next")}') !== null`);
+  assert(held === (await sheets()), "a repeated act changes nothing on the sheets");
+  await app.shot("15-lab-play");
+  await app.click(T("lab-end"));
+  await app.click(T("lab-batch"));
+  await app.until("repeated runs", `return /200 runs/.test(document.querySelector('${T("lab-batch-result")}')?.textContent)`);
+  await app.shot("16-lab-batch");
+  await app.click(T("nav-lab-runs"));
+  assert(await app.until("the saved run", `return document.querySelectorAll('${T("lab-runs")} tbody tr').length === 1`), "the playtest was recorded");
+  for (const id of ["lab-rules", "lab-bench", "lab-odds", "lab-keeper", "lab-play", "lab-runs", "lab-material", "lab-ai"]) {
+    await app.size(1024, 640);
+    await app.click(T(`nav-${id}`)); await sleep(400);
+    const wide = await app.js(`const out = []; for (const e of document.querySelectorAll('.main__view *')) if (!/INPUT|TEXTAREA|SELECT/.test(e.tagName) && e.scrollWidth > e.clientWidth + 1 && e.clientWidth && !["hidden", "clip"].includes(getComputedStyle(e).overflowX) && getComputedStyle(e).display !== "inline") out.push(e.tagName + "." + e.className + " " + e.scrollWidth + ">" + e.clientWidth); return out.slice(0, 5)`);
+    assert(wide.length === 0, `nothing is cut off sideways in ${id} at 1024 ${wide.join(" | ")}`);
+    await app.shot(`17-${id}`);
+  }
+  await app.size(1600, 900);
+  await app.click(T("nav-settings"));
+  await app.click(T("settings-tab-dev-lab"));
+  await app.click(T("dev-lab-on"));
+  assert(await app.until("the Dev Lab to go away", `return !document.querySelector('${T("workspace-dev-lab")}') && document.querySelector('${T("dashboard")}') !== null`), "switched off, it leaves Codex Studio as it was");
 
   console.log("Close the window, then start again");
   closeWindow();

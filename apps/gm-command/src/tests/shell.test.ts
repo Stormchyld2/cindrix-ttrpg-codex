@@ -8,10 +8,19 @@ import { GROUPS } from "../lib/screens";
 
 beforeEach(() => { nav.open = {}; });
 
+/** Codex Studio's part. The Dev Lab needs the desktop program and is used there by scripts/e2e.mjs. */
+const STUDIO = extensions.screens.list().filter((s) => s.workspace !== "dev-lab");
+const STUDIO_GROUPS = GROUPS.filter((g) => STUDIO.some((s) => s.group === g.id));
+
 describe("navigation", () => {
+  it("shows nothing of the Dev Lab where it cannot run", () => {
+    render(App);
+    expect(screen.queryByTestId("workspace-dev-lab")).toBeNull();
+    for (const s of extensions.screens.list().filter((x) => x.workspace === "dev-lab")) expect(screen.queryByTestId(`nav-${s.id}`)).toBeNull();
+  });
   it("starts with every category closed, and opens and closes each on its own", async () => {
     render(App);
-    for (const g of GROUPS) expect(screen.getByTestId(`nav-group-${g.id}`).getAttribute("aria-expanded")).toBe("false");
+    for (const g of STUDIO_GROUPS) expect(screen.getByTestId(`nav-group-${g.id}`).getAttribute("aria-expanded")).toBe("false");
     expect(screen.getByTestId("nav-dashboard")).toBeTruthy();
     expect(screen.queryByTestId("nav-library")).toBeNull();
     await fireEvent.click(screen.getByTestId("nav-group-rules"));
@@ -22,7 +31,7 @@ describe("navigation", () => {
   });
   it("reaches every registered screen", async () => {
     render(App);
-    for (const s of extensions.screens.list().filter((x) => x.id !== "gm-screen")) {
+    for (const s of STUDIO.filter((x) => x.id !== "gm-screen")) {
       if (s.group && !nav.open[s.group]) await fireEvent.click(screen.getByTestId(`nav-group-${s.group}`));
       await fireEvent.click(screen.getByTestId(`nav-${s.id}`));
       expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(s.title?.() ?? s.label);

@@ -7,7 +7,9 @@ import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 
 const root = new URL("..", import.meta.url).pathname;
-const UNIVERSAL = ["packages/core", "packages/contracts", "packages/shared-ui/src", "packages/library-ui", "packages/services", "packages/studio"];
+const UNIVERSAL = ["packages/core", "packages/contracts", "packages/shared-ui/src", "packages/library-ui", "packages/services", "packages/studio", "packages/dev-lab"];
+/** Codex Studio works without the Dev Lab, so nothing it is made of may need it. */
+const STUDIO = ["packages/core", "packages/contracts", "packages/shared-ui/src", "packages/library-ui", "packages/services", "packages/studio"];
 const FORBIDDEN = [/from\s+["']@blackbox\/(?!shared-ui)/, /import\(\s*["']@blackbox\//, /["'][^"']*\/generated\/[^"']*["']/, /BLACKBOX_PROTOCOL_DIR/];
 
 const walk = (dir) => readdirSync(dir).flatMap((n) => {
@@ -22,6 +24,7 @@ for (const pkg of UNIVERSAL) {
     if (file.endsWith("boundary.test.ts")) continue;
     const text = readFileSync(file, "utf8");
     for (const re of FORBIDDEN) if (re.test(text)) problems.push(`${relative(root, file)}: matches ${re}`);
+    if (STUDIO.includes(pkg) && /@cindrix\/dev-lab|dev_lab_call/.test(text)) problems.push(`${relative(root, file)}: Codex Studio must not need the Dev Lab`);
   }
 }
 // On Windows "./sound.svelte" finds Sound.svelte before sound.svelte.ts, so the build works on Linux only.

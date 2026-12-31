@@ -162,7 +162,7 @@ describe("settings dialog", () => {
     render(App);
     await fireEvent.click(screen.getByTestId("open-settings"));
     const tabs = screen.getAllByRole("tab").map((t) => t.textContent!.trim());
-    expect(tabs).toEqual(["Appearance", "GM Screen", "Keyboard", "Backup", "Diagnostics", "About"]);
+    expect(tabs).toEqual(["Appearance", "GM Screen", "Keyboard", "Backup", "Dev Lab", "Diagnostics", "About"]);
     expect(screen.getByTestId("accent-frost")).toBeTruthy();
     expect(screen.queryByTestId("shortcut-list")).toBeNull();
   });

@@ -3,7 +3,7 @@
   import { BookOpen, ClipboardList, Dices, FlaskConical, FolderOpen, LayoutDashboard, Music, NotebookPen, PenTool } from "lucide-svelte";
   import { notices } from "@cindrix/services";
   import { campaign } from "../lib/campaign.svelte";
-  import { context, extensions, library, studio } from "../lib/context";
+  import { context, extensions, library, studio, devLab as lab } from "../lib/context";
   import { eraInfo } from "../lib/era";
   import { nav } from "../lib/nav.svelte";
   import { SECTIONS } from "../lib/sections";
@@ -12,7 +12,7 @@
 
   const c = $derived(campaign.value);
   const v = $derived(library.vault);
-  const devLab = $derived(extensions.screens.list().filter((s) => s.workspace === "dev-lab"));
+  const devLab = $derived(lab.on ? extensions.screens.list().filter((s) => s.workspace === "dev-lab") : []);
   const count = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
   const findings = $derived((v?.problems.warning ?? 0) + (v?.problems.error ?? 0));
   const recent = $derived(library.recent.filter((r) => r.id !== v?.id).slice(0, 5));
@@ -23,7 +23,7 @@
 <div class="dash" data-testid="dashboard">
   <section class="spaces" aria-label="Workspaces">
     <div class="space active"><PenTool size={20} aria-hidden="true" /><div><h2>Codex Studio</h2><p>Rules, campaigns, characters, maps and tools for the table.</p></div><span class="chip">Active</span></div>
-    <div class="space"><FlaskConical size={20} aria-hidden="true" /><div><h2>Dev Lab</h2><p>{devLab.length ? "Probability, simulation, rules checks and AI-assisted testing." : "Not part of this build yet."}</p></div>
+    <div class="space"><FlaskConical size={20} aria-hidden="true" /><div><h2>Dev Lab</h2><p>{devLab.length ? "Probability, simulation, rules checks and AI-assisted testing." : lab.client ? "Switched off. You can switch it on in Settings." : "Works in the desktop application."}</p></div>
       {#if devLab.length}<button type="button" data-testid="dash-dev-lab" onclick={() => { nav.workspace = "dev-lab"; nav.go(devLab[0].id); }}>Open</button>{/if}</div>
   </section>
 

@@ -1,0 +1,24 @@
+[package]
+name = "devlab-workspace"
+description = "What the Codex application calls: one open rulebook, its tests, live sessions and saved runs."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+codex-vault.workspace = true
+devlab-contracts.workspace = true
+devlab-intelligence.workspace = true
+devlab-knowledge.workspace = true
+devlab-mechanics.workspace = true
+devlab-storage.workspace = true
+devlab-testing.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true

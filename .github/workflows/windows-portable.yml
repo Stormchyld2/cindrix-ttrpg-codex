@@ -42,6 +42,7 @@ jobs:
             apps/gm-command/src-tauri
             crates/codex-vault
             crates/codex-projects
+            crates/devlab
       - name: Test the vault service on Windows, with the real Foundation
         env:
           CINDRIX_FOUNDATION_DIR: ${{ github.workspace }}\foundation
@@ -49,6 +50,11 @@ jobs:
         run: cargo test --locked --manifest-path crates/codex-vault/Cargo.toml -- --nocapture
       - name: Test project folders on Windows
         run: cargo test --locked --manifest-path crates/codex-projects/Cargo.toml
+      - name: Test the Dev Lab engines on Windows, with the real Foundation
+        env:
+          FOUNDATION_VAULT: ${{ github.workspace }}\foundation
+          CINDRIX_REQUIRE_FOUNDATION: '1'
+        run: cargo test --workspace --locked --manifest-path crates/devlab/Cargo.toml
       - name: Install dependencies
         run: npm ci
       - name: Build portable application (no installer)

@@ -10,6 +10,7 @@ const COMMANDS: &[&str] = &[
     "runtime_info", "runtime_ready", "runtime_log", "runtime_log_tail",
     "records_load", "record_put",
     "project_call", "project_current", "project_open", "project_close", "project_audio", "project_picture", "project_pick",
+    "dev_lab_call",
 ];
 
 fn main() {

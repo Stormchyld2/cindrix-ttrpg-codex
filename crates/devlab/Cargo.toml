@@ -1,0 +1,34 @@
+# Dev Lab: rules checks, simulation and playtesting on the shared Codex vault service.
+# A workspace of its own, so the engine is built and tested without the application.
+[workspace]
+resolver = "3"
+members = ["devlab-*"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.88"
+publish = false
+
+[workspace.dependencies]
+devlab-contracts = { path = "devlab-contracts" }
+devlab-storage = { path = "devlab-storage" }
+devlab-knowledge = { path = "devlab-knowledge" }
+devlab-mechanics = { path = "devlab-mechanics" }
+devlab-intelligence = { path = "devlab-intelligence" }
+devlab-testing = { path = "devlab-testing" }
+codex-vault = { path = "../codex-vault" }
+clap = { version = "4.6", features = ["derive"] }
+chrono = { version = "0.4", default-features = false, features = ["clock"] }
+indexmap = { version = "2", features = ["serde"] }
+rand_chacha = "0.10"
+regex = "1.13"
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["preserve_order"] }
+serde_norway = "0.9.42"
+sha2 = "0.10"
+tempfile = "3"
+ureq = { version = "3.6", default-features = false, features = ["json"] }
+
+[workspace.lints.rust]
+unsafe_code = "forbid"

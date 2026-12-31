@@ -220,6 +220,29 @@ try {
   await app.until("the outside change", `return /storm bell/.test(document.querySelector('${T("library-document")}')?.textContent)`);
   assert(true, "a change made by another program shows up by itself");
   await app.js(`const e = document.querySelector('${T("source")}'); e.value += "\\nLast words.\\n"; e.dispatchEvent(new Event("input", { bubbles: true }))`);
+  await app.click(T("new-page"));
+  await app.type(T("page-title"), "Captain Orr");
+  await app.js(`const e = document.querySelector('${T("page-template")}'); const o = [...e.querySelectorAll("optgroup[label=Characters] option")][0]; e.value = o.value; e.dispatchEvent(new Event("change", { bubbles: true }))`);
+  await app.click(T("page-make"));
+  await app.until("the captain", `return document.querySelector('${T("world")} .about h2')?.textContent === "Captain Orr"`);
+  await app.click(T("page-facts"));
+  await app.until("the facts of the open page", `const e = document.querySelector('${T("facts-subject")}'); return e?.selectedOptions[0]?.textContent === "Captain Orr"`);
+  for (const [value, from, to] of [["Salt Gate", "1423-01-01", "1423-06-30"], ["The Reef", "1423-06-01", ""]]) {
+    await app.type(T("fact-kind"), "location"); await app.type(T("fact-value"), value); await app.type(T("fact-from"), from); if (to) await app.type(T("fact-to"), to);
+    const had = await app.js(`return document.querySelectorAll('${T("fact-list")} input').length`);
+    await app.click(T("fact-add"));
+    await app.until(`the fact ${value}`, `return document.querySelectorAll('${T("fact-list")} input').length === arguments[0]`, had + 1);
+  }
+  await app.shot("9-facts");
+  await app.click(T("facts-check"));
+  assert(/Captain Orr: two facts cannot both be true/.test(await app.until("the check", `return document.querySelector('${T("warnings")}')?.textContent`)), "a contradiction between two facts is found");
+  await app.shot("9-continuity");
+  await app.click(T("facts-day"));
+  await app.type(T("day-date"), "1423-02-01");
+  await app.click(T("day-show"));
+  assert(/Salt Gate/.test(await app.until("the day", `return document.querySelector('${T("day-state")}')?.textContent`)), "how things stood on a day is shown");
+  assert(readdirSync(join(home, "Story Development", "Canon", "Facts")).length === 2, "facts are Markdown files in the campaign");
+  await app.js(`document.querySelector('dialog [aria-label="Close"], [role="dialog"] [aria-label="Close"]').click()`);
   await app.click(T("nav-adventures"));
   await app.click(T("adventure-plan"));
   await app.click(T("start-outline"));

@@ -12,9 +12,10 @@
    */
   import { Modal } from "@blackbox/shared-ui";
   import { buildTree, foldersOf, Reader } from "@cindrix/library-ui";
-  import { Archive, Bold, Copy, FilePlus2, History, FolderPlus, Heading2, Italic, LayoutTemplate, Link, List, Pencil, Share, Trash2 } from "lucide-svelte";
+  import { Archive, Bold, Copy, FilePlus2, History, FolderPlus, Landmark, Heading2, Italic, LayoutTemplate, Link, List, Pencil, Share, Trash2 } from "lucide-svelte";
   import { onDestroy, tick, untrack } from "svelte";
   import ExportDialog from "./ExportDialog.svelte";
+  import FactsDialog from "./FactsDialog.svelte";
   import FolderTree from "./FolderTree.svelte";
   import { message, type ProjectDocument } from "./client";
   import { asText, FOCUS, fromText, inFocus, otherFields, prefixLines, templateGroups, templateOf, wrap } from "./pages";
@@ -27,6 +28,8 @@
   let { studio, focus = "", print }: { studio: Studio; focus?: Focus; print?: (title: string, html: string) => void } = $props();
   const lib = $derived(studio.documents);
   const memory = () => `${studio.open?.id}:${focus}`;
+  /** Facts and ties, one file each. They have their own screen. */
+  const CANON = "Story Development/Canon/";
   const PICTURE = /\.(png|jpe?g|gif|webp|svg)$/i;
 
   let folders = $state.raw<string[]>([]);
@@ -41,7 +44,7 @@
   let filter = $state("");
   let expanded = $state<Record<string, boolean>>({});
   let folder = $state("");
-  let dialog = $state<"" | "page" | "folder" | "move" | "delete" | "template" | "templates" | "recovery" | "versions" | "export">("");
+  let dialog = $state<"" | "page" | "folder" | "move" | "delete" | "template" | "templates" | "recovery" | "versions" | "export" | "facts">("");
   let area = $state<HTMLTextAreaElement>();
   let form = $state({ title: "", folder: "", template: "", to: "", fields: {} as Record<string, string> });
   let picture = $state("");
@@ -50,13 +53,13 @@
   const template = $derived(templateOf(doc, studio.templates.templates));
   const groups = $derived(templateGroups(studio.templates.templates, focus));
   const chosen = $derived(studio.templates.templates.find((t) => t.id === form.template));
-  const shown = $derived(lib.documents.filter((d) => inFocus(d.path, focus) && (!filter.trim() || `${d.title} ${d.path}`.toLowerCase().includes(filter.trim().toLowerCase()))));
+  const shown = $derived(lib.documents.filter((d) => inFocus(d.path, focus) && !d.path.startsWith(CANON) && (!filter.trim() || `${d.title} ${d.path}`.toLowerCase().includes(filter.trim().toLowerCase()))));
   const tree = $derived(buildTree(shown, filter.trim() ? [] : folders.filter((f) => inFocus(f, focus))));
   const top = $derived(focus ? (tree.folders.find((f) => f.path === focus) ?? tree) : tree);
   const parent = (p: string) => p.split("/").slice(0, -1).join("/");
   /** What can be exported from here: this page, its folder with what is in it, or everything shown. */
   const scopes = $derived.by(() => {
-    const all = lib.documents.filter((d) => inFocus(d.path, focus)).map((d) => d.path).sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+    const all = lib.documents.filter((d) => inFocus(d.path, focus) && !d.path.startsWith(CANON)).map((d) => d.path).sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
     const near = path ? all.filter((p) => p.startsWith(`${parent(path)}/`)) : [];
     return [
       ...(path ? [{ id: "page", label: title(path), pages: [path] }] : []),
@@ -68,7 +71,7 @@
 
   async function lists() {
     if (!studio.open) return;
-    folders = (await studio.do<string[]>("get_folders").catch(() => [])).filter((f) => f !== "Records" && !f.startsWith("Records/")); // Table records are JSON, with their own screens.
+    folders = (await studio.do<string[]>("get_folders").catch(() => [])).filter((f) => f !== "Records" && !f.startsWith("Records/") && !`${f}/`.startsWith(CANON)); // Table records are JSON, with their own screens.
     pictures = ((await lib.client?.attachments(studio.open.vault.id).catch(() => [])) ?? []).map((a) => a.path).filter((p) => PICTURE.test(p));
   }
 
@@ -219,7 +222,7 @@
         <button type="button" class="btn icon" title="New page" aria-label="New page" data-testid="new-page" onclick={() => ask("page")}><FilePlus2 size={15} aria-hidden="true" /></button>
         <button type="button" class="btn icon" title="New folder" aria-label="New folder" onclick={() => ask("folder")}><FolderPlus size={15} aria-hidden="true" /></button></div>
       <div class="scroll"><FolderTree folder={top} {path} {expanded} open={(p) => void show(p)} picked={folder} pick={(f) => (folder = f)} />{#if filter.trim() && !shown.length}<p class="muted pad">No page has that name. Use the search at the top to look inside pages.</p>{/if}</div>
-      <div class="row foot"><button type="button" class="btn" onclick={() => ask("templates")}><LayoutTemplate size={14} aria-hidden="true" /> Templates</button><button type="button" class="btn" data-testid="page-back" onclick={() => ask("recovery")}><History size={14} aria-hidden="true" /> Bring back</button><button type="button" class="btn icon" title="Export or print" aria-label="Export or print" data-testid="page-export" disabled={!scopes.length} onclick={() => ask("export")}><Share size={14} aria-hidden="true" /></button></div>
+      <div class="row foot"><button type="button" class="btn" onclick={() => ask("templates")}><LayoutTemplate size={14} aria-hidden="true" /> Templates</button><button type="button" class="btn" data-testid="page-back" onclick={() => ask("recovery")}><History size={14} aria-hidden="true" /> Bring back</button><button type="button" class="btn icon" title="Facts and continuity" aria-label="Facts and continuity" data-testid="page-facts" onclick={() => ask("facts")}><Landmark size={14} aria-hidden="true" /></button><button type="button" class="btn icon" title="Export or print" aria-label="Export or print" data-testid="page-export" disabled={!scopes.length} onclick={() => ask("export")}><Share size={14} aria-hidden="true" /></button></div>
     </aside>
 
     <section class="main" aria-label="Page">
@@ -289,6 +292,7 @@
 {:else if dialog === "templates"}<TemplatesDialog {studio} onClose={() => (dialog = "")} />
 {:else if dialog === "export"}<ExportDialog {studio} {print} {scopes} name={path ? title(path) : (studio.current?.name ?? "Pages")} ready={settle} onClose={() => (dialog = "")} />
 {:else if dialog === "recovery"}<RecoveryDialog {studio} ready={settle} onClose={() => (dialog = "")} onRestored={(p) => { if (doc && (!p || p === path)) void studio.do<ProjectDocument>("get_document", { path }).then((d) => { doc = d; draft = d.source; }, () => {}); else if (p.endsWith(".md")) void show(p); }} />
+{:else if dialog === "facts"}<FactsDialog {studio} {path} ready={settle} onClose={() => (dialog = "")} onOpen={(p) => void show(p)} />
 {:else if dialog === "versions"}<VersionsDialog {studio} {path} title={title(path)} onClose={() => (dialog = "")} onRestored={() => void reread()} />{/if}
 
 <style>

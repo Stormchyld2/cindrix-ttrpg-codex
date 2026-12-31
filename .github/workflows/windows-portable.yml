@@ -63,6 +63,22 @@ jobs:
       - name: Start, close and unexpected end
         shell: pwsh
         run: ./scripts/windows-lifecycle.ps1 -Exe apps/gm-command/src-tauri/target/release/cindrix-ttrpg-codex.exe
+      - name: Get the driver for this web view
+        shell: pwsh
+        # The driver on the machine follows Edge, which can be a version ahead of the web view the program uses.
+        run: |
+          $id = "{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}"
+          $version = @("HKLM:\SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\Clients\$id", "HKLM:\SOFTWARE\Microsoft\EdgeUpdate\Clients\$id", "HKCU:\SOFTWARE\Microsoft\EdgeUpdate\Clients\$id") | ForEach-Object { (Get-ItemProperty $_ -ErrorAction SilentlyContinue).pv } | Where-Object { $_ } | Select-Object -First 1
+          if (!$version) { throw "The web view's version was not found" }
+          $have = (& (Join-Path $env:EDGEWEBDRIVER "msedgedriver.exe") --version) -replace '^.*?(\d+(\.\d+)+).*$', '$1'
+          "Web view $version, driver $have"
+          if ($have.Split('.')[0] -ne $version.Split('.')[0]) {
+            $to = Join-Path $env:RUNNER_TEMP "edgedriver"
+            Invoke-WebRequest "https://msedgedriver.microsoft.com/$version/edgedriver_win64.zip" -OutFile "$to.zip" -MaximumRetryCount 4 -RetryIntervalSec 5
+            Expand-Archive "$to.zip" $to -Force
+            & (Join-Path $to "msedgedriver.exe") --version
+            "EDGEWEBDRIVER=$to" >> $env:GITHUB_ENV
+          }
       - name: Use the real application on the real Foundation
         run: node scripts/e2e.mjs apps/gm-command/src-tauri/target/release/cindrix-ttrpg-codex.exe foundation screenshots
       - name: Upload screenshots

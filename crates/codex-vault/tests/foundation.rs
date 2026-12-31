@@ -1,0 +1,130 @@
+//! Checks against the real Cindrix TTRPG Foundation. Set CINDRIX_FOUNDATION_DIR to a checkout; it is only read.
+//! Without it these tests say so and pass. CI always sets it, and fails if it is missing.
+use codex_vault::authority::{Access, LibraryDefinition, Standing};
+use codex_vault::search::Query;
+use codex_vault::service::VaultService;
+use std::path::PathBuf;
+use sha2::{Digest, Sha256};
+use std::time::Instant;
+
+fn foundation() -> Option<PathBuf> {
+    let dir = std::env::var_os("CINDRIX_FOUNDATION_DIR").map(PathBuf::from);
+    if dir.is_none() {
+        assert!(std::env::var_os("CINDRIX_REQUIRE_FOUNDATION").is_none(), "CINDRIX_FOUNDATION_DIR is not set");
+        eprintln!("skipped: CINDRIX_FOUNDATION_DIR is not set");
+    }
+    dir
+}
+fn library() -> LibraryDefinition {
+    LibraryDefinition::parse(include_str!("../../../libraries/cindrix-foundation/library.yaml")).unwrap()
+}
+
+/// Path, size, time and content of every file, Git's own files included.
+fn fingerprint(dir: &std::path::Path) -> String {
+    let (mut h, mut stack, mut files) = (Sha256::new(), vec![dir.to_path_buf()], vec![]);
+    while let Some(d) = stack.pop() {
+        for e in std::fs::read_dir(d).unwrap().flatten() {
+            if e.file_type().unwrap().is_dir() { stack.push(e.path()) } else { files.push(e.path()) }
+        }
+    }
+    files.sort();
+    for f in files {
+        h.update(f.to_string_lossy().as_bytes());
+        h.update(format!("{:?}", f.metadata().unwrap().modified().unwrap()));
+        h.update(std::fs::read(&f).unwrap());
+    }
+    format!("{:x}", h.finalize())
+}
+
+#[test]
+fn the_real_foundation_opens_searches_links_and_stays_untouched() {
+    let Some(dir) = foundation() else { return };
+    let before = fingerprint(&dir);
+    let data = tempfile::tempdir().unwrap();
+    let s = VaultService::new(data.path(), vec![library()], None);
+    let t = Instant::now();
+    // Asked for writing on purpose: it must be refused.
+    let (sum, _) = s.open(&dir, Access::ReadWrite).unwrap();
+    println!("first open {:?}\n{sum:#?}", t.elapsed());
+    let id = &sum.id;
+
+    // Found everything a plain walk finds.
+    let mut on_disk = 0;
+    let mut stack = vec![dir.clone()];
+    while let Some(d) = stack.pop() {
+        for e in std::fs::read_dir(d).unwrap().flatten() {
+            let name = e.file_name().to_string_lossy().to_lowercase();
+            if e.file_type().unwrap().is_dir() {
+                if name != ".git" { stack.push(e.path()) }
+            } else if name.ends_with(".md") {
+                on_disk += 1;
+            }
+        }
+    }
+    assert_eq!(sum.documents, on_disk);
+    assert_eq!(sum.library.as_ref().unwrap().id, "cindrix-foundation");
+    assert_eq!(sum.access, Access::ReadOnly);
+    assert_eq!(s.write(id, "Rules and Mechanics/New.md", "x", None).unwrap_err().code, "vault.read-only");
+
+    // Active and archived are told apart, from the Foundation's own words.
+    let docs = s.documents(id).unwrap();
+    for d in &docs {
+        if d.path.starts_with("Archive/") {
+            assert!(!d.class.standing.in_force(), "{}", d.path);
+            assert_ne!(d.class.status, "Approved", "{}", d.path);
+        }
+    }
+    let of = |p: &str| docs.iter().find(|d| d.path == p).unwrap().class.standing;
+    assert_eq!(of("Rules and Mechanics/Combat.md"), Standing::Rules);
+    let findings = s.diagnostics(id).unwrap();
+    let count = |code: &str| findings.iter().filter(|d| d.code == code).count();
+    assert!(!findings.iter().any(|d| d.code == "authority.statement-changed" || d.code == "authority.index-file-missing" || d.code.starts_with("library.")), "a statement the library definition relies on has changed: {:?}", findings.iter().filter(|d| d.code.starts_with("authority")).collect::<Vec<_>>());
+    println!("index rows without a heading: {}, broken links: {}", count("authority.index-row-unmatched"), count("link.broken"));
+    assert!(count("authority.index-row-unmatched") <= 5);
+
+    // Search: rules first, nothing archived, and it says what was left out.
+    for (q, path) in [("combat", "Rules and Mechanics/Combat.md"), ("CF-319", "Rules and Mechanics/Advancement and Training.md"), ("advancment", "Rules and Mechanics/Advancement and Training.md"), ("carry capacity", "Rules and Mechanics/Inventory Rules.md"), ("stamina recovery", "Rules and Mechanics/Injuries and Recovery.md")] {
+        let t = Instant::now();
+        let r = s.search(id, &Query { text: q.into(), limit: Some(1000), ..Default::default() }).unwrap();
+        println!("{q}: {} results in {:?}, left out {:?}", r.total, t.elapsed(), r.left_out);
+        assert_eq!(r.hits[0].path, path, "{q}");
+        for h in &r.hits {
+            assert!(!h.snippet.iter().any(|p| p.text.is_empty()));
+        }
+        assert!(r.hits.iter().all(|h| h.class.standing.in_force() || h.class.standing == Standing::Unclassified));
+    }
+    let r = s.search(id, &Query { text: "combat".into(), ..Default::default() }).unwrap();
+    assert!(r.left_out[&Standing::Archived] > 0);
+
+    // Every document opens and is displayed; nearly every link in current material leads somewhere.
+    let (mut links, mut bad, mut slowest) = (0, vec![], (0, String::new()));
+    for d in &docs {
+        let t = Instant::now();
+        let v = s.document(id, &d.path).unwrap_or_else(|e| panic!("{}: {e:?}", d.path));
+        slowest = slowest.max((t.elapsed().as_millis(), d.path.clone()));
+        assert!(!v.html.contains("<script") && !v.html.contains(" href=") && !v.html.contains(" src="), "{}", d.path);
+        if d.class.standing.in_force() {
+            links += v.links.len();
+            bad.extend(v.links.iter().filter(|l| !l.to.works()).map(|l| format!("{}:{} {}", d.path, l.line, l.written)));
+        }
+    }
+    println!("links in current material: {links}, not working: {}\n{}\nslowest document {slowest:?}", bad.len(), bad.iter().take(15).cloned().collect::<Vec<_>>().join("\n"));
+    assert!(links > 1000 && bad.len() * 50 < links, "more than 2% of links in current material fail");
+
+    // Follow a link to its heading.
+    let from = s.document(id, "Rules and Mechanics/README.md").unwrap();
+    let l = from.links.iter().find(|l| l.to.path.as_deref().is_some_and(|p| p.starts_with("Rules and Mechanics/") && p != "Rules and Mechanics/README.md")).unwrap();
+    let to = s.document(id, l.to.path.as_ref().unwrap()).unwrap();
+    assert!(to.backlinks.iter().any(|b| b.path == "Rules and Mechanics/README.md"));
+
+    // A restart opens the same vault with the same ids, from the saved index.
+    let ids: Vec<_> = docs.iter().map(|d| d.id.clone()).collect();
+    let again = VaultService::new(data.path(), vec![library()], None);
+    let t = Instant::now();
+    let (sum2, _) = again.open(&dir, Access::ReadOnly).unwrap();
+    println!("open after a restart {:?}", t.elapsed());
+    assert_eq!((&sum2.id, &sum2.digest), (&sum.id, &sum.digest));
+    assert_eq!(again.documents(id).unwrap().into_iter().map(|d| d.id).collect::<Vec<_>>(), ids);
+
+    assert_eq!(fingerprint(&dir), before, "the Foundation was changed");
+}

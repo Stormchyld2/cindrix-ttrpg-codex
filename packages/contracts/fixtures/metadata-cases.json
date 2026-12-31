@@ -1,0 +1,27 @@
+{
+  "about": "Shared cases for library metadata version 1. Run by crates/codex-vault/src/meta.rs and packages/contracts/src/metadata.fixtures.test.ts. Diagnostics are sorted 'severity:code'.",
+  "documents": [
+    { "name": "nothing at all", "mode": "working", "input": null, "meta": { "aliases": [], "tags": [], "extra": {} },
+      "diagnostics": ["warning:meta.missing-field", "warning:meta.missing-field", "warning:meta.missing-field", "warning:meta.missing-field", "warning:meta.missing-field", "warning:meta.missing-field", "warning:meta.missing-field", "warning:meta.missing-field", "warning:meta.status-unclassified"] },
+    { "name": "complete game document", "mode": "published",
+      "input": { "id": "game.a:combat", "title": "Combat", "game": "game-a", "ruleset_version": "0.4", "foundation_version": "2.1", "module": "combat", "audience": "Shared", "status": "Approved", "aliases": ["Fighting"], "tags": ["harm"], "source": "Rules/Combat.md", "source_revision": "abc" },
+      "meta": { "id": "game.a:combat", "title": "Combat", "game": "game-a", "ruleset_version": "0.4", "foundation_version": "2.1", "module": "combat", "audience": "Shared", "status": "Approved", "aliases": ["Fighting"], "tags": ["harm"], "source": "Rules/Combat.md", "source_revision": "abc", "extra": {} },
+      "diagnostics": [] },
+    { "name": "a game document needs its Foundation version", "mode": "published",
+      "input": { "id": "a", "title": "T", "game": "game-a", "ruleset_version": "1", "audience": "GM", "status": "Draft", "source": "s", "source_revision": "r" },
+      "meta": { "id": "a", "title": "T", "game": "game-a", "ruleset_version": "1", "audience": "GM", "status": "Draft", "aliases": [], "tags": [], "source": "s", "source_revision": "r", "extra": {} },
+      "diagnostics": ["error:meta.missing-field"] },
+    { "name": "wrong case is not accepted", "mode": "published",
+      "input": { "id": "a", "title": "T", "game": "foundation", "ruleset_version": "1", "audience": "GM", "status": "approved", "source": "s", "source_revision": "r" },
+      "meta": { "id": "a", "title": "T", "game": "foundation", "ruleset_version": "1", "audience": "GM", "aliases": [], "tags": [], "source": "s", "source_revision": "r", "extra": {} },
+      "diagnostics": ["error:meta.invalid-value", "error:meta.missing-field", "error:meta.status-unclassified", "warning:meta.case-mismatch"] },
+    { "name": "numbers, single strings, bad ids and unknown keys", "mode": "published",
+      "input": { "id": "Not Valid", "title": "T", "game": "foundation", "ruleset_version": 2, "audience": "Shared", "status": "Archived", "aliases": "One", "tags": [1], "source": "s", "source_revision": "r", "x_theme": { "a": 1 } },
+      "meta": { "title": "T", "game": "foundation", "ruleset_version": "2", "audience": "Shared", "status": "Archived", "aliases": ["One"], "tags": [], "source": "s", "source_revision": "r", "extra": { "x_theme": { "a": 1 } } },
+      "diagnostics": ["error:meta.invalid-value", "error:meta.invalid-value", "error:meta.missing-field", "warning:meta.invalid-value"] }
+  ],
+  "sections": [
+    { "input": " audience=GM status=Proposed module=resolve ", "meta": { "audience": "GM", "status": "Proposed", "module": "resolve" }, "diagnostics": [] },
+    { "input": "status=proposed colour=red", "meta": {}, "diagnostics": ["meta.case-mismatch", "meta.invalid-value", "meta.unknown-section-key"] }
+  ]
+}

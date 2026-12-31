@@ -1,0 +1,75 @@
+# How the Codex reads the Cindrix TTRPG Foundation. Data only: the vault service knows nothing about the Foundation
+# itself. The Foundation is never edited to fit this file; this file follows the Foundation.
+#
+# Every "paths" entry quotes the Foundation sentence that gives the folder its standing. An entry counts only while
+# that sentence is still there. If it changes, the entry is withdrawn, the folder becomes Unclassified, and the Codex
+# reports it. Nothing here approves anything.
+#
+# The path statements were first collected in Cindrix Dev Lab (adapters/foundation/authority.json, eeadc30a) and were
+# checked again against Foundation 405ca007. Dev Lab's passage-level rulings are not included yet; sections the
+# Foundation itself calls Mixed are shown as Mixed.
+format: cindrix-library-definition
+version: 1
+id: cindrix-foundation
+title: Cindrix TTRPG Foundation
+game: foundation
+access: read-only
+
+# The folder is recognised only when all of these are present.
+identify:
+  - AGENTS.md
+  - Development/CANON-RULE-LEVEL-INDEX.md
+  - Development/MECHANICAL-INDEX.md
+  - Governance/CANON-MANAGEMENT.md
+  - Rules and Mechanics/Game Foundations.md
+  - Rules and Mechanics/Resolution.md
+
+# The release the Foundation says it is. Shown as "declared": it is a statement in the files, not proof of approval.
+release:
+  file: README.md
+  pattern: 'Cindrix mechanical Foundation \| \*\*v(?P<version>[0-9]+(?:\.[0-9]+)*)\*\*'
+
+# standing: rules | reference | proposed | superseded | archived. The most specific path wins.
+paths:
+  - { path: Rules and Mechanics, standing: rules, declared_in: Rules and Mechanics/README.md, quote: a file is not approved as a whole merely because it sits here }
+  - { path: Rules and Mechanics/README.md, standing: reference, declared_in: Rules and Mechanics/README.md, quote: a file is not approved as a whole merely because it sits here }
+  - { path: Rules and Mechanics/Game-specific mechanical extensions, standing: reference, declared_in: Rules and Mechanics/Game-specific mechanical extensions/README.md, quote: The Foundation holds none; its files in the parent directory are universal or optional. }
+  - { path: Rules and Mechanics/Chaos-Inspired World Dynamics.md, standing: rules, module: CWD, declared_in: Development/DECISION-REGISTER.md, quote: "CWD keeps its module designation v1.1, optional and disabled by default." }
+  - { path: Game Master, standing: rules, audience: GM, declared_in: Development/CANON-RULE-LEVEL-INDEX.md, quote: for every operative section }
+  - { path: Game Master/README.md, standing: reference, declared_in: Game Master/README.md, quote: Mechanics that apply to all players are authoritative in Rules and Mechanics. }
+  - { path: Game Master/Gamemaster Guides, standing: reference, audience: GM, declared_in: Game Master/Gamemaster Guides/README.md, quote: Guides reference authoritative mechanics }
+  - { path: Game Master/Secret History, standing: reference, audience: GM, declared_in: Game Master/Secret History/README.md, quote: Public setting canon belongs in Worldbuilding. }
+  - { path: Game Master/GM Tools and Tables, standing: reference, audience: GM, declared_in: Game Master/GM Tools and Tables/README.md, quote: Tools that use mechanical values cite the authoritative rule; they do not redefine it. }
+  - { path: Characters, standing: reference, declared_in: Characters/README.md, quote: Universal character creation mechanics remain authoritative in Rules and Mechanics }
+  - { path: Characters/Character Sheets, standing: reference, declared_in: Characters/Character Sheets/README.md, quote: A sheet records mechanics; it never defines them. }
+  - { path: Equipment, standing: reference, declared_in: Equipment/README.md, quote: This directory must not restate them as competing rules. }
+  - { path: Player Resources, standing: reference, declared_in: Player Resources/README.md, quote: Player resources must reference authoritative mechanics rather than create competing mechanical rules. }
+  - { path: Adventures, standing: reference, declared_in: Adventures/README.md, quote: Adventures use authoritative mechanics and worldbuilding and do not redefine them. }
+  - { path: Worldbuilding, standing: reference, declared_in: Worldbuilding/README.md, quote: the lore is authoritative here and the mechanics in Rules and Mechanics }
+  - { path: Art and Branding, standing: supporting, declared_in: Art and Branding/README.md, quote: it never defines rules or setting canon }
+  - { path: Development, standing: supporting, declared_in: Development/README.md, quote: "Records here point to, and do not restate, authoritative content." }
+  - { path: Development/Proposed Material, standing: proposed, declared_in: Development/Proposed Material/README.md, quote: Nothing here is approved. }
+  - { path: Governance, standing: supporting, declared_in: Governance/README.md, quote: these documents control process and standards }
+  - { path: Templates, standing: supporting, declared_in: Templates/README.md, quote: "a template defines what information to develop, never creative content or mechanics" }
+  - { path: Validation, standing: supporting, declared_in: Validation/README.md, quote: It never replaces the authoritative rule or record it tests }
+  - { path: Publication, standing: supporting, declared_in: Publication/README.md, quote: Publication manuscripts are derived products. }
+  - { path: Marketing, standing: supporting, declared_in: Marketing/Foundation Product Positioning.md, quote: Non-mechanical promotional material; not a release certification. }
+  - { path: Research/Cindrix Rules Reference and GM Screen - Working Design.md, standing: supporting, declared_in: Research/Cindrix Rules Reference and GM Screen - Working Design.md, quote: "Not a software implementation authorization, final specification, public SRD licensing decision, or new mechanical rule." }
+  - { path: Research/External References/Comparative SRD Research.md, standing: supporting, declared_in: Research/External References/Comparative SRD Research.md, quote: "Status: Non-authoritative research only." }
+  - { path: Research/External References/Comparative Research Register.md, standing: supporting, declared_in: Research/External References/Comparative Research Register.md, quote: Non-authoritative research tracking register. }
+  - { path: Research/External References/Cindrix Foundation - Approved Research Decisions.md, standing: supporting, declared_in: Research/External References/Cindrix Foundation - Approved Research Decisions.md, quote: Do not implement an item merely because it appears here. }
+  - { path: Research/External References/Cindrix Foundation - Expansion Register FEX-01 to FEX-41.md, standing: supporting, declared_in: Research/External References/Cindrix Foundation - Expansion Register FEX-01 to FEX-41.md, quote: "Status: owner-supplied register, preserved verbatim" }
+  - { path: README.md, standing: supporting, declared_in: AGENTS.md, quote: Governing instructions for Cindrix-ttrpg-foundation }
+  - { path: AGENTS.md, standing: supporting, declared_in: AGENTS.md, quote: Governing instructions for Cindrix-ttrpg-foundation }
+  - { path: Controlled Extraction Protocols.md, standing: supporting, declared_in: Controlled Extraction Protocols.md, quote: "This document establishes future procedure, not authorization to begin extraction." }
+  - { path: Archive, standing: archived, declared_in: Archive/README.md, quote: Archived material has no active authority. }
+  - { path: Archive/Superseded Material, standing: superseded, declared_in: Archive/Superseded Material/README.md, quote: "Hold approved, proposed or provisional provisions that a later explicit owner decision superseded" }
+
+# The Foundation's own section-by-section classification. Its words are shown as they are; only Approved, Proposed and
+# Superseded are also contract statuses. Mixed and Provisional are never turned into Approved.
+section_index:
+  file: Development/CANON-RULE-LEVEL-INDEX.md
+  declared_in: Development/CANON-RULE-LEVEL-INDEX.md
+  quote: "It records classifications that existing owner decisions already establish; it approves nothing"
+  file_heading: '^(?P<path>.+\.md) \(owner [A-Z0-9-]+\)$'
+  columns: { reference: Qualified reference, audience: Audience, status: Status, note: Note }

@@ -20,6 +20,8 @@
     "@blackbox/shared-ui": "*",
     "@blackbox/synchronization": "*",
     "@blackbox/sheet-ui": "*",
+    "@cindrix/library-ui": "*",
+    "@tauri-apps/api": "2.13.0",
     "lucide-svelte": "0.577.0"
   },
   "devDependencies": {

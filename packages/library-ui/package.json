@@ -1,0 +1,18 @@
+{
+  "name": "@cindrix/library-ui",
+  "private": true,
+  "version": "0.1.0",
+  "description": "The Codex Library: open a vault, browse, search, read, follow links. Knows no game and no particular vault.",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "check": "svelte-check --tsconfig ./tsconfig.json"
+  },
+  "dependencies": {
+    "@tauri-apps/api": "2.13.0",
+    "lucide-svelte": "0.577.0"
+  }
+}

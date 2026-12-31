@@ -64,4 +64,4 @@ afterEach(() => {
   expect(networkAttempts, "The Codex must work offline: no network requests").toEqual([]);
 });
 
-vi.mock("@tauri-apps/api/core", () => ({ invoke: vi.fn() }));
+vi.mock("@tauri-apps/api/core", () => ({ invoke: vi.fn(), isTauri: () => false }));

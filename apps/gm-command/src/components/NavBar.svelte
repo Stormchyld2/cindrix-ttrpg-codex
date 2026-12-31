@@ -1,6 +1,6 @@
 <script lang="ts">
   /** Left navigation of the main program. */
-  import { ShoppingCart, Landmark, ClipboardList, LayoutDashboard, FileText, Map as MapIcon, Settings, UserPlus, Users } from "lucide-svelte";
+  import { BookOpen, ShoppingCart, Landmark, ClipboardList, LayoutDashboard, FileText, Map as MapIcon, Settings, UserPlus, Users } from "lucide-svelte";
   import emblem from "../assets/codex-mark-128.png";
   import { nav, type View } from "../lib/nav.svelte";
   import { ui } from "../lib/ui.svelte";
@@ -12,6 +12,7 @@
     { view: "market", label: "Marketplace", Icon: ShoppingCart },
     { view: "characters", label: "Characters", Icon: Users },
     { view: "creator", label: "Character Creator", Icon: UserPlus },
+    { view: "library", label: "Library", Icon: BookOpen },
     { view: "forms", label: "Printable forms", Icon: FileText },
     { view: "gm-screen", label: "GM Screen", Icon: LayoutDashboard },
   ];

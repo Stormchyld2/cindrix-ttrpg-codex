@@ -10,7 +10,7 @@
  */
 import { dataSet, panel, reference, type EquipmentEntry, type KitEntry, type SettingId } from "@blackbox/rules";
 import type { Finding } from "./character";
-import { hpLoss, type HarmProfile } from "./combat";
+import { hpLoss, type HarmProfile } from "@cindrix/mechanics";
 
 const need = <T>(v: T | null | undefined, what: string): T => {
   if (v === null || v === undefined) throw new Error(`Equipment rules changed shape: ${what}`);

@@ -7,9 +7,9 @@ import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 
 const root = new URL("..", import.meta.url).pathname;
-const UNIVERSAL = ["packages/core", "packages/contracts", "packages/shared-ui/src", "packages/library-ui", "packages/services", "packages/studio", "packages/dev-lab"];
+const UNIVERSAL = ["packages/core", "packages/contracts", "packages/shared-ui/src", "packages/library-ui", "packages/services", "packages/studio", "packages/characters", "packages/mechanics", "packages/dev-lab"];
 /** Codex Studio works without the Dev Lab, so nothing it is made of may need it. */
-const STUDIO = ["packages/core", "packages/contracts", "packages/shared-ui/src", "packages/library-ui", "packages/services", "packages/studio"];
+const STUDIO = ["packages/core", "packages/contracts", "packages/shared-ui/src", "packages/library-ui", "packages/services", "packages/studio", "packages/characters", "packages/mechanics"];
 const FORBIDDEN = [/from\s+["']@blackbox\/(?!shared-ui)/, /import\(\s*["']@blackbox\//, /["'][^"']*\/generated\/[^"']*["']/, /BLACKBOX_PROTOCOL_DIR/];
 
 const walk = (dir) => readdirSync(dir).flatMap((n) => {

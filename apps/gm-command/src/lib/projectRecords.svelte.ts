@@ -18,7 +18,9 @@ import { readJson, writeJson } from "./storage";
 
 /** Optional rules chosen for the campaign, by library. */
 export const RULES_KEY = "cindrix.codex:campaign-rules";
-export const RECORD_KEYS = { campaign: CAMPAIGN_KEY, maps: MAPS_KEY, notes: NOTES_KEY, characters: CHARACTERS_KEY, rules: RULES_KEY } as const;
+/** Characters made by the open library's rules. */
+export const PEOPLE_KEY = "cindrix.codex:people";
+export const RECORD_KEYS = { campaign: CAMPAIGN_KEY, maps: MAPS_KEY, notes: NOTES_KEY, characters: CHARACTERS_KEY, people: PEOPLE_KEY, rules: RULES_KEY } as const;
 type Name = keyof typeof RECORD_KEYS;
 const NAMES = Object.keys(RECORD_KEYS) as Name[];
 export const WAITING_KEY = "cindrix.codex:records-waiting";

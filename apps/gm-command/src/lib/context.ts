@@ -3,10 +3,11 @@ import { Extensions, WorkContext } from "@cindrix/services";
 import { desktopClient, Library } from "@cindrix/library-ui";
 import { DevLab, labClient } from "@cindrix/dev-lab";
 import { projectClient, Studio } from "@cindrix/studio";
+import { CharacterStudio } from "@cindrix/characters";
 import { campaign } from "./campaign.svelte";
 import { scope, scoped } from "./scope.svelte";
 import { readJson, writeJson } from "./storage";
-import { ProjectRecords, RULES_KEY } from "./projectRecords.svelte";
+import { PEOPLE_KEY, ProjectRecords, RULES_KEY } from "./projectRecords.svelte";
 import { diceTray } from "@blackbox/dice-tray";
 import { Board, startLayout } from "./board.svelte";
 import type { Component } from "svelte";
@@ -19,11 +20,24 @@ export const library = new Library(desktopClient(), () => context.modules);
 export const studio = new Studio(projectClient(), desktopClient());
 /** The open campaign's sessions, NPCs, maps, notes and characters, kept in its folder. */
 export const records = new ProjectRecords(studio.client,
-  () => { if (scope.project) context.adopt(campaign.value.id, readJson<{ libraries?: unknown }>(scoped(RULES_KEY))?.libraries); },
+  () => { people.reload(); if (scope.project) context.adopt(campaign.value.id, readJson<{ libraries?: unknown }>(scoped(RULES_KEY))?.libraries); },
   () => context.onChoices!(campaign.value.id, context.choicesOf(campaign.value.id)));
 context.onChoices = (id, libraries) => { if (scope.project && id === campaign.value.id) writeJson(scoped(RULES_KEY), { version: 1, libraries }); };
 studio.beforeLeaving(() => records.flush());
 studio.onOpened((p) => records.open(p));
+/** Whether an optional part of the library is in use. A library without such a part puts nothing in the way. */
+const inUse = (what: RegExp) => { const m = library.vault?.library?.modules.filter((x) => what.test(x.title)) ?? []; return !m.length || m.some((x) => context.modules?.includes(x.id)); };
+/** Characters made by the open library's own rules and the campaign's additions to them. */
+export const people = new CharacterStudio({
+  vaults: library.client,
+  library: () => { const v = library.vault; return v ? { id: v.id, title: v.title, version: v.library?.declaredVersion ?? v.revision?.slice(0, 8) ?? "" } : null; },
+  campaign: () => { const v = studio.documents.vault; return studio.open && v ? { id: v.id, name: studio.current?.name ?? "" } : null; },
+  uses: () => ({ species: inUse(/species/i), classes: inUse(/\bclass(es)?\b/i) }),
+  read: () => readJson(scoped(PEOPLE_KEY)),
+  write: (list) => writeJson(scoped(PEOPLE_KEY), list),
+  loadOptions: () => studio.do("load_options"),
+  saveOptions: async (text, hash) => { const h = await studio.do<string>("save_options", { text, hash }); await studio.documents.refresh(); return h; },
+});
 /** The other workspace. It knows this one only through what its view passes in, and can be switched off. */
 export const devLab = new DevLab(labClient());
 /** Game adapters compiled into this build. */

@@ -10,6 +10,7 @@ import { ui } from "../lib/ui.svelte";
 beforeEach(() => {
   characters.list = [];
   campaign.replace(null);
+  campaign.update({ game: "blackbox" });
   characters.selectedId = "";
   ui.closeAll();
   nav.go("campaign");

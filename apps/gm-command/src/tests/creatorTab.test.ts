@@ -12,6 +12,7 @@ beforeEach(() => {
   characters.list = [];
   characters.selectedId = "";
   campaign.replace(null);
+  campaign.update({ game: "blackbox" });
   ui.closeAll();
   nav.go("campaign");
 });

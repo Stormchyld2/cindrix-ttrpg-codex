@@ -5,7 +5,7 @@ use codex_vault::authority::{Access, LibraryDefinition};
 use codex_vault::error::{Diagnostic, VaultError};
 use codex_vault::scan::FileEntry;
 use codex_vault::search::{Query, Results};
-use codex_vault::service::{Changes, DocumentItem, DocumentView, Summary, VaultService};
+use codex_vault::service::{Changes, DocumentItem, DocumentView, FoundTable, Summary, VaultService};
 use codex_vault::store::{Kind, Store};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
@@ -188,6 +188,11 @@ pub async fn vault_summary(app: AppHandle, vault: String) -> Result<Summary> {
 #[tauri::command]
 pub async fn vault_refresh(app: AppHandle, vault: String, rebuild: bool) -> Result<Changes> {
     work(app, move |v| if rebuild { v.service.rebuild(&vault) } else { v.service.refresh(&vault) }).await
+}
+/// Rule tables, found by the headings of their columns.
+#[tauri::command]
+pub async fn vault_tables(app: AppHandle, vault: String, headers: Vec<Vec<String>>) -> Result<Vec<FoundTable>> {
+    work(app, move |v| v.service.tables(&vault, &headers)).await
 }
 #[tauri::command]
 pub async fn vault_documents(app: AppHandle, vault: String) -> Result<Vec<DocumentItem>> {

@@ -1,4 +1,4 @@
-/** F12 damage and F13 injury severity (GM-02, GM-03). Pure functions. */
+/** F12 damage and F13 injury severity (Foundation, Combat; Injuries and Recovery). Pure functions. */
 import type { Outcome } from "./checks";
 
 export type HarmProfile = "low" | "moderate" | "high" | "extreme";
@@ -69,7 +69,10 @@ export function restRecovery(index: number): number {
   return index >= 60 ? 2 : 1;
 }
 
-/** F11 §4, GM-05: initiative = floor((DEX + PER)/2), effective attributes. Nothing is rolled. */
+/** Initiative = floor((DEX + PER)/2), from effective attributes (Time and Actions 4.1). */
 export function initiative(dex: number, per: number): number {
   return Math.floor((dex + per) / 2);
 }
+
+/** Added to the D20 at the start of an encounter: IM = floor((I - 50) / 10). */
+export const turnModifier = (initiative: number) => Math.floor((initiative - 50) / 10);

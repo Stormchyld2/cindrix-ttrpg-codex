@@ -1,0 +1,20 @@
+Attribute | Abbreviation | Governs
+Mechanic | Existing value
+Derived statistic | Formula
+Statistic | Formula
+Skill (attribute) | Scope
+ID | Competency | Governing skill | Complexity
+Allocation | Default
+Allocation | Primary only | Two backgrounds | Three backgrounds
+Starting age | Age trade (up to 5 points) | Experience tweak
+Stage | Character creation step | Application
+Category | Information
+Rating | Capability
+Complexity | Level I | Level II | Level III | Level IV | Level V
+Training method | Credit multiplier
+Mechanic | Existing rule
+Requirement | Existing rule
+Penetrating harm | Severity | Applicable penalty
+Load relative to capacity | Encumbrance | Skill penalties
+Underlying Athletics rating | Capacity bonus
+Intensity | Stress value

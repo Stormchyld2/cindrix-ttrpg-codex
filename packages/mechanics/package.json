@@ -1,0 +1,9 @@
+{
+  "name": "@cindrix/mechanics",
+  "private": true,
+  "version": "0.1.0",
+  "description": "The Cindrix Foundation's approved constants and procedures as pure functions: checks, harm, injury and stress. No game's content and no state.",
+  "type": "module",
+  "exports": { ".": "./src/index.ts" },
+  "scripts": { "test": "vitest run", "check": "tsc -p tsconfig.json" }
+}

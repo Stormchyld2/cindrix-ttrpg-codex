@@ -141,3 +141,24 @@ fn the_real_foundation_opens_searches_links_and_stays_untouched() {
 
     assert_eq!(fingerprint(&dir), before, "the Foundation was changed");
 }
+
+/// The tables the Character Creator reads. With CINDRIX_TABLES_OUT set they are also written there, for the interface's own test.
+#[test]
+fn the_character_tables_of_the_real_foundation_are_found() {
+    let Some(dir) = foundation() else { return };
+    let data = tempfile::tempdir().unwrap();
+    let s = VaultService::new(data.path(), vec![library()], None);
+    let (sum, _) = s.open(&dir, Access::ReadOnly).unwrap();
+    let wanted: Vec<Vec<String>> = include_str!("../../../packages/characters/src/tables.txt").lines().filter(|l| !l.is_empty()).map(|l| l.split(" | ").map(String::from).collect()).collect();
+    let t = s.tables(&sum.id, &wanted).unwrap();
+    for t in &t {
+        println!("{:?} {} #{} {:?} {} rows", t.class.standing, t.path, t.anchor, t.headers, t.rows.len());
+    }
+    assert!(t.iter().all(|t| !t.path.starts_with("Archive/")));
+    for w in &wanted {
+        assert!(t.iter().any(|t| t.headers.iter().zip(w).all(|(a, b)| a.eq_ignore_ascii_case(b))), "nothing headed {w:?}");
+    }
+    if let Some(out) = std::env::var_os("CINDRIX_TABLES_OUT") {
+        std::fs::write(out, serde_json::to_vec(&t).unwrap()).unwrap();
+    }
+}

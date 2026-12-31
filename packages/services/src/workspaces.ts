@@ -18,8 +18,10 @@ export interface Screen<C = unknown> {
   order: number;
   /** What it is, so a game profile can decide whether it applies. Required in Codex Studio. */
   capability?: CapabilityId;
-  /** The game adapter whose rules it uses. Required for mechanical capabilities. */
+  /** The game adapter whose rules it uses. Mechanical capabilities need this, or `rules`. */
   adapter?: string;
+  /** Set when it reads its numbers from the open library, so it works for every game and names none. */
+  rules?: "library";
   title?: () => string;
 }
 export interface SearchResult { id: string; title: string; where: string; snippet: string; note?: string; open: () => void }
@@ -49,7 +51,7 @@ export class Extensions<C = unknown> {
     const d: Diagnostic[] = [];
     if (w.workspace === "dev-lab" && !w.capability) { /* analysis tools are not game capabilities */ }
     else if (!isCapability(w.capability)) d.push(err("screen.unknown-capability", `"${w.id}" names an unknown capability "${w.capability}".`));
-    else if (MECHANICAL_CAPABILITIES.includes(w.capability) && !w.adapter) d.push(err("screen.needs-adapter", `"${w.id}" uses game rules, so it must name its adapter.`));
+    else if (MECHANICAL_CAPABILITIES.includes(w.capability) && !w.adapter && w.rules !== "library") d.push(err("screen.needs-adapter", `"${w.id}" uses game rules, so it must name its adapter or read them from the library.`));
     if (w.adapter && !this.adapters().includes(w.adapter)) d.push(err("screen.adapter-not-in-build", `"${w.id}" needs the adapter "${w.adapter}", which is not in this build.`));
     return d;
   });

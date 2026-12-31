@@ -98,6 +98,18 @@ fn archived_rules_are_never_presented_as_active() {
 }
 
 #[test]
+fn rule_tables_are_found_by_their_headings_and_never_in_the_archive() {
+    let table = |cost: &str| format!("# Rates\n\n## Fees\n\n| Guild | Fee | Note |\n|---|---:|---|\n| **Smiths** | {cost} | [see](x.md) |\n");
+    let w = World::new(&[("MARK.md", MARK), ("Rules/Fees.md", &table("4")), ("Old/Fees.md", &table("9")), ("Rules/Other.md", "| Guild | Seat |\n|---|---|\n| A | B |\n")]);
+    let s = w.service();
+    let (sum, _) = s.open(w.vault.path(), Access::ReadOnly).unwrap();
+    let t = s.tables(&sum.id, &[vec!["guild".into(), "Fee".into()]]).unwrap();
+    assert_eq!(t.iter().map(|t| (t.path.as_str(), t.anchor.as_str())).collect::<Vec<_>>(), [("Rules/Fees.md", "fees")]);
+    assert_eq!(t[0].rows, [["Smiths", "4", "see"]]);
+    assert!(s.tables(&sum.id, &[vec![]]).unwrap().is_empty());
+}
+
+#[test]
 fn search_handles_typos_phrases_identifiers_folders_and_nothing() {
     let w = World::new(&[
         ("R/Healing.md", "# Healing\n\n## Stamina recovery\n\nRest restores stamina. See CF-319.\n\n| Wound | Time |\n|---|---|\n| Fracture | six weeks |\n"),

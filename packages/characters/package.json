@@ -1,0 +1,16 @@
+{
+  "name": "@cindrix/characters",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Characters made by the open library's own rules: attributes, skills, competencies and budgets are read from its tables, and a game adds its backgrounds and species. Knows no game.",
+  "type": "module",
+  "exports": { ".": "./src/index.ts" },
+  "scripts": { "test": "vitest run", "check": "svelte-check --tsconfig ./tsconfig.json" },
+  "dependencies": {
+    "@blackbox/shared-ui": "*",
+    "@cindrix/library-ui": "*",
+    "@cindrix/mechanics": "*",
+    "@cindrix/services": "*",
+    "lucide-svelte": "0.577.0"
+  }
+}

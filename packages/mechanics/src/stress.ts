@@ -1,4 +1,4 @@
-/** F14 stress, resilience and bands (GM-04). Pure functions. */
+/** F14 stress, resilience and bands (Foundation, Psychology). Pure functions. */
 import type { Outcome } from "./checks";
 
 export type StressBand = "composed" | "strained" | "pressured" | "overwhelmed";

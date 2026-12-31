@@ -67,6 +67,27 @@ pub fn save(root: &Path, name: &str, text: &str, known: &str) -> Result<String> 
     Ok(hash(text.as_bytes()))
 }
 
+/// The page where a campaign states its own backgrounds, species and creation choices, as tables. It is an ordinary page
+/// of the campaign, so it can be read and changed in any editor.
+pub const OPTIONS: &str = "Rules/Character Options.md";
+pub fn load_options(root: &Path) -> Result<Record> {
+    match fs::read(root.join(OPTIONS)) {
+        Ok(b) => Ok(Record { hash: hash(&b), text: String::from_utf8(b).map_err(|_| format!("{OPTIONS} is not text."))? }),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(Record { text: String::new(), hash: String::new() }),
+        Err(e) => Err(format!("{OPTIONS} cannot be read: {e}")),
+    }
+}
+pub fn save_options(root: &Path, text: &str, known: &str) -> Result<String> {
+    if load_options(root)?.hash != known {
+        return Err(format!("{OPTIONS} was changed by another program since it was opened."));
+    }
+    let path = root.join(OPTIONS);
+    crate::copies::keep(root, Path::new(OPTIONS), &path)?;
+    fs::create_dir_all(path.parent().unwrap()).map_err(|e| e.to_string())?;
+    atomic_write(&path, text.as_bytes()).map_err(|e| e.message)?;
+    Ok(hash(text.as_bytes()))
+}
+
 const KINDS: [(&str, &str); 4] = [("png", "image/png"), ("jpg", "image/jpeg"), ("webp", "image/webp"), ("gif", "image/gif")];
 
 pub fn save_picture(root: &Path, id: &str, name: &str, kind: &str, data: &str) -> Result<()> {
@@ -108,6 +129,17 @@ pub fn list_pictures(root: &Path) -> Result<Vec<Picture>> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_options_page_is_kept_and_a_change_made_elsewhere_is_not_written_over() {
+        let d = tempfile::tempdir().unwrap();
+        assert_eq!(load_options(d.path()).unwrap().hash, "");
+        let h = save_options(d.path(), "# Options\n", "").unwrap();
+        assert_eq!(load_options(d.path()).unwrap().text, "# Options\n");
+        fs::write(d.path().join(OPTIONS), "mine").unwrap();
+        assert!(save_options(d.path(), "theirs", &h).unwrap_err().contains("another program"));
+        assert_eq!(fs::read_to_string(d.path().join(OPTIONS)).unwrap(), "mine");
+    }
 
     #[test]
     fn a_record_is_saved_read_back_and_never_written_over_someone_elses_change() {

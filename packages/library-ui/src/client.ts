@@ -37,6 +37,8 @@ export interface Summary {
   revision?: string;
 }
 export interface DocumentItem { id: string; path: string; title: string; class: Classification; tags?: string[] }
+/** A table of the vault, with where it is and how it stands. */
+export interface FoundTable { path: string; document: string; anchor: string; section: string; line: number; headers: string[]; rows: string[][]; class: Classification }
 export interface SectionItem { id: string; anchor: string; title: string; level: number; line: number; class: Classification }
 export interface Backlink { id: string; path: string; title: string; anchor: string; section: string; line: number; toAnchor?: string; class: Classification }
 export interface DocumentView {
@@ -72,6 +74,8 @@ export interface VaultClient {
   summary(vault: string): Promise<Summary>;
   refresh(vault: string, rebuild: boolean): Promise<Changes>;
   documents(vault: string): Promise<DocumentItem[]>;
+  /** Rule tables, found by the headings of their first columns. */
+  tables(vault: string, headers: string[][]): Promise<FoundTable[]>;
   /** Files that are not documents: pictures, sounds and the rest. */
   attachments(vault: string): Promise<{ path: string; bytes: number }[]>;
   document(vault: string, key: string): Promise<DocumentView>;
@@ -97,6 +101,7 @@ export function desktopClient(): VaultClient | null {
     summary: (vault) => invoke("vault_summary", { vault }),
     refresh: (vault, rebuild) => invoke("vault_refresh", { vault, rebuild }),
     documents: (vault) => invoke("vault_documents", { vault }),
+    tables: (vault, headers) => invoke("vault_tables", { vault, headers }),
     attachments: (vault) => invoke("vault_attachments", { vault }),
     document: (vault, key) => invoke("vault_document", { vault, key }),
     search: (vault, query) => invoke("vault_search", { vault, query }),

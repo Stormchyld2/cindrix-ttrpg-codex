@@ -1,5 +1,5 @@
 /**
- * D100 checks (canonical R01–R03, R06; GM-01).
+ * D100 checks (Foundation, Resolution R01 to R04 and R06).
  *
  * Pure functions: they compute a target and an outcome and change nothing.
  * The GM decides whether the attempt needs a roll and what it costs.
@@ -95,9 +95,12 @@ export function outcomeBands(target: number): Band[] {
   ];
 }
 
-/** R02 extended-task progress for one interval's outcome. */
+/** Sizes of a progress tracker (Universal Progress Tracking, CF-052). */
+export const TRACKER_SIZES = { minor: 4, moderate: 6, substantial: 8, major: 12 } as const;
+
+/** Extended-task progress for one interval's outcome (Universal Progress Tracking, CF-052). */
 export function extendedProgress(outcome: Outcome): number {
-  return { "critical-success": 4, exceptional: 3, strong: 2, standard: 1, failure: 0, "critical-failure": 0 }[outcome];
+  return { "critical-success": 2, exceptional: 2, strong: 1, standard: 1, failure: 0, "critical-failure": 0 }[outcome];
 }
 
 export type Circumstance = "major-complication" | "minor-complication" | "neutral" | "opportunity";

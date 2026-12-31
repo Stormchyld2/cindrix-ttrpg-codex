@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { untrack } from "svelte";
   /**
    * Cindrix Codex shell. The main program (left nav, campaign) and the
    * GM Screen (full-window, no nav) share one set of modals, shortcuts and
@@ -13,7 +14,7 @@
   import { isCapability } from "@cindrix/contracts";
   import { NoticeList, notices } from "@cindrix/services";
   import { campaign } from "./lib/campaign.svelte";
-  import { context, library } from "./lib/context";
+  import { context, library, people, studio } from "./lib/context";
   import "./lib/screens";
   import { isCastWindow } from "./lib/cast.svelte";
   import { fullscreen } from "./lib/fullscreen.svelte";
@@ -35,6 +36,13 @@
     const l = library.vault?.library;
     context.library = l ? { id: l.id, title: l.title, modules: l.modules, profiles: l.profiles.map((p) => ({ ...p, capabilities: p.capabilities.filter(isCapability) })) } : null;
     context.campaign = campaign.value.id;
+  });
+
+  // Characters follow the rules: a changed file of the library or the campaign is read again.
+  $effect(() => {
+    void library.vault;
+    void studio.documents.vault;
+    untrack(() => void people.refresh());
   });
 
   function onKeydown(event: KeyboardEvent) {

@@ -27,6 +27,19 @@ const CACHE_VERSION: u32 = 1;
 const MAX_FILES: usize = 200_000;
 const IDENTITY: Kind = Kind { name: "identity", steps: &[] };
 
+/// A table of the vault and where it stands.
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct FoundTable {
+    pub path: String,
+    pub document: String,
+    pub anchor: String,
+    pub section: String,
+    pub line: usize,
+    pub headers: Vec<String>,
+    pub rows: Vec<Vec<String>>,
+    pub class: Classification,
+}
 #[derive(Debug, Clone, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Summary {
@@ -478,6 +491,25 @@ impl VaultService {
     pub fn documents(&self, id: &str) -> Result<Vec<DocumentItem>> {
         let ix = self.current(&*self.get(id)?).index;
         Ok(ix.entries.iter().enumerate().map(|(i, e)| DocumentItem { id: ix.ids[i].clone(), path: e.file.path.clone(), title: e.doc.title.clone(), class: ix.classes[i].0.clone(), tags: e.doc.tags.clone() }).collect())
+    }
+
+    /// Every table in force, or in a document nothing classifies, whose first columns carry one of these sets of headings, in vault order. This is how a
+    /// feature finds the rules it needs: by what a table says it holds, not by where the file is.
+    pub fn tables(&self, id: &str, wanted: &[Vec<String>]) -> Result<Vec<FoundTable>> {
+        let ix = &self.current(&*self.get(id)?).index;
+        let same = |have: &[String], want: &[String]| !want.is_empty() && have.len() >= want.len() && want.iter().zip(have).all(|(w, h)| h.trim().eq_ignore_ascii_case(w.trim()));
+        let mut out = Vec::new();
+        for (i, e) in ix.entries.iter().enumerate() {
+            for t in &e.doc.tables {
+                let class = ix.classes[i].1.get(t.section).unwrap_or(&ix.classes[i].0);
+                if !(class.standing.in_force() || class.standing == Standing::Unclassified) || !wanted.iter().any(|w| same(&t.headers, w)) {
+                    continue;
+                }
+                let section = &e.doc.sections[t.section];
+                out.push(FoundTable { path: e.file.path.clone(), document: e.doc.title.clone(), anchor: section.slug.clone(), section: section.title.clone(), line: t.line, headers: t.headers.clone(), rows: t.rows.iter().map(|r| r.cells.clone()).collect(), class: class.clone() });
+            }
+        }
+        Ok(out)
     }
 
     /// Files that are not documents, for browsing and linking.

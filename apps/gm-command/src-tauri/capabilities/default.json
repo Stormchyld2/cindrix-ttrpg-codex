@@ -32,6 +32,7 @@
     "allow-vault-summary",
     "allow-vault-refresh",
     "allow-vault-documents",
+    "allow-vault-tables",
     "allow-vault-attachments",
     "allow-vault-document",
     "allow-vault-source",

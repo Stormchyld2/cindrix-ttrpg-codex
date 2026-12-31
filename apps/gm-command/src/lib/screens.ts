@@ -7,8 +7,8 @@ import CampaignNotesView from "../components/CampaignNotesView.svelte";
 import LabView from "../components/LabView.svelte";
 import CampaignsView from "../components/CampaignsView.svelte";
 import CampaignView from "../components/CampaignView.svelte";
-import CharactersView from "../components/CharactersView.svelte";
-import CreatorView from "../components/CreatorView.svelte";
+import MakerView from "../components/MakerView.svelte";
+import PeopleView from "../components/PeopleView.svelte";
 import Dashboard from "../components/Dashboard.svelte";
 import FinanceView from "../components/FinanceView.svelte";
 import FormsView from "../components/FormsView.svelte";
@@ -48,8 +48,8 @@ const screens = [
   studio({ id: "adventures", group: "writing", label: "Adventures", icon: Compass, view: AdventuresView, order: 26, capability: "worldbuilding-wiki" }),
   studio({ id: "campaign-notes", group: "writing", label: "Campaign Notes", icon: NotebookText, view: CampaignNotesView, order: 27, capability: "sessions" }),
   studio({ id: "writing", group: "writing", label: "Writing", icon: PenLine, view: WritingView, order: 28, capability: "worldbuilding-wiki" }),
-  studio({ id: "characters", group: "characters", label: "Characters", icon: Users, view: CharactersView, order: 30, capability: "character-studio", ...blackbox }),
-  studio({ id: "creator", group: "characters", label: "Character Creator", icon: UserPlus, view: CreatorView, order: 31, capability: "character-studio", ...blackbox }),
+  studio({ id: "characters", group: "characters", label: "Characters", icon: Users, view: PeopleView, order: 30, capability: "character-studio", rules: "library" }),
+  studio({ id: "creator", group: "characters", label: "Character Creator", icon: UserPlus, view: MakerView, order: 31, capability: "character-studio", rules: "library" }),
   studio({ id: "forms", group: "characters", label: "Printable Forms", icon: FileText, view: FormsView, order: 32, capability: "print-export", ...blackbox }),
   studio({ id: "soundboard", group: "table", label: "Soundboard", icon: Music, view: SoundboardView, order: 50, capability: "gm-screen" }),
   // Their final place is an open owner decision: docs/DEVELOPMENT-REGISTER.md.

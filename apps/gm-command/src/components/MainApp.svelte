@@ -11,6 +11,8 @@
 
   const screen = $derived(extensions.screens.get(nav.view) ?? extensions.screens.get("dashboard")!);
   const c = $derived(campaign.value);
+  /** These two follow the open library, except in a campaign of a game with its own adapter. */
+  const adapter = $derived(screen.adapter ?? (c.game && (screen.id === "characters" || screen.id === "creator") ? c.game : ""));
 </script>
 
 <div class="main" data-testid="main-app" style:--main-bg="url({background})">
@@ -22,7 +24,7 @@
       <span>{nav.workspace === "dev-lab" ? "Dev Lab" : "Codex Studio"}</span>
       <span>{library.vault ? `Library: ${library.vault.title}${context.profile ? `, ${context.profile.title}` : ""}` : "No library open"}</span>
       <span class="main__campaign">Campaign: {c.name || "unnamed"}{c.game === "blackbox" ? ` (${eraInfo(c.era).label})` : ""}</span>
-      {#if screen.adapter}<span title="This screen follows this game's rules, not the open library's.">{ADAPTER_LABEL[screen.adapter]} rules</span>{/if}
+      {#if adapter}<span title="This screen follows this game's rules, not the open library's.">{ADAPTER_LABEL[adapter]} rules</span>{/if}
     </footer>
   </div>
 </div>

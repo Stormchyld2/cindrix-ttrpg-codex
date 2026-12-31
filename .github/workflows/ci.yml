@@ -46,7 +46,19 @@ jobs:
         env:
           CINDRIX_FOUNDATION_DIR: ${{ github.workspace }}/foundation
           CINDRIX_REQUIRE_FOUNDATION: '1'
+          CINDRIX_TABLES_OUT: ${{ runner.temp }}/tables.json
         run: cargo test --locked --manifest-path crates/codex-vault/Cargo.toml -- --nocapture
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Character rules, with the tables of the real Foundation
+        env:
+          CINDRIX_TABLES: ${{ runner.temp }}/tables.json
+        run: |
+          test -s "$CINDRIX_TABLES"
+          npm test -w @cindrix/characters
       - run: cargo test --locked --manifest-path crates/codex-projects/Cargo.toml
       - name: Dev Lab engines, with the real Foundation
         env:

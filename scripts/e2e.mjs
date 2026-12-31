@@ -23,6 +23,7 @@ const assert = (ok, what) => { if (!ok) throw new Error(`FAILED: ${what}`); cons
 const record = () => JSON.parse(readFileSync(join(env.CINDRIX_CODEX_DATA_DIR, "session.json"), "utf8")).data;
 const log = () => readFileSync(join(env.CINDRIX_CODEX_DATA_DIR, "logs", "codex.log"), "utf8");
 
+const files = (dir) => readdirSync(dir, { recursive: true, withFileTypes: true }).filter((e) => e.isFile()).map((e) => join(e.parentPath, e.name));
 function fingerprint(dir) {
   const h = createHash("sha256");
   const walk = (d) => { for (const n of readdirSync(d).sort()) { const p = join(d, n), s = statSync(p); if (s.isDirectory()) walk(p); else h.update(p).update(String(s.mtimeMs)).update(readFileSync(p)); } };
@@ -395,6 +396,60 @@ try {
   const treatment = readFileSync(join(home, "Exports & Print", "Treatment.html"), "utf8");
   assert(/Ann Lee/.test(treatment) && /On the Walls/.test(treatment) && !/Nobody came/.test(treatment), "a treatment has the writer's name and what happens, not the text");
   await app.js(shut);
+
+  console.log("Characters, by the rules of the open library");
+  const set = (css, value) => app.js(`const e = document.querySelector(arguments[0]); e.value = arguments[1]; for (const t of ["input", "change"]) e.dispatchEvent(new Event(t, { bubbles: true })); return e.value`, css, value);
+  await app.click(T("nav-group-characters"));
+  await app.click(T("nav-creator"));
+  await app.until("the character rules", `return document.querySelector('${T("new-character")}')?.disabled === false`);
+  assert(/7 attributes, 30 skills and \d{3} competencies/.test(await app.text(T("characters-page"))), "the Character Creator reads its attributes, skills and competencies from the Foundation");
+  await app.click(T("character-options"));
+  await app.find(T("option-points"));
+  await set(T("option-points"), "10");
+  await app.click(T("option-add-background"));
+  await app.type(T("option-background-0"), "Harbour medic");
+  await set(T("option-award-0"), "INT 2, PER 2, WIL 1");
+  await set(T("option-skills-0"), "Medicine 30, Science 25, Communications 15, Research 15, Leadership 15");
+  await app.shot("12-options");
+  await app.click(T("option-save"));
+  await app.until("the options to close", `return !document.querySelector('${T("options-editor")}')`);
+  const own = readFileSync(join(home, "Rules", "Character Options.md"), "utf8");
+  assert(/\| Harbour medic \|/.test(own) && /Medicine 30/.test(own), "a background of the campaign's own is a table in a Markdown page of its folder");
+  await app.click(T("new-character"));
+  await app.type(T("c-name"), "Mara Quill");
+  await app.click(T("step-backgrounds"));
+  await app.click(T("add-background"));
+  await app.until("the campaign's background among the choices", `return [...document.querySelectorAll('${T("background-0")} option')].some((o) => o.value === "Harbour medic")`);
+  await set(`${T("background-0")} select`, "Harbour medic");
+  await app.shot("12-backgrounds");
+  await app.click(T("step-attributes"));
+  await app.click(T("method-array"));
+  await set(T("c-age"), "34");
+  await app.shot("12-attributes");
+  await app.click(T("step-skills"));
+  for (const k of ["Medicine", "Search", "Athletics", "Endurance", "Persuasion"]) await set(T(`personal-${k}`), "20");
+  const row = await app.js(`return [...document.querySelector('${T("personal-Medicine")}').closest("tr").children].slice(1).map((e) => Number(e.querySelector("input")?.value ?? e.textContent))`);
+  assert(row[0] > 0 && row[1] === 30 && row[2] === 20 && row[3] === row[0] + 50, `a skill is its base, the background and the personal points (${row.join(", ")})`);
+  await app.shot("12-skills");
+  await app.click(T("step-competencies"));
+  await app.type(T("find-competency"), "Food safety");
+  await set(T("level-G-003"), "1");
+  await app.click(T("step-history"));
+  await app.type(T("c-advantage"), "The harbour master owes her a favour");
+  await app.click(T("step-review"));
+  await app.shot("12-review");
+  assert(await app.js(`return !document.querySelector('${T("finish")}').disabled`), `the review finds no error (${await app.js(`return [...document.querySelectorAll(".found .error")].map((e) => e.textContent).join(" | ")`)})`);
+  await app.click(T("finish"));
+  await app.click(T("check-Medicine"));
+  assert((await app.text(T("check-target"))).includes(String(row[3])), "a check from the sheet has the skill as its target");
+  await set(T("check-roll"), "1");
+  assert(/success/i.test(await app.text(T("check-result"))), `the roll made at the table is read (${await app.text(T("check-result"))})`);
+  await app.shot("12-sheet");
+  await app.size(1024, 640); await app.shot("12-sheet-small"); await app.size(1600, 900);
+  let saved = "";
+  for (let i = 0; i < 50 && !saved; i++) { await sleep(100); saved = files(home).find((f) => f.endsWith(".json") && readFileSync(f, "utf8").includes("Mara Quill")) ?? ""; }
+  assert(saved, `the character is kept in the campaign folder (${saved.slice(home.length + 1)})`);
+
   await app.click(T("nav-group-table"));
   await app.click(T("nav-soundboard"));
   await app.click(T("pad"));
@@ -402,7 +457,7 @@ try {
   await app.shot("10-soundboard");
   assert(!(await app.js(`return document.querySelector('${T("soundboard")} [role="alert"]')?.textContent`)), "a sound plays");
   await app.click(T("stop-all"));
-  for (const id of ["campaigns", "world", "adventures", "campaign-notes", "writing", "soundboard"]) {
+  for (const id of ["campaigns", "world", "adventures", "campaign-notes", "writing", "characters", "creator", "soundboard"]) {
     await app.size(1024, 640);
     await app.click(T(`nav-${id}`)); await sleep(300);
     const wide = await app.js(`const out = []; for (const e of document.querySelectorAll('.main__view *')) if (!/INPUT|TEXTAREA|SELECT/.test(e.tagName) && e.scrollWidth > e.clientWidth + 1 && e.clientWidth && !["hidden", "clip"].includes(getComputedStyle(e).overflowX) && getComputedStyle(e).display !== "inline") out.push(e.tagName + "." + e.className + " " + e.scrollWidth + ">" + e.clientWidth); return out.slice(0, 5)`);

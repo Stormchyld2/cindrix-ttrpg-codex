@@ -13,6 +13,7 @@
   },
   "dependencies": {
     "@blackbox/rules": "*",
-    "@cindrix/core": "*"
+    "@cindrix/core": "*",
+    "@cindrix/mechanics": "*"
   }
 }

@@ -212,6 +212,8 @@ impl Projects {
             // Table
             "load_records" => out(records::load(&folder)),
             "save_record" => out(records::save(&folder, &arg::<String>(a, "name")?, &arg::<String>(a, "text")?, &hash()?)),
+            "load_options" => out(records::load_options(&folder)),
+            "save_options" => out(records::save_options(&folder, &arg::<String>(a, "text")?, &hash()?)),
             "list_pictures" => out(records::list_pictures(&folder)),
             "save_picture" => out(records::save_picture(&folder, &arg::<String>(a, "id")?, &arg::<String>(a, "name")?, &arg::<String>(a, "kind")?, &arg::<String>(a, "data")?)),
             "load_gm_screen" => out(gm_screen::load_gm_screen(root())),

@@ -2,7 +2,7 @@
   import { message, ProjectsPage } from "@cindrix/studio";
   import { campaign } from "../lib/campaign.svelte";
   import { characters } from "../lib/characters.svelte";
-  import { library, records, studio } from "../lib/context";
+  import { library, people, records, studio } from "../lib/context";
   import { maps } from "../lib/maps.svelte";
   import { nav } from "../lib/nav.svelte";
   import { scope } from "../lib/scope.svelte";
@@ -22,7 +22,7 @@
     <div class="tiles">
       {#each counts as [label, n, id] (id)}<button type="button" onclick={() => section(id)}><strong>{n}</strong><span>{label}</span></button>{/each}
       <button type="button" onclick={() => nav.go("maps")}><strong>{maps.list.length}</strong><span>Maps</span></button>
-      <button type="button" onclick={() => nav.go("characters")}><strong>{characters.list.length}</strong><span>Character sheets</span></button>
+      <button type="button" onclick={() => nav.go("characters")}><strong>{characters.list.length + people.list.length}</strong><span>Character sheets</span></button>
       <button type="button" class="screen" onclick={() => nav.go("gm-screen")}><span>GM Screen</span></button>
     </div>
     {#if loose}<div class="row" data-testid="loose-records"><p>Records of <strong>{loose.name}</strong> are kept outside any folder{loose.what ? `: ${loose.what}` : ""}.</p><button type="button" class="btn" disabled={working} data-testid="take-loose" onclick={take}>{working ? "Copying…" : "Copy them into this campaign"}</button></div>{/if}

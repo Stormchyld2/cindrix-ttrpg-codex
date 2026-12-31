@@ -10,21 +10,23 @@ use std::fmt::Write;
 use pulldown_cmark::{html, Options, Parser};
 
 #[derive(Clone, Debug, PartialEq)]
-enum Node {
+pub(crate) enum Node {
     Text(String),
     El { tag: &'static str, align: Option<&'static str>, href: Option<String>, start: Option<u32>, kids: Vec<Node> },
 }
 use Node::{El, Text};
 
-const BLOCKS: [&str; 13] = ["p", "h1", "h2", "h3", "h4", "h5", "h6", "blockquote", "ul", "ol", "li", "hr", "pre"];
+const BLOCKS: [&str; 19] = ["table", "thead", "tbody", "tr", "th", "td", "p", "h1", "h2", "h3", "h4", "h5", "h6", "blockquote", "ul", "ol", "li", "hr", "pre"];
 const KNOWN: [(&str, &str); 25] = [
     ("p", "p"), ("h1", "h1"), ("h2", "h2"), ("h3", "h3"), ("h4", "h4"), ("h5", "h5"), ("h6", "h6"), ("blockquote", "blockquote"), ("ul", "ul"), ("ol", "ol"), ("li", "li"), ("hr", "hr"), ("pre", "pre"),
     ("br", "br"), ("strong", "strong"), ("b", "strong"), ("em", "em"), ("i", "em"), ("u", "u"), ("ins", "u"), ("s", "s"), ("del", "s"), ("strike", "s"), ("code", "code"), ("a", "a"),
 ];
+/// What an export can also hold. A picture's address is its `href`, and its description is its text.
+const ALSO: [&str; 7] = ["table", "thead", "tbody", "tr", "th", "td", "img"];
 const VOID: [&str; 6] = ["br", "hr", "img", "input", "wbr", "col"];
 const ALIGN: [&str; 3] = ["center", "right", "justify"];
 
-fn is_block(n: &Node) -> bool {
+pub(crate) fn is_block(n: &Node) -> bool {
     matches!(n, El { tag, .. } if BLOCKS.contains(tag))
 }
 fn el(tag: &'static str, kids: Vec<Node>) -> Node {
@@ -87,6 +89,9 @@ struct Open { tag: Option<&'static str>, name: String, align: Option<&'static st
 
 /// Read HTML into the known set. What is not known is named in `lost`; its text is kept.
 fn read(source: &str, lost: &mut BTreeSet<String>) -> Vec<Node> {
+    read_as(source, lost, false)
+}
+fn read_as(source: &str, lost: &mut BTreeSet<String>, wide: bool) -> Vec<Node> {
     let mut stack = vec![Open { tag: None, name: String::new(), align: None, href: None, start: None, kids: vec![] }];
     let mut rest = source;
     fn close(stack: &mut Vec<Open>) {
@@ -128,15 +133,15 @@ fn read(source: &str, lost: &mut BTreeSet<String>) -> Vec<Node> {
             rest = rest.to_ascii_lowercase().find(&format!("</{name}")).map_or("", |e| &rest[e..]);
             continue;
         }
-        let tag = KNOWN.iter().find(|k| k.0 == name).map(|k| k.1);
+        let tag = KNOWN.iter().find(|k| k.0 == name).map(|k| k.1).or_else(|| ALSO.iter().copied().find(|a| wide && *a == name));
         if tag.is_none() && !["div", "span"].contains(&name.as_str()) && !name.is_empty() {
             lost.insert(match name.as_str() { "img" => "a picture".into(), "table" | "thead" | "tbody" | "tr" | "th" | "td" => "a table".into(), "input" => "a checklist".into(), "sup" | "sub" | "section" => "a footnote or raised text".into(), n => format!("<{n}>") });
         }
         let style = attribute(inside, "style").unwrap_or_default().replace(' ', "").to_ascii_lowercase();
         let align = ALIGN.iter().copied().find(|a| style.contains(&format!("text-align:{a}")) || attribute(inside, "align").as_deref() == Some(a)).filter(|_| matches!(tag, Some("p" | "h1" | "h2" | "h3")));
-        let href = (tag == Some("a")).then(|| attribute(inside, "href").unwrap_or_default());
+        let href = (tag == Some("a")).then(|| attribute(inside, "href").unwrap_or_default()).or_else(|| (tag == Some("img")).then(|| attribute(inside, "src").unwrap_or_default()));
         let start = (tag == Some("ol")).then(|| attribute(inside, "start").and_then(|s| s.parse().ok())).flatten().filter(|n| *n != 1);
-        let open = Open { tag, name: name.clone(), align, href, start, kids: vec![] };
+        let open = Open { tag, name: name.clone(), align, href, start, kids: if tag == Some("img") { attribute(inside, "alt").map(Text).into_iter().collect() } else { vec![] } };
         stack.push(open);
         if VOID.contains(&name.as_str()) || inside.ends_with('/') { close(&mut stack) }
     }
@@ -205,12 +210,21 @@ fn show(nodes: &[Node]) -> String {
     s
 }
 
+/// For exports: the same, with tables and pictures. Also says what it had to leave out.
+pub(crate) fn to_nodes(md: &str) -> (Vec<Node>, BTreeSet<String>) {
+    let mut lost = BTreeSet::new();
+    let nodes = parse_as(md, &mut lost, true);
+    (nodes, lost)
+}
 fn parse_markdown(md: &str, lost: &mut BTreeSet<String>) -> Vec<Node> {
+    parse_as(md, lost, false)
+}
+fn parse_as(md: &str, lost: &mut BTreeSet<String>, wide: bool) -> Vec<Node> {
     let md = md.replace("\r\n", "\n");
     let mut out = String::new();
     let options = Options::ENABLE_STRIKETHROUGH | Options::ENABLE_TABLES | Options::ENABLE_FOOTNOTES | Options::ENABLE_TASKLISTS;
     html::push_html(&mut out, Parser::new_ext(&md, options));
-    read(&out, lost)
+    read_as(&out, lost, wide)
 }
 /// What the editor shows for a Markdown text.
 pub fn to_html(md: &str) -> String {
@@ -257,6 +271,7 @@ fn inline_md(kids: &[Node], care: Care, out: &mut String) {
         match n {
             Text(t) => text_md(t, care, out),
             El { tag: "br", .. } => out.push_str("\\\n"),
+            El { tag: "img", href, kids, .. } => { let mut alt = String::new(); inline_md(kids, Care::Full, &mut alt); let _ = write!(out, "![{alt}]({})", href.as_deref().unwrap_or("")); }
             El { tag: "code", kids, .. } => {
                 let inner: String = kids.iter().map(|k| if let Text(t) = k { t.as_str() } else { "\0" }).collect();
                 let fence = "`".repeat(inner.split(|c| c != '`').map(str::len).max().unwrap_or(0) + 1);
@@ -297,6 +312,12 @@ fn block_md(n: &Node, care: Care) -> String {
         El { tag: "p", kids, .. } => { inline_md(kids, care, &mut s); s }
         _ => show(std::slice::from_ref(n)),
     }
+}
+pub(crate) fn block(n: &Node) -> String { checked(n) }
+pub(crate) fn inline(kids: &[Node]) -> String {
+    let mut s = String::new();
+    inline_md(kids, Care::Light, &mut s);
+    s
 }
 /// One block as Markdown that is proven to read back the same, or else as HTML.
 fn checked(n: &Node) -> String {

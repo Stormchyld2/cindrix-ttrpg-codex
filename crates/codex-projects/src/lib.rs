@@ -11,6 +11,7 @@ pub mod copies;
 pub mod dice_sessions;
 pub mod document;
 pub mod entity_templates;
+pub mod export;
 pub mod gm_library;
 pub mod gm_screen;
 pub mod link_resolver;

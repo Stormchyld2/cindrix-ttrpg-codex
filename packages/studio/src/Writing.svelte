@@ -6,9 +6,10 @@
 <script lang="ts">
   /** Long-form writing: the manuscript's chapters, the page, and what was planned for it. */
   import { Modal } from "@blackbox/shared-ui";
-  import { ArrowDown, ArrowUp, ChevronLeft, FilePlus2, Maximize2, Minimize2, Plus, Printer, Search } from "lucide-svelte";
+  import { ArrowDown, ArrowUp, ChevronLeft, FilePlus2, Maximize2, Minimize2, Plus, Search, Share } from "lucide-svelte";
   import { onDestroy, tick, untrack } from "svelte";
   import { message } from "./client";
+  import ExportDialog from "./ExportDialog.svelte";
   import { type Chapter, Manuscript, type SceneStatus, type SceneType } from "./manuscript.svelte";
   import ProseEditor, { type ProseHandle } from "./ProseEditor.svelte";
   import { countWords, findInText, type Hit, textOf } from "./proseSearch";
@@ -21,7 +22,7 @@
   let handle = $state<ProseHandle>();
   let focus = $state(false);
   let problem = $state("");
-  let dialog = $state<"" | "chapter" | "scene">("");
+  let dialog = $state<"" | "chapter" | "scene" | "export">("");
   let form = $state({ title: "", synopsis: "" });
   let finding = $state(false);
   let find = $state({ text: "", with: "", exact: false, count: 0 });
@@ -58,11 +59,6 @@
   async function make() {
     const { title, synopsis } = form;
     if (await run(() => (dialog === "chapter" ? m.addChapter(title.trim(), synopsis.trim()) : m.addScene(m.chapter!, title.trim(), synopsis.trim())))) dialog = "";
-  }
-  const escape = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;");
-  async function printAll() {
-    if (!(await run(() => m.settle()))) return;
-    print?.(studio.current?.name ?? "Manuscript", m.chapters.map((c) => `<section><h1>${escape(c.title)}</h1>${m.scenes(c.id).filter((s) => s.scene_type === "normal").map((s) => s.prose?.trim() ?? "").filter(Boolean).join("<hr>")}</section>`).join(""));
   }
 </script>
 
@@ -108,7 +104,7 @@
         <small data-testid="prose-words">{words.toLocaleString()} words</small><small data-testid="prose-state">{STATE[m.state]}</small>
         <span class="row push">
           <button type="button" class="btn icon" title="Find and replace" aria-label="Find and replace" aria-pressed={finding} data-testid="prose-find" onclick={() => (finding ? closeFind() : (finding = true))}><Search size={15} aria-hidden="true" /></button>
-          {#if print}<button type="button" class="btn icon" title="Print or save as PDF" aria-label="Print the manuscript" onclick={printAll}><Printer size={15} aria-hidden="true" /></button>{/if}
+          <button type="button" class="btn icon" title="Export or print" aria-label="Export or print the manuscript" data-testid="prose-export" onclick={() => (dialog = "export")}><Share size={15} aria-hidden="true" /></button>
           <button type="button" class="btn icon" title={focus ? "Leave focus" : "Only the page"} aria-label="Only the page" aria-pressed={focus} data-testid="prose-focus" onclick={() => (focus = !focus)}>{#if focus}<Minimize2 size={15} aria-hidden="true" />{:else}<Maximize2 size={15} aria-hidden="true" />{/if}</button>
         </span>
       </header>
@@ -147,7 +143,9 @@
   {/if}
 </section>
 
-{#if dialog}
+{#if dialog === "export"}
+  <ExportDialog {studio} {print} name={studio.current?.name ?? "Manuscript"} chapters={m.chapters.map((c) => ({ id: c.id, title: c.title }))} ready={() => m.settle()} onClose={() => (dialog = "")} />
+{:else if dialog}
   <Modal title={dialog === "chapter" ? "New chapter" : "New scene"} onClose={() => (dialog = "")}><form class="st stack" onsubmit={(e) => { e.preventDefault(); void make(); }}>
       <label class="field">Title<input data-autofocus data-testid="chapter-title" bind:value={form.title} /></label>
       <label class="field">What happens<textarea rows="3" bind:value={form.synopsis} placeholder="Optional"></textarea></label>

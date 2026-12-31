@@ -3,11 +3,12 @@ export function printSheet(title: string, html: string): void {
   document.getElementById("print-sheet")?.remove();
   const sheet = document.createElement("div");
   sheet.id = "print-sheet";
-  // Only ever given editor HTML that the project service rebuilt from its short list of elements.
+  // Only ever given HTML that the project service built from its short list of elements.
   sheet.innerHTML = html;
   const style = document.createElement("style");
   style.textContent = `#print-sheet { display: none; }
 @media print {
+  #print-sheet img { max-width: 100%; } #print-sheet table { width: 100%; border-collapse: collapse; } #print-sheet th, #print-sheet td { padding: 3px 6px; border: 1px solid #999; text-align: left; vertical-align: top; } #print-sheet tr { break-inside: avoid; }
   html, body { height: auto !important; overflow: visible !important; background: #fff !important; }
   body > *:not(#print-sheet) { display: none !important; }
   #print-sheet { display: block; color: #000; font: 12pt/1.6 Georgia, serif; }

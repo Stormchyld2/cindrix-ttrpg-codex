@@ -12,8 +12,9 @@
    */
   import { Modal } from "@blackbox/shared-ui";
   import { buildTree, foldersOf, Reader } from "@cindrix/library-ui";
-  import { Bold, FilePlus2, FolderPlus, Heading2, Italic, LayoutTemplate, Link, List, Pencil, Trash2 } from "lucide-svelte";
+  import { Bold, FilePlus2, FolderPlus, Heading2, Italic, LayoutTemplate, Link, List, Pencil, Share, Trash2 } from "lucide-svelte";
   import { onDestroy, tick, untrack } from "svelte";
+  import ExportDialog from "./ExportDialog.svelte";
   import FolderTree from "./FolderTree.svelte";
   import { message, type ProjectDocument } from "./client";
   import { asText, FOCUS, fromText, inFocus, otherFields, prefixLines, templateGroups, templateOf, wrap } from "./pages";
@@ -22,7 +23,7 @@
   import TemplatesDialog from "./TemplatesDialog.svelte";
   import "./studio.css";
 
-  let { studio, focus = "" }: { studio: Studio; focus?: Focus } = $props();
+  let { studio, focus = "", print }: { studio: Studio; focus?: Focus; print?: (title: string, html: string) => void } = $props();
   const lib = $derived(studio.documents);
   const memory = () => `${studio.open?.id}:${focus}`;
   const PICTURE = /\.(png|jpe?g|gif|webp|svg)$/i;
@@ -39,7 +40,7 @@
   let filter = $state("");
   let expanded = $state<Record<string, boolean>>({});
   let folder = $state("");
-  let dialog = $state<"" | "page" | "folder" | "move" | "delete" | "template" | "templates" | "recovery">("");
+  let dialog = $state<"" | "page" | "folder" | "move" | "delete" | "template" | "templates" | "recovery" | "export">("");
   let area = $state<HTMLTextAreaElement>();
   let form = $state({ title: "", folder: "", template: "", to: "", fields: {} as Record<string, string> });
   let picture = $state("");
@@ -51,6 +52,17 @@
   const shown = $derived(lib.documents.filter((d) => inFocus(d.path, focus) && (!filter.trim() || `${d.title} ${d.path}`.toLowerCase().includes(filter.trim().toLowerCase()))));
   const tree = $derived(buildTree(shown, filter.trim() ? [] : folders.filter((f) => inFocus(f, focus))));
   const top = $derived(focus ? (tree.folders.find((f) => f.path === focus) ?? tree) : tree);
+  const parent = (p: string) => p.split("/").slice(0, -1).join("/");
+  /** What can be exported from here: this page, its folder with what is in it, or everything shown. */
+  const scopes = $derived.by(() => {
+    const all = lib.documents.filter((d) => inFocus(d.path, focus)).map((d) => d.path).sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+    const near = path ? all.filter((p) => p.startsWith(`${parent(path)}/`)) : [];
+    return [
+      ...(path ? [{ id: "page", label: title(path), pages: [path] }] : []),
+      ...(near.length > 1 ? [{ id: "folder", label: `${parent(path).split("/").pop()} (${near.length} pages)`, pages: near }] : []),
+      ...(all.length > near.length ? [{ id: "all", label: `All pages here (${all.length})`, pages: all }] : []),
+    ];
+  });
   const title = (p: string) => lib.documents.find((d) => d.path === p)?.title ?? p.split("/").pop()!.replace(/\.md$/, "");
 
   async function lists() {
@@ -202,7 +214,7 @@
         <button type="button" class="btn icon" title="New page" aria-label="New page" data-testid="new-page" onclick={() => ask("page")}><FilePlus2 size={15} aria-hidden="true" /></button>
         <button type="button" class="btn icon" title="New folder" aria-label="New folder" onclick={() => ask("folder")}><FolderPlus size={15} aria-hidden="true" /></button></div>
       <div class="scroll"><FolderTree folder={top} {path} {expanded} open={(p) => void show(p)} picked={folder} pick={(f) => (folder = f)} />{#if filter.trim() && !shown.length}<p class="muted pad">No page has that name. Use the search at the top to look inside pages.</p>{/if}</div>
-      <div class="row foot"><button type="button" class="btn" onclick={() => ask("templates")}><LayoutTemplate size={14} aria-hidden="true" /> Templates</button><button type="button" class="btn" onclick={() => ask("recovery")}><Trash2 size={14} aria-hidden="true" /> Deleted</button></div>
+      <div class="row foot"><button type="button" class="btn" onclick={() => ask("templates")}><LayoutTemplate size={14} aria-hidden="true" /> Templates</button><button type="button" class="btn" onclick={() => ask("recovery")}><Trash2 size={14} aria-hidden="true" /> Deleted</button><button type="button" class="btn icon" title="Export or print" aria-label="Export or print" data-testid="page-export" disabled={!scopes.length} onclick={() => ask("export")}><Share size={14} aria-hidden="true" /></button></div>
     </aside>
 
     <section class="main" aria-label="Page">
@@ -270,6 +282,7 @@
 {:else if dialog === "template"}
   <Modal title="Use another template" onClose={() => (dialog = "")}><div class="st stack"><label class="field">Template<select bind:value={form.template}>{#each groups as g (g.label)}<optgroup label={g.label}>{#each g.templates as t (t.id)}<option value={t.id}>{t.name}</option>{/each}</optgroup>{/each}</select></label><p class="muted">Missing details and headings are added at the end. What you wrote is not changed.</p>{#if error}<p class="alert" role="alert">{error}</p>{/if}<div class="row"><button type="button" class="btn primary push" disabled={!form.template} onclick={applyTemplate}>Use it</button></div></div></Modal>
 {:else if dialog === "templates"}<TemplatesDialog {studio} onClose={() => (dialog = "")} />
+{:else if dialog === "export"}<ExportDialog {studio} {print} {scopes} name={path ? title(path) : (studio.current?.name ?? "Pages")} ready={settle} onClose={() => (dialog = "")} />
 {:else if dialog === "recovery"}<RecoveryDialog {studio} onClose={() => (dialog = "")} onRestored={(p) => void show(p)} />{/if}
 
 <style>

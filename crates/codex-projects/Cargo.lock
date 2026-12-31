@@ -133,6 +133,7 @@ dependencies = [
  "chrono",
  "codex-vault",
  "html-to-markdown-rs",
+ "percent-encoding",
  "pulldown-cmark",
  "serde",
  "serde_json",

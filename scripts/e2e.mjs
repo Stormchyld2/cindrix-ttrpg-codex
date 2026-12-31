@@ -238,6 +238,16 @@ try {
   await app.click(T("nav-world"));
   await app.click(T("nav-writing"));
   assert(await app.until("the chapter again", `return document.querySelector('${T("prose")} strong')?.textContent === "Nobody came."`), "and its bold text is still bold when it is opened again");
+  await app.click(T("prose-export"));
+  for (const [format, ending] of [["docx", "docx"], ["epub", "epub"], ["html", "html"]]) {
+    await app.js(`document.querySelector('${T(`export-${format}`)}').click()`);
+    await app.click(T("export-make"));
+    const made = await app.until(`the ${format} file`, `const t = document.querySelector('${T("export-done")} strong')?.textContent; return t?.endsWith(".${ending}") && t`);
+    const bytes = readFileSync(join(home, ...made.split("/")));
+    assert(format === "html" ? bytes.includes("<strong>Nobody came.</strong>") : bytes.subarray(0, 2).toString() === "PK", `the manuscript is exported (${made})`);
+  }
+  await app.shot("10-export");
+  await app.js(`document.querySelector('[role="dialog"] [aria-label="Close"], dialog [aria-label="Close"]').click()`);
   await app.shot("10-writing");
   await app.click(T("nav-group-table"));
   await app.click(T("nav-soundboard"));

@@ -170,6 +170,11 @@ impl Projects {
             "get_dice_session" => out(dice_sessions::get_dice_session_history(root(), arg(a, "session")?)),
             "list_dice_sessions" => out(dice_sessions::list_dice_sessions(root())),
 
+            // Copies for others to read
+            "list_exports" => out(crate::export::list(&folder)),
+            "get_print" => out(crate::export::for_print(&folder, id(), &arg(a, "options")?)),
+            "export" => out(crate::export::export(&folder, id(), &arg(a, "options")?)),
+
             // Import
             "preview_import" => out(rpg_import::preview_rpg_content_import(path()?, arg(a, "format")?)),
             "import" => out(rpg_import::apply_rpg_content_import(path()?, root(), arg(a, "format")?)),

@@ -1,6 +1,7 @@
 <script lang="ts">
   import { Outline, World } from "@cindrix/studio";
   import { studio } from "../lib/context";
+  import { printSheet } from "../lib/printSheet";
   import NoProject from "./NoProject.svelte";
 
   let tab = $state<"pages" | "plan">("pages");
@@ -12,7 +13,7 @@
       <button type="button" aria-pressed={tab === "pages"} onclick={() => (tab = "pages")}>Adventure pages</button>
       <button type="button" aria-pressed={tab === "plan"} data-testid="adventure-plan" onclick={() => (tab = "plan")}>Story plan</button>
     </div>
-    <div class="body no-scrollbar">{#key studio.open.id}{#if tab === "pages"}<World {studio} focus="Adventures" />{:else}<Outline {studio} />{/if}{/key}</div>
+    <div class="body no-scrollbar">{#key studio.open.id}{#if tab === "pages"}<World {studio} print={printSheet} focus="Adventures" />{:else}<Outline {studio} />{/if}{/key}</div>
   </div>
 {:else}<NoProject />{/if}
 

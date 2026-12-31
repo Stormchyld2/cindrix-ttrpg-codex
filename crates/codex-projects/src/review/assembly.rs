@@ -59,7 +59,7 @@ pub fn assemble_review_copy(relative_path: &str, metadata: &ReviewCopyMetadata, 
     markdown.push_str("---\n");
     markdown.push_str(&yaml);
     markdown.push_str("---\n\n");
-    markdown.push_str("> **Catalyst Review Copy**\n");
+    markdown.push_str("> **Cindrix Codex Review Copy**\n");
     markdown.push_str("> Prepared for **");
     markdown.push_str(&escape_notice_text(&metadata.reviewer_name));
     markdown.push_str("**. Review ID: ");
@@ -100,7 +100,7 @@ mod tests {
         let copy = assemble_review_copy("Manuscript/Chapter 01/Scene 01.md", &metadata(), "# Scene One\n\nThe door opened.").unwrap();
         assert!(copy.markdown.starts_with("---\nformat: catalyst-review-copy\n"));
         assert!(copy.markdown.contains("reviewer_name: Jane Smith"));
-        assert!(copy.markdown.contains("> **Catalyst Review Copy**"));
+        assert!(copy.markdown.contains("> **Cindrix Codex Review Copy**"));
         assert!(copy.markdown.contains("Prepared for **Jane Smith**"));
         assert!(copy.markdown.contains("# Scene One\n\nThe door opened."));
         assert!(copy.markdown.ends_with('\n'));

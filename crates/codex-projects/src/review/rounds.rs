@@ -22,7 +22,7 @@ use crate::write_projection::{build_write_projection, chapter_files};
 type Result<T> = std::result::Result<T, String>;
 const ROOT: &str = "Reviews";
 const PACKAGES: &str = "Exports & Print/Reviews";
-const NOTICE: &str = "> **Catalyst Review Copy**";
+const NOTICE: &str = "> **Cindrix Codex Review Copy**";
 const MOST_BYTES: u64 = 64 << 20;
 const MOST_FILES: usize = 5000;
 

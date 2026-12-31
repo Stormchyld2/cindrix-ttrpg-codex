@@ -2,5 +2,5 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 fn main() {
-    cindrix_ttrpg_codex_lib::run()
+    std::process::exit(cindrix_ttrpg_codex_lib::run())
 }

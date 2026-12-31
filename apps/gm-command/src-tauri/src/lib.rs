@@ -9,7 +9,8 @@
 mod cast_server;
 mod companion;
 mod dlna;
-mod vault;
+mod runtime;
+mod vaults;
 
 use serde::Serialize;
 use std::sync::Mutex;
@@ -235,23 +236,65 @@ async fn dlna_stop(state: tauri::State<'_, Dlna>, id: String) -> Result<(), Stri
     tauri::async_runtime::spawn_blocking(move || dlna::stop(&r)).await.map_err(|e| e.to_string())?
 }
 
-#[tauri::command]
-fn vault_inventory(root: String) -> Result<vault::VaultInventory, String> {
-    vault::inventory(std::path::Path::new(&root))
-}
+/// Returns the exit code.
+pub fn run() -> i32 {
+    let context = tauri::generate_context!();
+    let Some(data) = runtime::data_dir(&context.config().identifier) else {
+        runtime::fatal("Windows did not say where application data belongs, so the Codex cannot start safely.");
+        return 1;
+    };
+    let version = context.package_info().version.to_string();
+    let run = match runtime::Runtime::start(data, &version) {
+        Ok(r) => r,
+        Err(e) => {
+            runtime::fatal(&e);
+            return 1;
+        }
+    };
+    runtime::record_panics();
+    let log = run.info.log_file.clone();
+    let data = run.data.clone();
 
-#[tauri::command]
-fn vault_read_markdown(root: String, relative_path: String) -> Result<String, String> {
-    vault::read_markdown(std::path::Path::new(&root), &relative_path)
-}
-
-#[cfg_attr(mobile, tauri::mobile_entry_point)]
-pub fn run() {
-    tauri::Builder::default()
+    let mut builder = tauri::Builder::default();
+    // Two copies would write the same files. A second start brings the first window forward instead.
+    #[cfg(windows)]
+    if std::env::var_os(runtime::DATA_DIR_VARIABLE).is_none() {
+        builder = builder.plugin(tauri_plugin_single_instance::init(|app, _, _| {
+            if let Some(w) = app.get_webview_window("main") {
+                w.unminimize().ok();
+                w.set_focus().ok();
+            }
+        }));
+    }
+    builder = builder
+        .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_opener::init())
+        .manage(run)
         .manage(LanCast::default())
         .manage(Dlna::default())
         .manage(Companion::default())
-        .invoke_handler(tauri::generate_handler![list_monitors, open_cast_window, close_cast_window, lan_cast_start, lan_cast_stop, lan_cast_show, lan_cast_blank, dlna_discover, dlna_push, dlna_stop, companion_start, companion_stop, companion_publish, companion_catalogue, companion_publish_assets, companion_take, vault_inventory, vault_read_markdown])
-        .run(tauri::generate_context!())
-        .expect("error while running Cindrix TTRPG Codex");
+        .setup(move |app| {
+            let handle = app.handle().clone();
+            app.manage(vaults::Vaults::new(&data, move |c| vaults::tell(&handle, c)).map_err(|e| e.message)?);
+            Ok(())
+        })
+        .invoke_handler(tauri::generate_handler![list_monitors, open_cast_window, close_cast_window, lan_cast_start, lan_cast_stop, lan_cast_show, lan_cast_blank, dlna_discover, dlna_push, dlna_stop, companion_start, companion_stop, companion_publish, companion_catalogue, companion_publish_assets, companion_take, vaults::vault_restore, vaults::vault_choose, vaults::vault_open, vaults::vault_close, vaults::vault_forget, vaults::vault_summary, vaults::vault_refresh, vaults::vault_documents, vaults::vault_attachments, vaults::vault_document, vaults::vault_source, vaults::vault_search, vaults::vault_diagnostics, vaults::vault_place, vaults::vault_picture, vaults::vault_open_file, vaults::open_address, vaults::runtime_info, vaults::runtime_ready, vaults::runtime_log, vaults::runtime_log_tail]);
+    let app = match builder.build(context) {
+        Ok(a) => a,
+        Err(e) => {
+            runtime::fatal(&runtime::start_failure(&e, &log));
+            return 1;
+        }
+    };
+    app.run_return(|app, event| match event {
+        // Closing the main window ends the program, whatever else is still open.
+        tauri::RunEvent::WindowEvent { label, event: tauri::WindowEvent::Destroyed, .. } if label == "main" => app.exit(0),
+        tauri::RunEvent::Exit => {
+            if let Some(v) = app.try_state::<vaults::Vaults>() {
+                v.close_all();
+            }
+            app.state::<runtime::Runtime>().close();
+        }
+        _ => {}
+    })
 }

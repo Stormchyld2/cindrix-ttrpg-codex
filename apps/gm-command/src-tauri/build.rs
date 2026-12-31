@@ -1,3 +1,16 @@
+/// Every command the interface may call. Each window gets only those its capability file lists.
+const COMMANDS: &[&str] = &[
+    "list_monitors", "open_cast_window", "close_cast_window",
+    "lan_cast_start", "lan_cast_stop", "lan_cast_show", "lan_cast_blank",
+    "dlna_discover", "dlna_push", "dlna_stop",
+    "companion_start", "companion_stop", "companion_publish", "companion_catalogue", "companion_publish_assets", "companion_take",
+    "vault_restore", "vault_choose", "vault_open", "vault_close", "vault_forget", "vault_summary", "vault_refresh",
+    "vault_documents", "vault_attachments", "vault_document", "vault_source", "vault_search", "vault_diagnostics",
+    "vault_place", "vault_picture", "vault_open_file", "open_address",
+    "runtime_info", "runtime_ready", "runtime_log", "runtime_log_tail",
+];
+
 fn main() {
-    tauri_build::build()
+    println!("cargo:rerun-if-changed=../../../libraries");
+    tauri_build::try_build(tauri_build::Attributes::new().app_manifest(tauri_build::AppManifest::new().commands(COMMANDS))).expect("Tauri build step failed")
 }

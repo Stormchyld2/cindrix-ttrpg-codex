@@ -1,0 +1,11 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "cast",
+  "description": "The player-facing display: it only listens for pictures. It cannot read vaults, campaigns or anything else.",
+  "windows": [
+    "cast"
+  ],
+  "permissions": [
+    "core:event:default"
+  ]
+}

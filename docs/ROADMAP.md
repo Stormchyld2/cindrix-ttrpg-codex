@@ -10,8 +10,10 @@ Status words: **verified** (checked by tests or by running it), **implemented**,
 | B | Break Blackbox load-time dependencies | package 1 verified (`@cindrix/core`); app-level imports remain for Stage C |
 | C | Universal contracts: library, profile, module, metadata, adapter, records, versions | package 1 implemented and unit-tested (`@cindrix/contracts`, 29 tests); Blackbox mapping and app wiring remain |
 | D | Standalone operation with synthetic libraries | proposed |
-| E | Markdown vault: discovery, frontmatter, links, backlinks, search, watcher, indexes | proposed |
+| E | Markdown vault: discovery, frontmatter, links, backlinks, search, watcher, indexes | verified on Linux with the real Foundation (`crates/codex-vault`, `@cindrix/library-ui`); Windows checks run in CI |
 | F | Universalize GM functionality; GM screen to the approved design; print and PDF | proposed |
+
+**Program fundamentals (assigned 2026-12-31).** Eleven packages cut across these stages and are done first: 01 runtime, 02 vault, 03 documents, 04 identity and index, 05 authority, 06 library and game contracts, 07 workspace and configuration, 08 data integrity, 09 shared services, 10 extension framework, 11 testing. State is in the register. Cindrix Dev Lab is being consolidated into the Codex as a workspace that uses the same vault, documents and index; its audit follows its migration handoff.
 
 ## Deferred or outside this assignment
 

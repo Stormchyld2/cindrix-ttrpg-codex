@@ -90,3 +90,28 @@ The 5 skipped tests need a Blackbox-Protocol checkout (`BLACKBOX_PROTOCOL_DIR`) 
 ## 2026-12-25: Cindrix Extensions directive recorded
 
 Owner-approved direction (first-party only) recorded in `AGENTS.md`, `README.md`, the design baseline and `docs/ROADMAP.md`. Deferred functional work and its dependencies are in the new `docs/PARKING-LOT.md`. No extension runtime or manager was built. Compatible existing requirements (paper first, offline first, no SQL, compiled adapters, mechanical authority) are unchanged; no wording conflicted. Status: **documentation only**.
+
+## 2026-12-31: Program fundamentals, first milestone (packages 01 to 05, engine of 08)
+
+**Authority.** The owner's assignment of eleven program fundamentals (2026-12-31), and the same day's decision to consolidate Cindrix Dev Lab into the Codex as an integrated workspace. The earlier "deferred until Codex development resumes" notes in `Development/` are read as lifted for this scope only. `Development/AI-INDEPENDENCE-STANDARD.md` stands.
+
+**Sources used.** Foundation `405ca007` (declares v2.1), read only. AMF `efc82b54`. Dev Lab `dev/rust-engine` at `eeadc30a`, read only, for its interfaces; no code was copied, and the wording of the Foundation path statements was taken from its `adapters/foundation/authority.json` and checked again.
+
+**Milestone.** "Codex opens the actual Cindrix Foundation vault, recursively discovers its documents, identifies active and archived material, searches rules, opens documents, follows links, and restores the selected vault after restarting." **Verified on Linux** by driving the built program with no mocks (`scripts/e2e.mjs`). The same script and `scripts/windows-lifecycle.ps1` run on Windows in the "Codex Windows Portable" workflow; see the Development Log for its result.
+
+| Fundamental | State | Evidence |
+|---|---|---|
+| 01 Runtime | implemented; Linux verified | log with rotation, panic record, notice of how the last run ended, visible message when the program cannot start, one running copy on Windows, clean close |
+| 02 Vault engine | implemented; tested | `crates/codex-vault`: discovery, path safety, watching with a polling fallback, a folder that disappears and returns, guarded writing. No screen writes to a vault yet |
+| 03 Documents | implemented; tested | Markdown, frontmatter, headings, tables, links, anchors, comments; all 707 Foundation documents parse and display. JSON files are listed, not indexed |
+| 04 Identity and index | implemented; tested | ids survive edits, moves and restarts; section search; backlinks; index is JSON outside the vault and is rebuilt when damaged |
+| 05 Authority | implemented; tested | standing and approval are separate; missing status is never Approved; archives cannot be raised. Read from the Foundation's own statements and section index (`libraries/cindrix-foundation/library.yaml`) |
+| 08 Data integrity | engine tested; workspace file uses it | campaign and character data are still in browser storage and do **not** use it yet |
+
+**Findings in the Foundation** (reported, not changed): the section index classifies `Property and Facilities.md#6-open-decisions`, but that heading is now "6. Status of former open decisions"; `Game Foundations.md` line 629 has a link with no address. 310 links in archives and records lead to files that are not in the repository. One archived file has invalid frontmatter.
+
+**Difference from the metadata contract.** The Foundation uses statuses the contract does not have (Mixed, Provisional). They are shown in the Foundation's words and never treated as Approved. Whether the contract should gain them is an owner decision and does not block anything.
+
+**Earlier branches included.** `dev/fundamentals-vault-reader` (PR #3) and `claude/project-thread-26h5pu`. PR #3's reader was replaced: its commands accepted any folder from the interface on every call.
+
+**Not done yet:** 06, 07, 09, 10; Dev Lab's passage-level rulings; Dev Lab migration audit (waits for its handoff); PDF and HTML content is listed and can be opened, but is not searched.

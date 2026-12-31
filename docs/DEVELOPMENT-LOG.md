@@ -1,0 +1,16 @@
+# Development log
+
+What was run, when, on what, and what happened. Newest last. The [register](DEVELOPMENT-REGISTER.md) says what is implemented and what remains.
+
+## 2026-12-31: vault service, runtime, Library
+
+| Commit | What | Checks run | Result |
+|---|---|---|---|
+| `c48441c` | Vault service crate | `cargo test --release` with the real Foundation, Linux | 54 passed: 39 unit, 14 service, 1 on the real Foundation |
+| `0a6f52c` | Runtime and vault commands | `cargo test --lib`, Linux | 28 passed (27 in one run; 1 wrong expectation corrected and re-run) |
+| Library view | `@cindrix/library-ui` | its tests; Codex app tests; type checks; boundary check | 10 passed; 306 passed; 0 errors; passed |
+| End-to-end | built program on the real Foundation, Linux, debug build | `scripts/e2e.mjs` | passed |
+
+Measured on the real Foundation (707 documents, 200 other files), release build, Linux container: first open 0.8 to 1.1 s; open after a restart 0.5 s; search 2 to 30 ms; slowest document 76 ms.
+
+**Faults found by using the real vault, now fixed and covered by tests:** a crash when making a search preview for joined words such as `RF-57-A`; tables wider than the page were cut off; the "not in force" notice could scroll out of view; files could have been written into `.git` in a writable vault.

@@ -43,3 +43,14 @@ Measured on the real Foundation (707 documents, 200 other files), release build,
 ## 2026-12-31: the Windows full-use test
 
 - Run 53041864122 (`01de32f`): the real program on a Windows machine, with the real Foundation, passed every step up to the GM Screen's own windows: library, search, campaign folder, World Builder, facts, writing, export, archive, versions, sound, layout. It stopped at the check that a pane's window cannot call a command (see the register). The Dev Lab and restart parts have not run on Windows yet.
+
+## 2026-12-31: characters by the rules of the open library
+
+| What | Checks run | Result |
+|---|---|---|
+| Tables of a vault, real Foundation, Linux | `cargo test` in `crates/codex-vault` | service tests and the character tables test passed; none of the tables comes from the Archive |
+| Project folders | `cargo test` | 490 passed |
+| `@cindrix/characters`, with the real Foundation's tables | `vitest`, type check | 14 passed, 0 errors. The Foundation's own worked examples for derived values, costs, training and the random method come out |
+| `@cindrix/mechanics`, `@blackbox/engines` | `vitest`, type check | 3 and 347 passed, 0 errors |
+| Codex app | whole suite in two halves; type check | 330 passed; 0 errors |
+| Built program, debug, Linux, real Foundation | `scripts/e2e.mjs` | passed. A background of the campaign's own was written, a character made from it, finished, checked with a roll made at the table, and found in the campaign folder |

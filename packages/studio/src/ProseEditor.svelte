@@ -1,5 +1,5 @@
 <script lang="ts" module>
-  export interface ProseHandle { find(query: string, exact: boolean): number; step(by: number): void; replace(text: string): void; replaceAll(text: string): number; focus(): void }
+  export interface ProseHandle { find(query: string, exact: boolean): number; step(by: number): void; replace(text: string): void; replaceAll(text: string): number; focus(): void; /** The selected words, a new line for each paragraph. */ selection(): string }
 </script>
 
 <script lang="ts">
@@ -67,6 +67,7 @@
       replace(text) { const f = found[at]; if (!f || readonly) return; editor!.view.dispatch(editor!.state.tr.insertText(text, f.from, f.to)); mark(); reveal(); },
       replaceAll(text) { if (readonly || !found.length) return 0; const n = found.length, tr = editor!.state.tr; for (const f of [...found].reverse()) tr.insertText(text, f.from, f.to); editor!.view.dispatch(tr); mark(); return n; },
       focus() { editor?.commands.focus(); },
+      selection() { const s = editor?.state.selection; return s && !s.empty ? editor!.state.doc.textBetween(s.from, s.to, "\n").trim().slice(0, 600) : ""; },
     };
   });
   onDestroy(() => { editor?.destroy(); handle = undefined; });

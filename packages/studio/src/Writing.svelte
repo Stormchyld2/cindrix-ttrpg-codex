@@ -6,25 +6,29 @@
 <script lang="ts">
   /** Long-form writing: the manuscript's chapters, the page, and what was planned for it. */
   import { Modal } from "@blackbox/shared-ui";
-  import { Archive, ArrowDown, ArrowUp, ChevronLeft, Copy, FilePlus2, History, Maximize2, Minimize2, Plus, Search, Share } from "lucide-svelte";
+  import { Archive, ArrowDown, ArrowUp, ChevronLeft, Copy, FilePlus2, History, Maximize2, Minimize2, Plus, Search, Share, Users } from "lucide-svelte";
   import { onDestroy, tick, untrack } from "svelte";
   import { message } from "./client";
+  import Comments from "./Comments.svelte";
   import ExportDialog from "./ExportDialog.svelte";
   import { type Chapter, Manuscript, type SceneStatus, type SceneType } from "./manuscript.svelte";
+  import References from "./References.svelte";
   import RecoveryDialog from "./RecoveryDialog.svelte";
+  import ReviewDialog from "./ReviewDialog.svelte";
   import VersionsDialog from "./VersionsDialog.svelte";
   import ProseEditor, { type ProseHandle } from "./ProseEditor.svelte";
   import { countWords, findInText, type Hit, textOf } from "./proseSearch";
   import type { Studio } from "./studio.svelte";
   import "./studio.css";
 
-  let { studio, print }: { studio: Studio; print?: (title: string, html: string) => void } = $props();
+  let { studio, print, onPage }: { studio: Studio; /** Show a world page on its own screen. */ onPage?: (path: string) => void; print?: (title: string, html: string) => void } = $props();
   const m = untrack(() => new Manuscript(studio));
   const project = untrack(() => studio.open?.id ?? "");
   let handle = $state<ProseHandle>();
   let focus = $state(false);
   let problem = $state("");
-  let dialog = $state<"" | "chapter" | "scene" | "export" | "versions" | "back">("");
+  let dialog = $state<"" | "chapter" | "scene" | "export" | "versions" | "back" | "reviews">("");
+  let beside = $state<"plan" | "comments" | "references">("plan");
   let form = $state({ title: "", synopsis: "" });
   let finding = $state(false);
   let find = $state({ text: "", with: "", exact: false, count: 0 });
@@ -110,6 +114,7 @@
           <button type="button" class="btn icon" title="Earlier versions" aria-label="Earlier versions" data-testid="prose-versions" disabled={!m.source} onclick={() => run(async () => { await m.settle(); dialog = "versions"; })}><History size={15} aria-hidden="true" /></button>
           <button type="button" class="btn icon" title="Copy this chapter" aria-label="Copy this chapter" data-testid="chapter-copy" onclick={() => run(() => m.duplicate())}><Copy size={15} aria-hidden="true" /></button>
           <button type="button" class="btn icon" title="Archive this chapter" aria-label="Archive this chapter" data-testid="chapter-archive" onclick={() => run(() => m.archive())}><Archive size={15} aria-hidden="true" /></button>
+          <button type="button" class="btn icon" title="Readers and editors" aria-label="Readers and editors" data-testid="prose-reviews" onclick={() => (dialog = "reviews")}><Users size={15} aria-hidden="true" /></button>
           <button type="button" class="btn icon" title="Export or print" aria-label="Export or print the manuscript" data-testid="prose-export" onclick={() => (dialog = "export")}><Share size={15} aria-hidden="true" /></button>
           <button type="button" class="btn icon" title={focus ? "Leave focus" : "Only the page"} aria-label="Only the page" aria-pressed={focus} data-testid="prose-focus" onclick={() => (focus = !focus)}>{#if focus}<Minimize2 size={15} aria-hidden="true" />{:else}<Maximize2 size={15} aria-hidden="true" />{/if}</button>
         </span>
@@ -128,10 +133,13 @@
   </div>
 
   {#if !focus && place && m.chapter}
-    <aside class="plan scroll" aria-label={finding && find.text ? "Found in the manuscript" : "Plan"}>
+    <aside class="plan scroll" aria-label={finding && find.text ? "Found in the manuscript" : "Beside the text"}>
+      <div class="row beside" role="group" aria-label="Beside the text">{#each [["plan", "Plan"], ["comments", "Comments"], ["references", "World"]] as const as [v, label] (v)}<button type="button" class="btn" aria-pressed={beside === v} data-testid="beside-{v}" onclick={() => { beside = v; if (finding) closeFind(); }}>{label}</button>{/each}</div>
       {#if finding && find.text.trim().length > 1}
         <h3>In the whole manuscript</h3>
         {#each hits as h, i (i)}<button type="button" class="hit" onclick={() => jump(h)}><small>{m.chapters.find((c) => c.id === h.chapter)?.title}</small>{h.before}<mark>{h.match}</mark>{h.after}</button>{:else}<p class="muted">Not found.</p>{/each}
+      {:else if beside === "comments"}<Comments {studio} source={place.scene || place.chapter} text={textOf(m.draft)} {handle} />
+      {:else if beside === "references"}<References {studio} document={m.file?.document ?? null} text={textOf(m.draft)} {onPage} />
       {:else}
         {#if m.chapter.synopsis}<h3>Chapter</h3><p>{m.chapter.synopsis}</p>{/if}
         <div class="row"><h3>Scenes</h3><button type="button" class="btn icon push" aria-label="New scene" title="New scene" onclick={() => { form = { title: "", synopsis: "" }; dialog = "scene"; }}><Plus size={14} aria-hidden="true" /></button></div>
@@ -152,6 +160,7 @@
 {#if dialog === "export"}
   <ExportDialog {studio} {print} name={studio.current?.name ?? "Manuscript"} chapters={m.chapters.map((c) => ({ id: c.id, title: c.title }))} ready={() => m.settle()} onClose={() => (dialog = "")} />
 {:else if dialog === "versions" && m.source}<VersionsDialog {studio} path={m.source} title={m.scene?.title ?? m.chapter?.title ?? ""} onClose={() => (dialog = "")} onRestored={() => void run(() => m.reread())} />
+{:else if dialog === "reviews"}<ReviewDialog {studio} chapters={m.chapters.map((c) => ({ id: c.id, title: c.title }))} ready={() => m.settle()} onClose={() => (dialog = "")} onChanged={() => void run(() => m.reread())} />
 {:else if dialog === "back"}<RecoveryDialog {studio} ready={() => m.settle()} onClose={() => (dialog = "")} onRestored={() => void run(() => m.reread())} />
 {:else if dialog === "chapter" || dialog === "scene"}
   <Modal title={dialog === "chapter" ? "New chapter" : "New scene"} onClose={() => (dialog = "")}><form class="st stack" onsubmit={(e) => { e.preventDefault(); void make(); }}>
@@ -191,6 +200,8 @@
   .findbar { padding: var(--space-2) var(--space-3); border-bottom: 1px solid var(--color-line); background: var(--color-panel); }
   .st .findbar > input { flex: 1 1 140px; width: auto; }
   .plan { display: grid; align-content: start; gap: var(--space-3); padding: var(--space-3); border-left: 1px solid var(--color-line); background: var(--color-panel); }
+  .beside { flex-wrap: nowrap; gap: 4px; }
+  .beside .btn { flex: 1; min-height: 30px; padding: 0 4px; font-size: var(--text-xs); }
   .plan .card { padding: var(--space-3); }
   .plan ul { padding-left: 1.2em; }
   .synopsis { color: var(--color-text-muted); white-space: pre-wrap; }

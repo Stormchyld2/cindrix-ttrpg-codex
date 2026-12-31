@@ -13,6 +13,8 @@ use uuid::Uuid;
 use crate::commands::{campaign_wizard as campaign, entity_templates as templates, link_resolver as links, manuscript_ops as writing, rpg_import, soundboard, story_development as world};
 use crate::{canon_chronology, canon_continuity, canon_event, canon_store, dice_sessions, gm_screen, new_book_foundation, project_discovery, project_registry, records};
 
+use crate::review::rounds;
+
 type Result<T> = std::result::Result<T, String>;
 
 pub struct Projects {
@@ -196,6 +198,15 @@ impl Projects {
             "list_exports" => out(crate::export::list(&folder)),
             "get_print" => out(crate::export::for_print(&folder, id(), &arg(a, "options")?)),
             "export" => out(crate::export::export(&folder, id(), &arg(a, "options")?)),
+
+            // Readers of the manuscript, and comments
+            "list_reviews" => out(rounds::list(&folder)),
+            "send_review" => { let title = crate::project_root::read_project_manifest(&folder)?.title; out(rounds::send(&folder, &id(), &title, arg(a, "review")?)) }
+            "return_review" => out(rounds::take_back(&folder, Path::new(path()?.trim().trim_matches('"')))),
+            "decide_review" => out(rounds::decide(&folder, &arg::<String>(a, "review")?, &arg::<String>(a, "change")?, &arg::<String>(a, "decision")?)),
+            "list_comments" => out(rounds::comments(&folder)),
+            "save_comment" => out(rounds::save_comment(&folder, arg(a, "comment")?)),
+            "delete_comment" => out(rounds::delete_comment(&folder, &arg::<String>(a, "comment")?)),
 
             // Import
             "preview_import" => out(rpg_import::preview_rpg_content_import(path()?, arg(a, "format")?)),

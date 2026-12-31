@@ -26,6 +26,7 @@ pub mod project_registry;
 pub mod prose;
 pub mod records;
 pub mod project_root;
+pub mod review;
 pub mod soundboard;
 pub mod story_development;
 pub mod write_projection;

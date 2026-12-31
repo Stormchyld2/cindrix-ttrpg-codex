@@ -341,9 +341,42 @@ fn blocks_md(nodes: &[Node]) -> String {
     }
     out
 }
+/// Spaces at the start and end of a line have no place in Markdown and none on paper. Tabs and hard spaces stay.
+/// True when something other than spaces was met.
+fn trim_edge(kids: &mut Vec<Node>, start: bool) -> bool {
+    while !kids.is_empty() {
+        let i = if start { 0 } else { kids.len() - 1 };
+        match &mut kids[i] {
+            Text(t) => { *t = if start { t.trim_start_matches(' ') } else { t.trim_end_matches(' ') }.to_string(); if !t.is_empty() { return true } }
+            El { tag: "br" | "img" | "code", .. } => return true,
+            El { kids: inner, .. } => if trim_edge(inner, start) { return true },
+        }
+        kids.remove(i);
+    }
+    false
+}
+fn tidy(nodes: &mut Vec<Node>) {
+    for n in nodes.iter_mut() {
+        if let El { tag, kids, .. } = n {
+            if *tag == "p" || (tag.len() == 2 && tag.starts_with('h') && *tag != "hr") {
+                trim_edge(kids, true);
+                trim_edge(kids, false);
+                // The same beside a line break.
+                let mut out: Vec<Node> = vec![];
+                for part in std::mem::take(kids) {
+                    if matches!(part, El { tag: "br", .. }) { while let Some(Text(t)) = out.last_mut() { *t = t.trim_end_matches(' ').to_string(); if t.is_empty() { out.pop(); } else { break } } out.push(part); }
+                    else if let (Text(t), Some(El { tag: "br", .. })) = (&part, out.last()) { let t = t.trim_start_matches(' '); if !t.is_empty() { out.push(Text(t.to_string())); } }
+                    else { out.push(part) }
+                }
+                *kids = out;
+            } else { tidy(kids) }
+        }
+    }
+}
 /// What is written to the file for the editor's HTML.
 pub fn to_markdown(source: &str) -> String {
-    let nodes = read(source, &mut BTreeSet::new());
+    let mut nodes = read(source, &mut BTreeSet::new());
+    tidy(&mut nodes);
     // Empty paragraphs at the end are where the cursor was, not something written.
     let last = nodes.iter().rposition(|n| !matches!(n, El { tag: "p", kids, .. } if kids.is_empty())).map_or(0, |i| i + 1);
     blocks_md(&nodes[..last])
@@ -373,12 +406,18 @@ mod tests {
         for html in [
             "<p>one<br>two</p>", "<p>\tIndented.</p>", "<p style=\"text-align: center\">* * *</p>", "<p style=\"text-align: right\">THE <strong>END</strong></p>",
             "<p><u>under</u> and <s>struck</s> and <code>a`b</code></p>", "<p><strong>a</strong><em>b</em>c</p>", "<p>un<em>believ</em>able</p>", "<p><strong>bold <em>both</em></strong><em> it</em></p>",
-            "<p><strong> spaced </strong>x</p>", "<p># not a heading</p>", "<p>1. not a list</p>", "<p>- nor this</p>", "<p>5 &lt; 6 &amp; 7 &gt; 2 &amp;amp; `tick` \\ ~~no~~ *no* _no_ **no**</p>",
+            "<p>x<strong> spaced </strong>x</p>", "<p># not a heading</p>", "<p>1. not a list</p>", "<p>- nor this</p>", "<p>5 &lt; 6 &amp; 7 &gt; 2 &amp;amp; `tick` \\ ~~no~~ *no* _no_ **no**</p>",
             "<p>[no](link) ![no](pic) &lt;b&gt;no&lt;/b&gt;</p>", "<p><a href=\"https://example.com/a b\">go</a></p>", "<p></p><p>after a gap</p>", "<p>a</p><p></p><p></p><p>b</p>",
             "<ol start=\"3\"><li><p>three</p></li><li><p>four</p><ul><li><p>deep</p></li></ul></li></ol>", "<ul><li><p>a</p><p>b</p></li></ul>", "<ul><li><p>a</p></li></ul><ul><li><p>b</p></li></ul>",
-            "<p>two  spaces, a trailing one </p>", "<p>nb\u{a0}sp — “quoted” … é 汉</p>", "<h1># hash</h1>", "<p>=</p>", "<p>a | b</p><p>---</p>", "<blockquote><p style=\"text-align: center\">mid</p></blockquote>",
+            "<p>two  spaces</p>", "<p>nb\u{a0}sp — “quoted” … é 汉</p>", "<h1># hash</h1>", "<p>=</p>", "<p>a | b</p><p>---</p>", "<blockquote><p style=\"text-align: center\">mid</p></blockquote>",
             "<h2 style=\"text-align: center\">Part</h2>", "<p><strong>x</strong>y<strong>z</strong></p>", "<p>!</p>", "<p><em>a*b</em></p>", "<p>a<br><br>b</p>", "<p>[x]: not a definition</p>",
         ] { same(html); }
+    }
+    #[test]
+    fn spaces_at_the_edge_of_a_line_do_not_turn_prose_into_markup() {
+        assert_eq!(to_markdown("<p> It rang twice. <strong>Nobody came. </strong></p>"), "It rang twice. **Nobody came.**");
+        assert_eq!(to_markdown("<p>one <br> two</p><p> </p><p>x</p>"), to_markdown("<p>one<br>two</p><p></p><p>x</p>"));
+        assert_eq!(to_markdown("<h2> Part </h2><blockquote><p><em> </em>a </p></blockquote>"), "## Part\n\n> a");
     }
     #[test]
     fn what_the_editor_does_not_know_is_reported() {

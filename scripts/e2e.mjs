@@ -68,7 +68,7 @@ async function launch() {
 /** Ask the window to close the way the title bar's button does. WebDriver's own close would just end the process. */
 function closeWindow() {
   if (windows) execFileSync("powershell", ["-NoProfile", "-Command", "$p = Get-Process cindrix-ttrpg-codex | Where-Object MainWindowHandle -ne 0; if (!$p.CloseMainWindow()) { exit 1 }"], { stdio: "inherit" });
-  else execFileSync("wmctrl", ["-F", "-c", "Cindrix TTRPG Codex"], { stdio: "inherit" });
+  else execFileSync("wmctrl", ["-F", "-c", "Cindrix Codex"], { stdio: "inherit" });
 }
 const T = (id) => `[data-testid="${id}"]`;
 
@@ -76,9 +76,21 @@ let app;
 let code = 0;
 try {
   const before = fingerprint(vault);
-  await sleep(500);
+  for (let i = 0; ; i++) {
+    const ready = await call("GET", "/status").then((s) => s.ready, (e) => { if (i >= 150) throw new Error(`WebDriver does not answer: ${e.cause?.message ?? e.message}`); });
+    if (ready) break;
+    await sleep(100);
+  }
   console.log("First start");
   app = await launch();
+  await app.find(T("dashboard"));
+  assert((await app.js(`return [...document.querySelectorAll('[data-testid^="nav-group-"]')].map((e) => e.getAttribute("aria-expanded")).join()`)).replace(/false,?/g, "") === "", "the Dashboard opens first, with every navigation category closed");
+  await app.shot("0-dashboard");
+  await app.click(T("nav-group-campaign"));
+  await app.click(T("nav-campaign"));
+  await app.type(T("campaign-name"), "Glass Harbour");
+  await app.shot("0-campaign");
+  await app.click(T("nav-group-rules"));
   await app.click(T("nav-library"));
   await app.type(T("library-path"), vault);
   const t = Date.now();
@@ -93,6 +105,11 @@ try {
   const facts = await app.text('.side dl');
   assert(/Read only/.test(facts) && /\d{3} documents/.test(facts), `read only, with every document counted (${facts.match(/\d+ documents/)?.[0]})`);
   await app.shot("2-vault");
+  await app.type(T("library-search"), "sustained spell");
+  assert(/In modules that are off:.*Magic/.test(await app.until("modules that are off", `return document.querySelector('${T("library-modules-off")}')?.textContent`)), "rules of an optional module that is off are left out, and the search says so");
+  await app.click(T("module:E04-MAGIC"));
+  await app.find(`${T("library-hit")}[data-path="Rules and Mechanics/Magic.md"]`);
+  assert(true, "turning the module on brings its rules into the search");
   await app.click(T("library-tab-links"));
 
   await app.type(T("library-search"), "carry capacity");
@@ -135,8 +152,18 @@ try {
   for (let i = 0; i < 100 && record().phase !== "closed"; i++) await sleep(100);
   assert(record().phase === "closed", "closing the window ends the program cleanly");
   await app.end();
+  // The web view's own storage is lost, as after a damaged or cleared profile. The files must bring everything back.
+  for (const d of [env.XDG_DATA_HOME, env.WEBVIEW2_USER_DATA_FOLDER]) for (let i = 0; ; i++) { try { rmSync(d, { recursive: true, force: true }); break; } catch (e) { if (i > 50) throw e; await sleep(200); } }
   app = await launch();
+  assert((await app.until("the campaign", `return document.querySelector('${T("dash-campaign")}')?.textContent`)) === "Glass Harbour", "the campaign comes back from its file after the program's storage was lost");
+  assert(/brought back from its files/.test(await app.text(T("notices"))), "and a notice says so");
+  await app.find(T("dash-library"));
+  await app.shot("6-dashboard");
+  await app.js(`for (const b of document.querySelectorAll('${T("notices")} button')) b.click()`);
+  if (await app.js(`return !document.querySelector('${T("nav-library")}')`)) await app.click(T("nav-group-rules"));
   await app.click(T("nav-library"));
+  await app.click(T("library-tab-vault"));
+  assert(await app.js(`return document.querySelector('${T("module:E04-MAGIC")}').checked`), "the campaign's module choice is kept");
   await app.find(`${T("library-document")}[data-path="Rules and Mechanics/Inventory Rules.md"]`);
   assert((await app.text(T("library-title"))) === "Cindrix TTRPG Foundation", "the vault and document are back after a restart");
   assert(/last-end=Clean/.test(log().split("\n").filter((l) => / start /.test(l)).at(-1)), "the restart knows the last run closed properly");

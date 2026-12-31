@@ -39,7 +39,7 @@ function fake(over: Partial<VaultClient> = {}) {
     }),
     search: vi.fn(async (_: string, q: Query): Promise<Results> => ({
       hits: [{ id: "Rules/Cover.md", path: "Rules/Cover.md", title: "Cover", anchor: "half", trail: ["Half"], line: 3, snippet: [{ text: "half ", hit: false }, { text: q.text, hit: true }], class: cls("rules", "Approved") }],
-      total: 1, leftOut: q.standings ? {} : { archived: 2 }, corrected: [],
+      total: 1, leftOut: q.standings ? {} : { archived: 2 }, modulesOff: {}, corrected: [],
     })),
     diagnostics: vi.fn(async () => []),
     remember: vi.fn(async () => {}),
@@ -127,7 +127,7 @@ describe("the Library", () => {
   it("shows only the newest answer when answers arrive out of order", async () => {
     const wait: ((r: Results) => void)[] = [];
     const { library } = await opened({ search: vi.fn(() => new Promise<Results>((r) => wait.push(r))) });
-    const answer = (total: number): Results => ({ hits: [], total, leftOut: {}, corrected: [] });
+    const answer = (total: number): Results => ({ hits: [], total, leftOut: {}, modulesOff: {}, corrected: [] });
     const a = library.search("a"), b = library.search("ab");
     wait[1](answer(2)); await b;
     wait[0](answer(1)); await a;

@@ -182,7 +182,7 @@ pub fn fatal(message: &str) {
     eprintln!("{message}");
     #[cfg(windows)]
     if std::env::var_os("CINDRIX_CODEX_NO_DIALOGS").is_none() {
-        rfd::MessageDialog::new().set_level(rfd::MessageLevel::Error).set_title("Cindrix TTRPG Codex could not start").set_description(message).show();
+        rfd::MessageDialog::new().set_level(rfd::MessageLevel::Error).set_title("Cindrix Codex could not start").set_description(message).show();
     }
 }
 

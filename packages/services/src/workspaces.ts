@@ -1,17 +1,23 @@
 /**
- * Extension points. First-party code compiled into the build adds workspaces, search sources and diagnostic sources
+ * Extension points. First-party code compiled into the build adds screens, search sources and diagnostic sources
  * here. Nothing is loaded from files, vaults or the network, and a library can never add code: it is data.
  */
 import { type CapabilityId, type Diagnostic, isCapability, MECHANICAL_CAPABILITIES } from "@cindrix/contracts";
 
-export interface Workspace<C = unknown> {
+/** The two workspaces of the application. Dev Lab can be switched off; Codex Studio never depends on it. */
+export type WorkspaceId = "codex-studio" | "dev-lab";
+
+export interface Screen<C = unknown> {
   id: string;
+  workspace: WorkspaceId;
+  /** Navigation category. Absent for a screen that is always in reach, such as the Dashboard. */
+  group?: string;
   label: string;
   icon: C;
   view: C;
   order: number;
-  /** What it is, so a game profile can decide whether it applies. */
-  capability: CapabilityId;
+  /** What it is, so a game profile can decide whether it applies. Required in Codex Studio. */
+  capability?: CapabilityId;
   /** The game adapter whose rules it uses. Required for mechanical capabilities. */
   adapter?: string;
   title?: () => string;
@@ -39,11 +45,12 @@ class Point<T extends { id: string; order: number }> {
 
 export class Extensions<C = unknown> {
   constructor(private readonly adapters: () => readonly string[]) {}
-  readonly workspaces = new Point<Workspace<C>>("workspace", (w) => {
+  readonly screens = new Point<Screen<C>>("screen", (w) => {
     const d: Diagnostic[] = [];
-    if (!isCapability(w.capability)) d.push(err("workspace.unknown-capability", `"${w.id}" names an unknown capability "${w.capability}".`));
-    else if (MECHANICAL_CAPABILITIES.includes(w.capability) && !w.adapter) d.push(err("workspace.needs-adapter", `"${w.id}" uses game rules, so it must name its adapter.`));
-    if (w.adapter && !this.adapters().includes(w.adapter)) d.push(err("workspace.adapter-not-in-build", `"${w.id}" needs the adapter "${w.adapter}", which is not in this build.`));
+    if (w.workspace === "dev-lab" && !w.capability) { /* analysis tools are not game capabilities */ }
+    else if (!isCapability(w.capability)) d.push(err("screen.unknown-capability", `"${w.id}" names an unknown capability "${w.capability}".`));
+    else if (MECHANICAL_CAPABILITIES.includes(w.capability) && !w.adapter) d.push(err("screen.needs-adapter", `"${w.id}" uses game rules, so it must name its adapter.`));
+    if (w.adapter && !this.adapters().includes(w.adapter)) d.push(err("screen.adapter-not-in-build", `"${w.id}" needs the adapter "${w.adapter}", which is not in this build.`));
     return d;
   });
   readonly search = new Point<SearchSource>("search");

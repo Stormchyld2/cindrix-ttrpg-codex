@@ -1,4 +1,4 @@
-//! Cindrix TTRPG Codex desktop shell.
+//! Cindrix Codex desktop shell.
 //!
 //! The app runs in the webview. The shell adds casting: a second, chrome-free
 //! window (label "cast") that the GM window feeds with player-facing images,

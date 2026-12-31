@@ -14,3 +14,15 @@ What was run, when, on what, and what happened. Newest last. The [register](DEVE
 Measured on the real Foundation (707 documents, 200 other files), release build, Linux container: first open 0.8 to 1.1 s; open after a restart 0.5 s; search 2 to 30 ms; slowest document 76 ms.
 
 **Faults found by using the real vault, now fixed and covered by tests:** a crash when making a search preview for joined words such as `RF-57-A`; tables wider than the page were cut off; the "not in force" notice could scroll out of view; files could have been written into `.git` in a writable vault.
+
+## 2026-12-31: directive, files, modules, shell
+
+| What | Checks run | Result |
+|---|---|---|
+| Vault service with modules, release build, real Foundation, Linux | `cargo test --release` | 56 passed: 41 unit, 14 service, 1 real Foundation |
+| Desktop shell with file records | `cargo test --lib` | 32 passed |
+| Codex app | whole suite in two halves; type check | 314 passed; 0 errors |
+| Services, library view, shared UI | their tests; type checks | 15, 10 and 3 passed; 0 errors |
+| Boundary check | `scripts/check-boundaries.mjs` | passed for 5 universal packages |
+| Built program, debug, Linux, real Foundation | `scripts/e2e.mjs` | passed, 24 checks, including recovery after the program's storage was deleted |
+| Windows, `a372d5c` | GitHub workflow | vault tests, build and start/close/recovery passed; use test failed to reach the test driver |

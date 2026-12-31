@@ -34,23 +34,26 @@ export interface Settings {
   showIndex: boolean;
   showSide: boolean;
   panels: PanelSlot[];
-  /** Global era (top bar). Drives era-sensitive content everywhere. */
+  /** The campaign's setting, copied here for the views that read it. Chosen in the campaign. */
   era: EraId;
   /** Reference modals ("npcs") and campaign sections ("c:npcs") pinned as GM Screen columns, in order. */
   pinned: string[];
+  /** 2: Frost Blue became the default. */
+  look: 2;
 }
 
 export function defaultSettings(): Settings {
   return {
-    accent: "crimson",
+    accent: "frost",
     textSize: "normal",
     highlightSeconds: 3,
     shortcuts: true,
     showIndex: true,
     showSide: true,
     panels: PANEL_IDS.map((id) => ({ id, visible: true })),
-    era: "core",
+    era: "signal-lost",
     pinned: [],
+    look: 2,
   };
 }
 
@@ -58,7 +61,8 @@ export function defaultSettings(): Settings {
 export function normalize(saved: Partial<Settings> | null): Settings {
   const base = defaultSettings();
   if (!saved || typeof saved !== "object") return base;
-  const accent = ACCENTS.some((a) => a.id === saved.accent) ? (saved.accent as AccentId) : base.accent;
+  // Before "look", crimson was saved for everyone, chosen or not. It moves to the new default once.
+  const accent = ACCENTS.some((a) => a.id === saved.accent) && !(saved.look === undefined && saved.accent === "crimson") ? (saved.accent as AccentId) : base.accent;
   const textSize = saved.textSize === "large" ? "large" : "normal";
   const highlightSeconds = (HIGHLIGHT_CHOICES as readonly number[]).includes(saved.highlightSeconds as number)
     ? (saved.highlightSeconds as HighlightSeconds)
@@ -81,8 +85,9 @@ export function normalize(saved: Partial<Settings> | null): Settings {
     showIndex: typeof saved.showIndex === "boolean" ? saved.showIndex : base.showIndex,
     showSide: typeof saved.showSide === "boolean" ? saved.showSide : base.showSide,
     panels,
-    era: isEra(saved.era) ? saved.era : base.era,
+    era: isEra(saved.era) ? saved.era : "core",
     pinned: Array.isArray(saved.pinned) ? [...new Set(saved.pinned.filter((id) => MODAL_IDS.includes(id) || isCampaignPin(id)))] : [],
+    look: 2,
   };
 }
 

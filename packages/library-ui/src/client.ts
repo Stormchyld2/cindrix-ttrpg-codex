@@ -17,12 +17,14 @@ export interface Classification {
   note?: string | null;
 }
 export interface Diagnostic { code: string; severity: Severity; message: string; where?: string; line?: number }
+export interface LibraryModule { id: string; title: string; description?: string; path?: string; anchor?: string }
+export interface LibraryProfile { id: string; title: string; status: "playable" | "historical"; capabilities: string[]; modules: Record<string, "required" | "optional" | "unavailable">; limitations: string[] }
 export interface VaultError { code: string; message: string; path?: string }
 export interface Summary {
   id: string;
   path: string;
   title: string;
-  library: { id: string; title: string; game: string; declaredVersion?: string; definedBy: string } | null;
+  library: { id: string; title: string; game: string; declaredVersion?: string; definedBy: string; foundationVersion?: string; adapter?: string; modules: LibraryModule[]; profiles: LibraryProfile[] } | null;
   access: "read-only" | "read-write";
   accessNote?: string;
   available: boolean;
@@ -52,8 +54,8 @@ export interface DocumentView {
   diagnostics: Diagnostic[];
 }
 export interface Hit { id: string; path: string; title: string; anchor: string; trail: string[]; line: number; snippet: { text: string; hit: boolean }[]; class: Classification }
-export interface Results { hits: Hit[]; total: number; leftOut: Partial<Record<Standing, number>>; corrected: [string, string][] }
-export interface Query { text: string; standings?: Standing[]; audiences?: string[]; folder?: string; limit?: number }
+export interface Results { hits: Hit[]; total: number; leftOut: Partial<Record<Standing, number>>; modulesOff: Record<string, number>; corrected: [string, string][] }
+export interface Query { text: string; standings?: Standing[]; audiences?: string[]; folder?: string; modules?: string[]; limit?: number }
 export interface Changes { vault: string; added: string[]; changed: string[]; removed: string[]; moved: [string, string][]; available?: boolean }
 export interface KnownVault { id: string; path: string; title: string; access: string }
 export interface Place { document: string; anchor?: string | null }

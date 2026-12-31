@@ -12,7 +12,7 @@
   import { COLLECTION_BY_KEY } from "../lib/collections";
   import { imageUrl } from "../lib/handoutImages";
   import { jumpTo } from "../lib/jump";
-  import { ERAS, eraInfo } from "../lib/era";
+  import { ERAS, eraInfo, erasFor } from "../lib/era";
   import { settings } from "../lib/settings.svelte";
   import { rectBetween } from "@blackbox/engines";
   import { PIN_CATEGORIES, PIN_CATEGORY_LABEL, PIN_KINDS, PIN_KIND_LABEL, castMap, mapMatches, castProblem, maps, type MapPin, type PinCategory, type PinKind, type MapRecord } from "../lib/maps.svelte";
@@ -209,7 +209,7 @@
         <label class="mw__era">Era
           <select data-testid="map-era" value={current.era} onchange={(e) => maps.edit(current.id, { era: ERAS.find((x) => x.id === e.currentTarget.value)?.id ?? "" })}>
             <option value="">All eras</option>
-            {#each ERAS as e (e.id)}<option value={e.id}>{e.label}</option>{/each}
+            {#each erasFor(current.era) as e (e.id)}<option value={e.id}>{e.label}</option>{/each}
           </select>
         </label>
         <div class="mw__tags" data-testid="map-tags">

@@ -162,7 +162,7 @@ fn handle(mut conn: TcpStream, key: &str, shown: &Mutex<Shown>) {
     }
     let head = method == "HEAD";
     if param(target, "k") != Some(key) {
-        return respond(&mut conn, "403 Forbidden", "text/plain", b"Open the address shown in Cindrix TTRPG Codex.");
+        return respond(&mut conn, "403 Forbidden", "text/plain", b"Open the address shown in Cindrix Codex.");
     }
     let path = target.split('?').next().unwrap_or("");
     match path {

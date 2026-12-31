@@ -1,6 +1,6 @@
 <script lang="ts">
   /**
-   * Cindrix TTRPG Codex shell. The main program (left nav, campaign) and the
+   * Cindrix Codex shell. The main program (left nav, campaign) and the
    * GM Screen (full-window, no nav) share one set of modals, shortcuts and
    * settings.
    */
@@ -10,6 +10,11 @@
   import GmScreen from "./components/GmScreen.svelte";
   import MainApp from "./components/MainApp.svelte";
   import Modals from "./components/Modals.svelte";
+  import { isCapability } from "@cindrix/contracts";
+  import { NoticeList, notices } from "@cindrix/services";
+  import { campaign } from "./lib/campaign.svelte";
+  import { context, library } from "./lib/context";
+  import "./lib/screens";
   import { isCastWindow } from "./lib/cast.svelte";
   import { fullscreen } from "./lib/fullscreen.svelte";
   import { nav } from "./lib/nav.svelte";
@@ -23,6 +28,13 @@
     void s.accent;
     void s.textSize;
     settings.apply();
+  });
+
+  // Optional rules follow the open library and the campaign.
+  $effect(() => {
+    const l = library.vault?.library;
+    context.library = l ? { id: l.id, title: l.title, modules: l.modules, profiles: l.profiles.map((p) => ({ ...p, capabilities: p.capabilities.filter(isCapability) })) } : null;
+    context.campaign = campaign.value.id;
   });
 
   function onKeydown(event: KeyboardEvent) {
@@ -66,4 +78,5 @@
 {/if}
 
 <Modals />
+<NoticeList {notices} />
 {/if}

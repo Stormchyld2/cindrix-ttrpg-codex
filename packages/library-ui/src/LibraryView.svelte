@@ -1,12 +1,14 @@
 <script lang="ts">
-  import { onMount } from "svelte";
+  import { onMount, type Snippet } from "svelte";
   import { ArrowLeft, ArrowRight, BookOpen, FolderOpen, PanelLeft, RefreshCw, Search, TriangleAlert, X } from "lucide-svelte";
   import type { Library } from "./library.svelte";
   import Reader from "./Reader.svelte";
   import Tree from "./Tree.svelte";
   import { buildTree, describeClass, isCurrent, STANDING_LABEL, STANDING_MEANING, statusWord } from "./tree";
 
-  let { library }: { library: Library } = $props();
+  /** `modules` is shown in the Vault tab: which optional rules are in use. */
+  let { library, modules }: { library: Library; modules?: Snippet } = $props();
+  const off = $derived(Object.entries(library.results?.modulesOff ?? {}).map(([id, n]) => `${v?.library?.modules.find((m) => m.id === id)?.title ?? id} (${n})`));
   const v = $derived(library.vault);
   const tree = $derived(buildTree(library.shown));
   const hidden = $derived(library.documents.length - library.shown.length);
@@ -114,6 +116,7 @@
               {r.total === 0 ? "Nothing found." : `${r.total} result${r.total === 1 ? "" : "s"}.`}
               {#each r.corrected as [from, to] (from + to)}{" "}No "{from}"; showing "{to}".{/each}
               {#if leftOut}{" "}<button type="button" class="text" data-testid="library-left-out" onclick={() => library.setEverything(true)}>{leftOut} more in material that is not current</button>{/if}
+              {#if off.length}{" "}<span data-testid="library-modules-off">In modules that are off: {off.join(", ")}.</span>{/if}
             </p>
             {#each r.hits as h (h.path + "#" + h.anchor)}
               <button type="button" class="result" class:old={!isCurrent(h.class)} data-testid="library-hit" data-path={h.path} onclick={() => open(h.path, h.anchor || null)}>
@@ -186,6 +189,7 @@
               <button type="button" onclick={() => library.refresh(true)}>Read everything again</button>
               <button type="button" data-testid="library-close" onclick={() => library.close()}>Close this vault</button>
             </div>
+            {#if modules && v.library}<h3>Optional rules</h3>{@render modules()}{/if}
             <h3>Findings</h3>
             {#each library.diagnostics.slice(0, problemCount) as d, i (i)}
               <button type="button" class="result" disabled={!d.where?.endsWith(".md")} onclick={() => library.go(d.where!)}>{d.message}<small>{d.severity}{d.where ? ` · ${d.where}` : ""}{d.line ? `, line ${d.line}` : ""}</small></button>

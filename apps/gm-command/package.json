@@ -2,7 +2,7 @@
   "name": "@blackbox/gm-command",
   "private": true,
   "version": "0.1.0",
-  "description": "Cindrix TTRPG Codex: offline-first gamemaster workstation",
+  "description": "Cindrix Codex: offline-first gamemaster workstation",
   "type": "module",
   "scripts": {
     "dev": "vite",

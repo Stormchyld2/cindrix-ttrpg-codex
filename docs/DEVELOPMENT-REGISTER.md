@@ -93,7 +93,7 @@ Owner-approved direction (first-party only) recorded in `AGENTS.md`, `README.md`
 
 ## 2026-12-31: Program fundamentals, first milestone (packages 01 to 05, engine of 08)
 
-**Authority.** The owner's assignment of eleven program fundamentals (2026-12-31), and the same day's decision to consolidate Cindrix Dev Lab into the Codex as an integrated workspace. The earlier "deferred until Codex development resumes" notes in `Development/` are read as lifted for this scope only. `Development/AI-INDEPENDENCE-STANDARD.md` stands.
+**Authority.** The owner's assignment of eleven program fundamentals (2026-12-31), and the same day's decision to consolidate Cindrix Dev Lab into the Codex as an integrated workspace. The earlier "deferred until Codex development resumes" notes in `Development/` are read as lifted for this scope only. `Development/AI-INDEPENDENCE-STANDARD.md` stands. (Amended later the same day: Dev Lab has AI, Codex Studio does not.)
 
 **Sources used.** Foundation `405ca007` (declares v2.1), read only. AMF `efc82b54`. Dev Lab `dev/rust-engine` at `eeadc30a`, read only, for its interfaces; no code was copied, and the wording of the Foundation path statements was taken from its `adapters/foundation/authority.json` and checked again.
 
@@ -115,3 +115,36 @@ Owner-approved direction (first-party only) recorded in `AGENTS.md`, `README.md`
 **Earlier branches included.** `dev/fundamentals-vault-reader` (PR #3) and `claude/project-thread-26h5pu`. PR #3's reader was replaced: its commands accepted any folder from the interface on every call.
 
 **Not done yet:** 06, 07, 09, 10; Dev Lab's passage-level rulings; Dev Lab migration audit (waits for its handoff); PDF and HTML content is listed and can be opened, but is not searched.
+
+## 2026-12-31: consolidated owner directive
+
+**Authority.** The [consolidated owner directive](decisions/2026-12-31-consolidated-owner-directive.md), recorded in full. It replaces the earlier reading that no part of the application may contain AI, and the earlier narrow reading of the Catalyst integration. AMF consulted at `efc82b5`.
+
+Status words used from here on: **implemented**, **compiled**, **unit tested**, **integration tested**, **verified in a built application**, **verified on Windows**, **owner accepted**. Nothing is owner accepted yet.
+
+### Increment: files, optional modules, shell
+
+| What | Status |
+|---|---|
+| Library definitions carry modules, profiles, content version, Foundation version and adapter name; checked when read | unit tested |
+| The Foundation's own table of optional modules is read: 54 modules, 49 with a known place in the rules | integration tested on the real Foundation; verified in a built application (Linux) |
+| Search leaves out, counts and names modules that are off. Choices belong to the campaign or to one session | same |
+| Campaign, characters, maps, notes, settings and choices are saved as files with dated copies. Lost or damaged program storage is restored from them at the start, with a notice | verified in a built application (Linux): the web view's storage was deleted between two starts |
+| Notices, diagnostics tab with log, one register of screens, search across the rules reference and the open library | unit tested; notices and modules verified in a built application (Linux) |
+| Dashboard is the home. Navigation categories close, start closed and show their state. Campaign sections are grouped in a list of their own | unit tested; verified in a built application (Linux) |
+| Global era selector removed. A campaign has a game and, for Blackbox, a setting. New campaigns assume no game. Core is offered only where already in use | unit tested |
+| Frost Blue default on the dark navy surfaces of Cindrix Source Control. Saved default crimson moves to Frost Blue once; a later choice of crimson is kept | unit tested |
+| Application name is Cindrix Codex. The footer shows workspace, library, campaign, and the game whose rules a screen follows | verified in a built application (Linux) |
+| Windows artifact holds the executable and checksum directly. A tag `codex-v*` makes a draft release with the executable attached | implemented; confirmed only when it has run |
+
+**Limits**
+
+- Pictures (handouts, map images) and full campaign backups are still kept only in the program's own storage (IndexedDB). Campaign text is safe in files; pictures are not yet.
+- Five modules have no known place, because the Foundation's table names them without a link to one place: F16-MOD, SUP2B-TECH, SUP4A-RECREATION, SUP4A-RESERVE, SUP4A-EXERTION. They can be switched, but search cannot leave out their rules.
+- Presets, and modules used at a player's or the GM's choice, are not modelled.
+- Characters, Character Creator, Printable Forms, Finance and Marketplace still follow Blackbox's rules, and say so in the footer. The resource tier and "Campaign rules and complexity" on the campaign page are Blackbox's too and are not marked yet.
+- Storage keys, export file names and the player apps keep older names so that saved work and files stay readable.
+
+**Windows, commit `a372d5c`.** Vault tests with the real Foundation passed. Build passed. The real program started, closed, noticed a forced end and refused an unusable data folder (11 checks). The use test did not run: the test driver was not ready when it was first asked. The test now waits for it.
+
+**Open owner decision.** Where Finance and Marketplace belong. Proposal: keep both, shown for campaigns whose game uses money or trade, and hidden for others. Until decided they stay, in the category Economy.

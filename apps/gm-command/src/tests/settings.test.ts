@@ -2,9 +2,9 @@ import { describe, expect, it } from "vitest";
 import { SETTINGS_KEY, defaultSettings, normalize, settings } from "../lib/settings.svelte";
 
 describe("settings", () => {
-  it("defaults to crimson, normal text, shortcuts on and all four panels in screen order", () => {
+  it("defaults to Frost Blue, normal text, shortcuts on and all four panels in screen order", () => {
     const s = defaultSettings();
-    expect(s.accent).toBe("crimson");
+    expect(s.accent).toBe("frost");
     expect(s.textSize).toBe("normal");
     expect(s.shortcuts).toBe(true);
     expect(s.panels.map((p) => p.id)).toEqual(["checks", "combat", "injury", "stress"]);
@@ -37,7 +37,7 @@ describe("settings", () => {
 
   it("ignores values it does not know", () => {
     const s = normalize({ accent: "neon" as never, textSize: "huge" as never, shortcuts: "yes" as never });
-    expect(s.accent).toBe("crimson");
+    expect(s.accent).toBe("frost");
     expect(s.textSize).toBe("normal");
     expect(s.shortcuts).toBe(true);
   });
@@ -60,5 +60,11 @@ describe("settings", () => {
     expect(document.documentElement.dataset.accent).toBe("silver");
     expect(document.documentElement.dataset.textSize).toBe("large");
     settings.update(defaultSettings());
+  });
+
+  it("moves the old default colour to the new one once, and keeps a later choice of crimson", () => {
+    expect(normalize({ accent: "crimson" }).accent).toBe("frost");
+    expect(normalize({ accent: "silver" }).accent).toBe("silver");
+    expect(normalize({ accent: "crimson", look: 2 }).accent).toBe("crimson");
   });
 });

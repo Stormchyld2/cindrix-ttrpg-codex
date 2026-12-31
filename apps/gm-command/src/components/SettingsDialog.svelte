@@ -6,6 +6,8 @@
    */
   import { untrack } from "svelte";
   import { ArrowLeft, ArrowRight } from "lucide-svelte";
+  import DiagnosticsTab from "./DiagnosticsTab.svelte";
+  import { status } from "../lib/status.svelte";
   import { ACCENTS, Modal } from "@blackbox/shared-ui";
   import { panel, reference } from "@blackbox/rules";
   import { HIGHLIGHT_CHOICES, settings } from "../lib/settings.svelte";
@@ -21,6 +23,7 @@
     { id: "gm-screen", label: "GM Screen" },
     { id: "keyboard", label: "Keyboard" },
     { id: "backup", label: "Backup" },
+    { id: "diagnostics", label: "Diagnostics" },
     { id: "about", label: "About" },
   ] as const;
   let backups = $state<FullBackup[]>([]);
@@ -214,7 +217,7 @@
           {#each campaign.backups() as old (old.at)}<button type="button" onclick={() => exportLegacy(old.at)}>Export legacy record-only backup: {old.name}</button>{/each}
           <p class="help">
             Complete backups include maps and images (up to {BACKUPS_KEPT}, subject to size). Older record-only backups remain available as legacy exports.
-            They hold the campaign record only; handout and map images stay on this device and are not duplicated. For a copy
+            Older ones hold the campaign record only; handout and map images stay on this device and are not duplicated. For a copy
             you can keep elsewhere, use Export in the Campaign tab.
           </p>
           <button type="button" data-testid="backup-now" disabled={backupBusy} onclick={backUpNow}>Back up now</button>
@@ -232,9 +235,15 @@
             </ul>
           {/if}
         </fieldset>
+      {:else if tab === "diagnostics"}
+        <DiagnosticsTab />
       {:else}
         <fieldset>
-          <legend>Rules data</legend>
+          <legend>Cindrix Codex{status.info ? ` ${status.info.version}` : ""}</legend>
+          <p class="help">Codex Studio works offline and uses no AI. Rules libraries are only read, never changed.</p>
+        </fieldset>
+        <fieldset>
+          <legend>Blackbox rules data</legend>
           <p class="help">
             GM Screen tables come from {reference.source.repo} at revision {reference.source.commit.slice(0, 7)}. Each column
             links to its source document. Numbers the rules mark provisional stay provisional until playtested.

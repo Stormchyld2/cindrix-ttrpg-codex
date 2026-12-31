@@ -2,6 +2,8 @@
   /** Global search: type, arrow keys, Enter jumps to the section. */
   import { Search } from "lucide-svelte";
   import { Modal } from "@blackbox/shared-ui";
+  import type { SearchResult } from "@cindrix/services";
+  import { extensions } from "../lib/context";
   import { search } from "../lib/search";
 
   let { onClose, onPick }: { onClose: () => void; onPick: (panelId: string, sectionId: string) => void } = $props();
@@ -9,10 +11,24 @@
   let query = $state("");
   let active = $state(0);
   const results = $derived(search(query).slice(0, 30));
+  /** Answers of the other sources, such as the open library. Only the newest question may show its answer. */
+  let more = $state.raw<{ label: string; results: SearchResult[]; total: number; note?: string }[]>([]);
+  let turn = 0;
   $effect(() => {
-    void query;
+    const text = query.trim();
     active = 0;
+    const mine = ++turn;
+    if (!text) { more = []; return; }
+    const timer = setTimeout(async () => {
+      const all = await Promise.all(extensions.search.list().map(async (s) => {
+        try { return { label: s.label, ...(await s.search(text, 20)) }; }
+        catch (e) { return { label: s.label, results: [], total: 0, note: `Could not be searched: ${String((e as { message?: unknown })?.message ?? e)}` }; }
+      }));
+      if (mine === turn) more = all;
+    }, 120);
+    return () => clearTimeout(timer);
   });
+  function pickMore(r: SearchResult) { onClose(); r.open(); }
 
   function onKeydown(event: KeyboardEvent) {
     if (event.key === "ArrowDown" && results.length) {
@@ -52,7 +68,16 @@
         onkeydown={onKeydown}
       />
     </label>
-    <ul class="search__results no-scrollbar" role="listbox" aria-label="Results">
+    <div class="search__all no-scrollbar">
+    {#each more as m (m.label)}
+      {#if m.results.length || m.note}<h3>{m.label}{#if m.total}{" "}({m.total}){/if}</h3>{/if}
+      <ul class="search__more">
+        {#each m.results as r (r.id)}<li><button type="button" data-testid="search-library-result" onclick={() => pickMore(r)}><span class="search__where">{r.title}<span class="search__rule">{r.where}</span></span><span class="search__snippet">{r.snippet}</span></button></li>{/each}
+      </ul>
+      {#if m.note}<p class="search__help">{m.note}</p>{/if}
+    {/each}
+    {#if results.length}<h3>Blackbox GM reference</h3>{/if}
+    <ul class="search__results" role="listbox" aria-label="Results">
       {#each results as r, i (r.panelId + r.sectionId)}
         <li role="option" aria-selected={i === active} id="search-result-{i}">
           <button type="button" class:active={i === active} onclick={() => pick(i)} data-testid="search-result">
@@ -62,8 +87,9 @@
         </li>
       {/each}
     </ul>
-    {#if query.trim() && !results.length}
-      <p class="search__empty" data-testid="search-empty">Nothing in the GM reference matches “{query}”.</p>
+    </div>
+    {#if query.trim() && !results.length && !more.some((m) => m.results.length)}
+      <p class="search__empty" data-testid="search-empty">Nothing matches “{query}”.</p>
     {:else if !query.trim()}
       <p class="search__help"><kbd>↑</kbd> <kbd>↓</kbd> choose · <kbd>Enter</kbd> go to it · <kbd>Esc</kbd> close</p>
     {/if}
@@ -99,13 +125,9 @@
   .search__box:focus-within {
     border-color: var(--accent);
   }
-  .search__results {
-    max-height: min(52vh, 420px);
-    margin: 0;
-    padding: 0;
-    list-style: none;
-    overflow-y: auto;
-  }
+  .search__all { max-height: min(56vh, 480px); overflow: hidden auto; }
+  h3 { margin: var(--space-2) 0 0; color: var(--color-text-muted); font-size: var(--text-xs); }
+  .search__results, .search__more { margin: 0; padding: 0; list-style: none; }
   button {
     display: grid;
     gap: 2px;

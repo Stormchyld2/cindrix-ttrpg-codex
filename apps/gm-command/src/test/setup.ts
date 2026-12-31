@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, expect, vi } from "vitest";
 import { cleanup } from "@testing-library/svelte";
 import { campaign } from "../lib/campaign.svelte";
+import { nav } from "../lib/nav.svelte";
 
 // jsdom has no ResizeObserver; Svelte size bindings and the sheet viewer need one.
 if (typeof globalThis.ResizeObserver === "undefined") {
@@ -54,6 +55,9 @@ navigator.sendBeacon = ((url: string | URL) => {
 }) as typeof navigator.sendBeacon;
 
 beforeEach(() => {
+  // Navigation categories start closed; shell.test.ts covers that. Everything else goes straight to its screen.
+  nav.open = { rules: true, campaign: true, characters: true, economy: true };
+  nav.go("dashboard");
   networkAttempts.length = 0;
 });
 

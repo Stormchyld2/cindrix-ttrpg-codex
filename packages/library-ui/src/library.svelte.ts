@@ -41,7 +41,14 @@ export class Library {
   private searchTurn = 0;
   private vaultTurn = 0;
 
-  constructor(readonly client: VaultClient | null) {}
+  /** `modules` gives the optional modules in use, or null to search them all. */
+  constructor(readonly client: VaultClient | null, private readonly modules: () => string[] | null = () => null) {}
+
+  /** Search without changing what the Library shows. */
+  async find(text: string, limit: number): Promise<Results | null> {
+    const modules = this.modules();
+    return this.vault && text.trim() ? this.client!.search(this.vault.id, { text, limit, ...(modules ? { modules } : {}) }) : null;
+  }
 
   /** Bring back the last vault and document. Safe to call each time the view appears. */
   start(): Promise<void> {
@@ -162,8 +169,9 @@ export class Library {
     if (!this.vault || !text.trim()) { this.results = null; this.searching = false; return; }
     this.searching = true;
     try {
+      const modules = this.modules();
       const all: Standing[] = ["rules", "game", "reference", "unclassified", ...NOT_CURRENT];
-      const r = await this.client!.search(this.vault.id, { text, limit, ...(this.everything ? { standings: all } : {}) });
+      const r = await this.client!.search(this.vault.id, { text, limit, ...(this.everything ? { standings: all } : modules ? { modules } : {}) });
       if (turn === this.searchTurn) this.results = r;
     } catch (e) {
       if (turn === this.searchTurn) this.message = asError(e).message;

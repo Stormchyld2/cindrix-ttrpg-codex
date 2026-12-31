@@ -1,6 +1,6 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "Cindrix TTRPG Codex",
+  "productName": "Cindrix Codex",
   "mainBinaryName": "cindrix-ttrpg-codex",
   "version": "0.1.0",
   "identifier": "com.cindrixgames.codex",
@@ -14,7 +14,7 @@
     "windows": [
       {
         "label": "main",
-        "title": "Cindrix TTRPG Codex",
+        "title": "Cindrix Codex",
         "width": 1600,
         "height": 900,
         "minWidth": 1024,
@@ -39,7 +39,7 @@
       "icons/icon.ico"
     ],
     "category": "Game",
-    "shortDescription": "Cindrix TTRPG Codex",
+    "shortDescription": "Cindrix Codex",
     "longDescription": "An offline-first gamemaster workstation for tabletop roleplaying games: GM Screen reference, dice tray and GM tools."
   }
 }

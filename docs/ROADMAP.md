@@ -13,7 +13,9 @@ Status words: **verified** (checked by tests or by running it), **implemented**,
 | E | Markdown vault: discovery, frontmatter, links, backlinks, search, watcher, indexes | verified on Linux with the real Foundation (`crates/codex-vault`, `@cindrix/library-ui`); Windows checks run in CI |
 | F | Universalize GM functionality; GM screen to the approved design; print and PDF | proposed |
 
-**Program fundamentals (assigned 2026-12-31).** Eleven packages cut across these stages and are done first: 01 runtime, 02 vault, 03 documents, 04 identity and index, 05 authority, 06 library and game contracts, 07 workspace and configuration, 08 data integrity, 09 shared services, 10 extension framework, 11 testing. State is in the register. Cindrix Dev Lab is being consolidated into the Codex as a workspace that uses the same vault, documents and index; its audit follows its migration handoff.
+**Order of work (owner directive, 2026-12-31).** 1 fundamentals; 2 shared infrastructure; 3 branding, navigation, packaging; 4 universalize what came from Blackbox; 5 all of Catalyst; 6 LithoMark's long-form editor; 7 Dev Lab migration, with its AI; 8 reconcile and expand; 9 integration and Windows acceptance. Where this file disagrees with the [directive](decisions/2026-12-31-consolidated-owner-directive.md), the directive wins. "Deferred" below no longer applies to the Catalyst items.
+
+**Program fundamentals (assigned 2026-12-31).** Eleven packages cut across these stages and are done first: 01 runtime, 02 vault, 03 documents, 04 identity and index, 05 authority, 06 library and game contracts, 07 workspace and configuration, 08 data integrity, 09 shared services, 10 extension framework, 11 testing. State is in the register. Cindrix Dev Lab is being consolidated into the Codex as a workspace that uses the same vault, documents and index. It keeps its AI, and Codex Studio works without it.
 
 ## Deferred or outside this assignment
 

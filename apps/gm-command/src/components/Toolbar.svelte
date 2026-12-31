@@ -3,7 +3,6 @@
   import emblem from "../assets/codex-mark-128.png";
   import { campaign } from "../lib/campaign.svelte";
   import { ui } from "../lib/ui.svelte";
-  import EraSelect from "./EraSelect.svelte";
   import ModalMenu from "./ModalMenu.svelte";
   import { SHORTCUTS, shortcutLabel, type ShortcutAction } from "../lib/shortcuts";
 
@@ -77,7 +76,6 @@
       <span class="lbl lbl-3">Check</span>
     </button>
     <span class="toolbar__sep" aria-hidden="true"></span>
-    <EraSelect />
     <ModalMenu />
     <button type="button" class="tb-button" title={tip("Search all rules", "search")} aria-label="Search" data-testid="open-search" onclick={() => ui.openSearch()}>
       <Search size={18} aria-hidden="true" />

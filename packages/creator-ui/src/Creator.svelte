@@ -73,7 +73,7 @@
   <header class="top no-print">
     {#if !embedded}
       <img src={emblem} alt="" width="36" height="36" />
-      <h1>Cindrix TTRPG Codex Character Creator</h1>
+      <h1>Cindrix Codex Character Creator</h1>
     {/if}
     <div class="top__chars no-print">
       <RollOffer />

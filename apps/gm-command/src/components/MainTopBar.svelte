@@ -5,7 +5,6 @@
   import { settings } from "../lib/settings.svelte";
   import { ui } from "../lib/ui.svelte";
   import { campaign } from "../lib/campaign.svelte";
-  import EraSelect from "./EraSelect.svelte";
   import ModalMenu from "./ModalMenu.svelte";
 
   let { title }: { title: string } = $props();
@@ -17,7 +16,6 @@
   {#if campaign.undoAvailable}<button type="button" onclick={() => campaign.undoRemoval()}>Undo removal</button>{/if}
   {#if campaign.saveFailed}<span role="alert">Campaign not saved</span>{/if}
   <div class="top__actions" role="toolbar" aria-label="Tools">
-    <EraSelect />
     <ModalMenu />
     <button type="button" aria-label="Search" title="Search all rules" data-testid="open-search" onclick={() => ui.openSearch()}>
       <Search size={18} aria-hidden="true" /><span class="lbl lbl-1">Search</span>{#if hint("search")}<kbd>{hint("search")}</kbd>{/if}

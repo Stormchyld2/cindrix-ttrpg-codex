@@ -107,6 +107,8 @@ export interface Campaign extends Record<CollectionKey, Item[]> {
   name: string;
   /** F07.8 resource tier, shared with players in the campaign file. Ordinary is the occupation's kit. */
   resourceTier: Tier;
+  /** The game it plays. "" is any game: nothing of Blackbox is assumed. Older saves are Blackbox campaigns. */
+  game: "" | "blackbox";
   era: EraId;
   eraLabel: string;
   startDate: string;
@@ -149,7 +151,8 @@ export function emptyCampaign(): Campaign {
     name: "",
     id: uid(),
     resourceTier: "ordinary" as Tier,
-    era: "core" as EraId,
+    game: "" as Campaign["game"],
+    era: "signal-lost" as EraId,
     eraLabel: "",
     startDate: "",
     location: "",
@@ -276,7 +279,8 @@ export function normalizeCampaign(raw: unknown): Campaign {
     id: str(r.id) || base.id,
     resourceTier: RESOURCE_TIERS.includes(r.resourceTier as Tier) ? (r.resourceTier as Tier) : "ordinary",
     name: str(r.name),
-    era: isEra(r.era) ? r.era : base.era,
+    game: r.game === "" ? "" : "blackbox",
+    era: isEra(r.era) ? r.era : "core",
     eraLabel: str(r.eraLabel),
     startDate: str(r.startDate),
     location: str(r.location),
@@ -374,7 +378,7 @@ export function parseCampaignFile(text: string): { campaign: Campaign; images: u
     throw new Error("That file is not a campaign file.");
   }
   const d = data as { app?: unknown; version?: unknown; campaign?: unknown; images?: unknown };
-  if (!d || d.app !== "blackbox-gm-command" || !d.campaign) throw new Error("That file is not a Cindrix TTRPG Codex campaign.");
+  if (!d || d.app !== "blackbox-gm-command" || !d.campaign) throw new Error("That file is not a Cindrix Codex campaign.");
   if (d.version !== undefined && (typeof d.version !== "number" || !Number.isInteger(d.version) || d.version < 1 || d.version > SCHEMA_VERSION)) throw new Error("Unsupported campaign version. Open it with a compatible build.");
   if (typeof d.campaign !== "object" || Array.isArray(d.campaign)) throw new Error("Invalid campaign record.");
   const raw = d.campaign as Record<string, unknown>;

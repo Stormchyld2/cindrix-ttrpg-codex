@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/svelte";
 import { describe, expect, it, vi } from "vitest";
 import type { GameProfile } from "@cindrix/contracts";
-import { configure, CONTEXT_KEY, Extensions, moduleSettings, NoticeList, Notices, resolve, type Setting, startDurable, WorkContext, type Workspace } from "./index";
+import { configure, CONTEXT_KEY, Extensions, moduleSettings, NoticeList, Notices, resolve, type Setting, startDurable, WorkContext, type Screen } from "./index";
 
 describe("notices", () => {
   it("counts repeats, keeps errors when full, and can be dismissed", async () => {
@@ -137,18 +137,18 @@ describe("work context", () => {
 });
 
 describe("extension points", () => {
-  const w = (o: Partial<Workspace>): Workspace => ({ id: "w", label: "W", icon: null, view: null, order: 1, capability: "notes", ...o });
+  const w = (o: Partial<Screen>): Screen => ({ id: "w", workspace: "codex-studio", label: "W", icon: null, view: null, order: 1, capability: "notes", ...o });
   it("refuses duplicates, unknown capabilities, and game rules without an adapter in the build", () => {
     const e = new Extensions(() => ["game-x"]);
-    const code = (o: Partial<Workspace>) => e.workspaces.add(w(o)).map((d) => d.code);
+    const code = (o: Partial<Screen>) => e.screens.add(w(o)).map((d) => d.code);
     expect(code({})).toEqual([]);
-    expect(code({})).toEqual(["workspace.duplicate-id"]);
-    expect(code({ id: "a", capability: "nope" as never })).toEqual(["workspace.unknown-capability"]);
-    expect(code({ id: "b", capability: "encounters" })).toEqual(["workspace.needs-adapter"]);
-    expect(code({ id: "c", capability: "encounters", adapter: "game-y" })).toEqual(["workspace.adapter-not-in-build"]);
+    expect(code({})).toEqual(["screen.duplicate-id"]);
+    expect(code({ id: "a", capability: "nope" as never })).toEqual(["screen.unknown-capability"]);
+    expect(code({ id: "b", capability: "encounters" })).toEqual(["screen.needs-adapter"]);
+    expect(code({ id: "c", capability: "encounters", adapter: "game-y" })).toEqual(["screen.adapter-not-in-build"]);
     expect(code({ id: "d", capability: "encounters", adapter: "game-x", order: 0 })).toEqual([]);
-    expect(code({ id: "Bad Id" })).toEqual(["workspace.invalid-id"]);
-    expect(e.workspaces.list().map((x) => x.id)).toEqual(["d", "w"]);
+    expect(code({ id: "Bad Id" })).toEqual(["screen.invalid-id"]);
+    expect(e.screens.list().map((x) => x.id)).toEqual(["d", "w"]);
   });
   it("one failing diagnostic source does not hide the others", async () => {
     const e = new Extensions(() => []);

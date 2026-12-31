@@ -17,7 +17,7 @@
   <Modal title={panel.title} {onClose} width="760px">
     <div class="rm" data-testid="reference-modal-{id}">
       <div class="rm__bar">
-        <span class="rm__era" data-testid="reference-era">Era: {era.label}{era.id === "core" ? "" : ` (${era.status})`}</span>
+        <span class="rm__era" data-testid="reference-era">Blackbox rules, {era.label}</span>
         <button type="button" class="rm__pin" aria-pressed={pinned} data-testid="pin-toggle" onclick={() => settings.togglePinned(id)}>
           {#if pinned}<PinOff size={15} aria-hidden="true" /> Unpin from GM Screen{:else}<Pin size={15} aria-hidden="true" /> Pin as GM Screen column{/if}
         </button>

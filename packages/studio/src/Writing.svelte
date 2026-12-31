@@ -1,21 +1,28 @@
 <script lang="ts" module>
   import type { Place } from "./manuscript.svelte";
-  const places = new Map<string, Place>();
+  const key = (project: string) => `cindrix.codex:writing-place:${project}`;
+  /** Where the writer was in each project, also after the program was closed. */
+  const places = {
+    get(project: string): Place | null { try { const p = JSON.parse(localStorage.getItem(key(project)) ?? "null"); return typeof p?.chapter === "string" && typeof p.scene === "string" ? p : null; } catch { return null; } },
+    set(project: string, p: Place) { try { localStorage.setItem(key(project), JSON.stringify(p)); } catch { /* It opens at the first chapter. */ } },
+  };
 </script>
 
 <script lang="ts">
   /** Long-form writing: the manuscript's chapters, the page, and what was planned for it. */
   import { Modal } from "@blackbox/shared-ui";
-  import { Archive, ArrowDown, ArrowUp, ChevronLeft, Copy, Download, FilePlus2, History, Maximize2, Minimize2, Plus, Search, Share, Users } from "lucide-svelte";
+  import { Archive, ArrowDown, ArrowUp, ChevronLeft, Copy, Download, FilePlus2, History, Maximize2, Minimize2, Plus, Search, Settings, Share, Users } from "lucide-svelte";
   import { onDestroy, tick, untrack } from "svelte";
   import { message } from "./client";
   import Comments from "./Comments.svelte";
   import ExportDialog from "./ExportDialog.svelte";
   import ImportManuscript from "./ImportManuscript.svelte";
-  import { type Chapter, Manuscript, type SceneStatus, type SceneType } from "./manuscript.svelte";
+  import { type Chapter, Manuscript } from "./manuscript.svelte";
+  import ManuscriptSettings, { type ProjectSettings } from "./ManuscriptSettings.svelte";
   import References from "./References.svelte";
   import RecoveryDialog from "./RecoveryDialog.svelte";
   import ReviewDialog from "./ReviewDialog.svelte";
+  import SceneCard from "./SceneCard.svelte";
   import VersionsDialog from "./VersionsDialog.svelte";
   import ProseEditor, { type ProseHandle } from "./ProseEditor.svelte";
   import { countWords, findInText, type Hit, textOf } from "./proseSearch";
@@ -28,12 +35,23 @@
   let handle = $state<ProseHandle>();
   let focus = $state(false);
   let problem = $state("");
-  let dialog = $state<"" | "chapter" | "scene" | "export" | "versions" | "back" | "reviews" | "import">("");
+  let dialog = $state<"" | "chapter" | "scene" | "export" | "versions" | "back" | "reviews" | "import" | "settings">("");
   let beside = $state<"plan" | "comments" | "references">("plan");
   let form = $state({ title: "", synopsis: "" });
   let finding = $state(false);
   let find = $state({ text: "", with: "", exact: false, count: 0 });
   let goal = $state("");
+  let about = $state.raw<ProjectSettings | null>(null);
+  void untrack(() => studio.do<ProjectSettings>("get_project_settings")).then((s) => (about = s), () => {});
+  /** About 250 words to a page, as Catalyst counted. */
+  const pages = $derived(Math.max(1, Math.round((m.stats?.project_words ?? 0) / 250)));
+  const before = $derived.by(() => {
+    const all = m.chapters.flatMap((c) => m.scenes(c.id).map((s) => ({ chapter: c, scene: s })));
+    const at = all.findIndex((x) => (place?.scene ? x.scene.id === place.scene : x.chapter.id === place?.chapter));
+    const p = all[at - 1];
+    const text = p && (p.scene.synopsis || (p.chapter.id !== place?.chapter && p.chapter.synopsis));
+    return text ? { title: p.scene.title, text } : null;
+  });
   const place = $derived(m.place);
   const list = $derived(m.scenes(place?.chapter ?? ""));
   const words = $derived(countWords(m.draft));
@@ -43,7 +61,8 @@
 
   void m.load().then(async () => {
     const was = places.get(project), first = m.chapters.find((c) => !c.is_part);
-    const at = was && m.chapters.some((c) => c.id === was.chapter) ? was : first && choice(first);
+    const there = was && m.chapters.find((c) => c.id === was.chapter);
+    const at = there ? (was!.scene && m.scenes(there.id).some((s) => s.id === was!.scene) ? was! : choice(there)) : first && choice(first);
     if (at) await run(() => m.go(at));
   });
   /** A chapter that keeps a file for each scene is written scene by scene. */
@@ -97,7 +116,7 @@
 <section class="st writing" class:focus data-testid="writing" aria-label="Writing" onkeydown={keys}>
   {#if !focus}
     <aside class="chapters" aria-label="Chapters">
-      <div class="row head"><h2>{studio.current?.name}</h2><button type="button" class="btn icon push" title="New chapter" aria-label="New chapter" data-testid="new-chapter" onclick={() => { form = { title: "", synopsis: "" }; dialog = "chapter"; }}><FilePlus2 size={15} aria-hidden="true" /></button></div>
+      <div class="row head"><h2>{studio.current?.name}</h2><button type="button" class="btn icon push" title="About this manuscript" aria-label="About this manuscript" data-testid="manuscript-about" onclick={() => (dialog = "settings")}><Settings size={15} aria-hidden="true" /></button><button type="button" class="btn icon" title="New chapter" aria-label="New chapter" data-testid="new-chapter" onclick={() => { form = { title: "", synopsis: "" }; dialog = "chapter"; }}><FilePlus2 size={15} aria-hidden="true" /></button></div>
       <ol class="scroll">
         {#each m.chapters as c, i (c.id)}
           <li class:part={c.is_part}>
@@ -113,7 +132,7 @@
       {#if m.stats}
         {@const st = m.stats}
         <div class="stats">
-          <div><strong>{st.project_words.toLocaleString()}</strong> words in all</div>
+          <div><strong>{st.project_words.toLocaleString()}</strong> {about?.word_target ? `of ${about.word_target.toLocaleString()} words` : "words in all"}{#if studio.current?.project_type === "screenplay"} · about {pages}{about?.target_page_count ? ` of ${about.target_page_count}` : ""} pages{/if}</div>
           <div><strong>{st.today_words.toLocaleString()}</strong> today{#if st.daily_goal}{" "}of {st.daily_goal.toLocaleString()}{/if}{#if st.streak > 1} · {st.streak} days in a row{/if}</div>
           {#if st.daily_goal}<progress max={st.daily_goal} value={Math.min(st.today_words, st.daily_goal)} aria-label="Today's goal"></progress>{/if}
           <form class="row" onsubmit={(e) => { e.preventDefault(); void run(() => m.setGoal(Math.max(0, Math.round(+goal) || 0))).then(() => (goal = "")); }}><input inputmode="numeric" bind:value={goal} aria-label="Daily goal in words" placeholder="Daily goal: {st.daily_goal || "none"}" /><button class="btn" disabled={!goal.trim()}>Set</button></form>
@@ -170,17 +189,14 @@
       {:else if beside === "references"}<References {studio} document={m.file?.document ?? null} text={textOf(m.draft)} {onPage} />
       {:else}
         <div class="row"><label class="check"><input type="checkbox" checked={m.chapter.locked} data-testid="chapter-lock" onchange={(e) => run(() => m.mark("locked", e.currentTarget.checked))} /> Locked</label><label class="check"><input type="checkbox" checked={m.chapter.is_part} data-testid="chapter-part" onchange={(e) => run(() => m.mark("part", e.currentTarget.checked))} /> Opens a part</label></div>
-        {#if m.chapter.synopsis}<h3>Chapter</h3><p>{m.chapter.synopsis}</p>{/if}
+        {#if m.file?.document && !m.chapter.locked}{#key m.chapter.id}
+          <label class="field">Chapter<input value={m.chapter.title} data-testid="chapter-rename" onchange={(e) => { const box = e.currentTarget; void run(() => m.rename("chapter", place!.chapter, box.value)).then((ok) => { if (!ok && m.chapter) box.value = m.chapter.title; }); }} /></label>
+          <textarea rows="2" value={m.chapter.synopsis ?? ""} aria-label="What happens in the chapter" placeholder="What happens in the chapter" onchange={(e) => { const t = e.currentTarget.value; void run(() => m.summarize(place!.chapter, t)); }}></textarea>{/key}
+        {:else if m.chapter.synopsis}<h3>Chapter</h3><p>{m.chapter.synopsis}</p>{/if}
+        {#if before}<details><summary>Before this: {before.title}</summary><p class="synopsis">{before.text}</p></details>{/if}
         <div class="row"><h3>Scenes</h3><button type="button" class="btn icon push" aria-label="New scene" title="New scene" onclick={() => { form = { title: "", synopsis: "" }; dialog = "scene"; }}><Plus size={14} aria-hidden="true" /></button></div>
-        {#each list as s (s.id)}
-          <div class="card stack">
-            <strong>{s.title}</strong>
-            {#if s.synopsis}<p class="synopsis">{s.synopsis}</p>{/if}
-            {#if m.data?.beats_by_scene[s.id]?.length}<ul>{#each m.data.beats_by_scene[s.id] as b (b.id)}<li>{b.content}</li>{/each}</ul>{/if}
-            <div class="row"><select aria-label="State of {s.title}" value={s.scene_status} onchange={(e) => run(() => m.describe(s.id, { scene_status: e.currentTarget.value as SceneStatus }))}><option value="draft">Draft</option><option value="revised">Revised</option><option value="final">Final</option></select>
-              <select aria-label="Kind of {s.title}" value={s.scene_type} onchange={(e) => run(() => m.describe(s.id, { scene_type: e.currentTarget.value as SceneType }))}><option value="normal">In the book</option><option value="notes">Notes</option><option value="todo">To do</option><option value="unused">Unused</option></select></div>
-          </div>
-        {/each}
+        {#each list as s, i (s.id)}<SceneCard {m} scene={s} index={i} count={list.length} beats={m.data?.beats_by_scene[s.id] ?? []} own={!!m.file?.by_scene} {run} />{/each}
+        {#if m.file?.path && !m.chapter.locked}<button type="button" class="btn" data-testid="separate" onclick={() => run(() => m.separate(place!.chapter))}>Give each scene its own file</button><small>Then scenes can be named, moved and set aside one by one.</small>{/if}
       {/if}
     </aside>
   {/if}
@@ -188,6 +204,7 @@
 
 {#if dialog === "export"}
   <ExportDialog {studio} {print} name={studio.current?.name ?? "Manuscript"} chapters={m.chapters.map((c) => ({ id: c.id, title: c.title }))} ready={() => m.settle()} onClose={() => (dialog = "")} />
+{:else if dialog === "settings"}<ManuscriptSettings {studio} onClose={() => (dialog = "")} onSaved={(s) => (about = s)} />
 {:else if dialog === "versions" && m.source}<VersionsDialog {studio} path={m.source} title={m.scene?.title ?? m.chapter?.title ?? ""} onClose={() => (dialog = "")} onRestored={() => void run(() => m.reread())} />
 {:else if dialog === "reviews"}<ReviewDialog {studio} chapters={m.chapters.map((c) => ({ id: c.id, title: c.title }))} ready={() => m.settle()} onClose={() => (dialog = "")} onChanged={() => void run(() => m.reread())} />
 {:else if dialog === "import"}<ImportManuscript {studio} ready={() => m.settle()} onClose={() => (dialog = "")} onDone={() => void m.load()} />
@@ -232,8 +249,6 @@
   .plan { display: grid; align-content: start; gap: var(--space-3); padding: var(--space-3); border-left: 1px solid var(--color-line); background: var(--color-panel); }
   .beside { flex-wrap: nowrap; gap: 4px; }
   .beside .btn { flex: 1; min-height: 30px; padding: 0 4px; font-size: var(--text-xs); }
-  .plan .card { padding: var(--space-3); }
-  .plan ul { padding-left: 1.2em; }
   .synopsis { color: var(--color-text-muted); white-space: pre-wrap; }
   .hit { display: block; padding: 6px 8px; font-size: var(--text-sm); }
   .hit small { display: block; }

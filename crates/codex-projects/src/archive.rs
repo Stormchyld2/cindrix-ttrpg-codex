@@ -68,6 +68,7 @@ pub fn archive(root: &Path, project: Uuid, path: &str, hash: &str) -> Result<Str
 }
 pub fn put_back(root: &Path, project: Uuid, path: &str, hash: &str) -> Result<String, String> {
     if !path.starts_with("Archive/") { return Err("It is not archived.".into()); }
+    if path.starts_with("Archive/Scenes/") { return crate::arrange::return_scene(root, project, path, hash); }
     let at = go(root, path, hash, "Archive/", "")?;
     outline::follow(root, project, false)?;
     Ok(at)

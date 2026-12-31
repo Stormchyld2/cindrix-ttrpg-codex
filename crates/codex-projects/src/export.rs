@@ -21,7 +21,7 @@ pub const FOLDER: &str = "Exports & Print";
 
 #[derive(Clone, Copy, Debug, PartialEq, Deserialize)]
 #[serde(rename_all = "lowercase")]
-pub enum Format { Markdown, Text, Html, Docx, Epub, Longform, Scrivener }
+pub enum Format { Markdown, Text, Html, Docx, Epub, Longform, Scrivener, Novelwriter }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Deserialize)]
 #[serde(rename_all = "lowercase")]
@@ -42,6 +42,10 @@ pub struct Options {
     #[serde(default)] pub headings: Heading,
     #[serde(default)] pub scene_titles: bool,
     #[serde(default)] pub synopses: bool,
+    /// Only what happens, scene by scene, without the text.
+    #[serde(default)] pub treatment: bool,
+    /// Address, telephone and mail for the first page of a manuscript for editors.
+    #[serde(default)] pub contact: String,
     /// Standard manuscript format: Times New Roman 12, double spaced, a running header. Otherwise set for reading.
     #[serde(default)] pub submission: bool,
     #[serde(default)] pub a4: bool,
@@ -50,6 +54,7 @@ pub struct Options {
     /// A file with that name may be replaced.
     #[serde(default)] pub replace: bool,
 }
+impl Options { fn with_plans(&self) -> bool { self.synopses || self.treatment } }
 #[derive(Debug, Serialize)]
 pub struct Exported { pub path: String, pub bytes: u64, pub words: usize, pub parts: usize, pub left_out: Vec<String> }
 
@@ -215,12 +220,13 @@ impl Book<'_> {
                     if s.prose.as_deref().is_some_and(|p| !p.trim().is_empty()) { self.left_out.insert(format!("{}: \"{}\" is not marked as part of the book", c.title, s.title)); }
                     continue;
                 }
-                let md = prose::to_markdown(s.prose.as_deref().unwrap_or(""));
+                let md = if self.o.treatment { String::new() } else { prose::to_markdown(s.prose.as_deref().unwrap_or("")) };
                 let nodes = self.nodes(root, Path::new(&c.title), &md);
+                if self.o.treatment && s.synopsis.as_deref().is_none_or(|t| t.trim().is_empty()) { self.left_out.insert(format!("{}: \"{}\" has no summary", c.title, s.title)); }
                 scenes.push(Scene { title: s.title.clone(), synopsis: s.synopsis.clone().unwrap_or_default(), nodes });
             }
             // A scene that is only planned is not in the book, unless its plan was asked for.
-            scenes.retain(|s| !s.nodes.is_empty() || (self.o.synopses && !s.synopsis.trim().is_empty()));
+            scenes.retain(|s| !s.nodes.is_empty() || (self.o.with_plans() && !s.synopsis.trim().is_empty()));
             self.parts.push(Part { title: c.title.clone(), is_part: c.is_part, synopsis: c.synopsis.clone().unwrap_or_default(), scenes });
         }
         Ok(())
@@ -234,18 +240,21 @@ impl Book<'_> {
             match self.o.headings { Heading::Title => p.title.clone(), Heading::Number => format!("Chapter {n}"), Heading::Both => format!("Chapter {n}: {}", p.title), Heading::None => String::new() }
         }).collect()
     }
+    fn contact(&self) -> impl Iterator<Item = &str> { self.o.contact.lines().map(str::trim).filter(|l| self.o.submission && !l.is_empty()) }
     fn words(&self) -> usize {
         self.parts.iter().flat_map(|p| &p.scenes).map(|s| words(&s.nodes)).sum()
     }
     /// The blocks of a part in order, with breaks between scenes and what else was asked for.
     fn flow(&self, p: &Part) -> Vec<Node> {
+        let plans = self.o.with_plans();
+        let slant = if self.o.treatment { "span" } else { "em" };
         let el = |tag, text: &str| El { tag, align: None, href: None, start: None, kids: vec![Text(text.into())] };
         let mut out = vec![];
-        if self.o.synopses && !p.synopsis.trim().is_empty() { out.push(El { tag: "p", align: None, href: None, start: None, kids: vec![el("em", p.synopsis.trim())] }) }
+        if plans && !p.synopsis.trim().is_empty() { out.push(El { tag: "p", align: None, href: None, start: None, kids: vec![el(slant, p.synopsis.trim())] }) }
         for (i, s) in p.scenes.iter().enumerate() {
-            if self.o.scene_titles && !s.title.is_empty() { out.push(el("h2", &s.title)) }
+            if (self.o.scene_titles || self.o.treatment) && !s.title.is_empty() { out.push(el("h2", &s.title)) }
             else if i > 0 { out.push(El { tag: "hr", align: None, href: None, start: None, kids: vec![] }) }
-            if self.o.synopses && !s.synopsis.trim().is_empty() { out.push(El { tag: "p", align: None, href: None, start: None, kids: vec![el("em", s.synopsis.trim())] }) }
+            if plans && !s.synopsis.trim().is_empty() { out.push(El { tag: "p", align: None, href: None, start: None, kids: vec![el(slant, s.synopsis.trim())] }) }
             out.extend(s.nodes.iter().cloned());
         }
         out
@@ -289,7 +298,9 @@ impl Book<'_> {
         body
     }
     fn to_html(&self) -> String {
-        let mut body = format!("<h1 class=\"title\">{}</h1>\n", xml(&self.o.title));
+        let contact = self.contact().map(xml).collect::<Vec<_>>().join("<br/>");
+        let mut body = if contact.is_empty() { String::new() } else { format!("<address>{contact}</address>\n") };
+        body += &format!("<h1 class=\"title\">{}</h1>\n", xml(&self.o.title));
         if !self.o.author.trim().is_empty() { let _ = writeln!(body, "<p class=\"author\">{}</p>", xml(self.o.author.trim())); }
         body += &self.sections();
         format!("<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\"/>\n<meta name=\"viewport\" content=\"width=device-width\"/>\n<title>{}</title>\n<style>\n{}</style>\n</head>\n<body>\n{body}</body>\n</html>\n", xml(&self.o.title), self.css())
@@ -379,6 +390,7 @@ impl Book<'_> {
 
     fn to_docx(&self) -> Result<Vec<u8>> {
         let mut d = Docx { book: self, body: String::new(), links: vec![], lists: 0, lists_xml: String::new(), drawings: 0 };
+        for l in self.contact() { d.para("Contact", None, &[Text(l.into())], ""); }
         d.para("Title", None, &[Text(self.o.title.clone())], "");
         if !self.o.author.trim().is_empty() { d.para("Author", None, &[Text(self.o.author.trim().into())], ""); }
         if self.o.submission { d.para("Author", None, &[Text(match self.words() { n if n < 1000 => format!("{n} words"), n => format!("About {} words", (n + 50) / 100 * 100) })], ""); }
@@ -397,6 +409,7 @@ impl Book<'_> {
         let style = |id: &str, name: &str, based: &str, p: &str, r: &str| format!("<w:style w:type=\"paragraph\" w:styleId=\"{id}\"><w:name w:val=\"{name}\"/>{}<w:pPr>{p}</w:pPr><w:rPr>{r}</w:rPr></w:style>", if based.is_empty() { String::new() } else { format!("<w:basedOn w:val=\"{based}\"/>") });
         let mut styles = format!("<w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii=\"{font}\" w:hAnsi=\"{font}\" w:cs=\"{font}\" w:eastAsia=\"{font}\"/><w:sz w:val=\"{size}\"/><w:szCs w:val=\"{size}\"/><w:lang w:val=\"en-US\"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:widowControl/><w:spacing w:after=\"{after}\" w:line=\"{line}\" w:lineRule=\"auto\"/></w:pPr></w:pPrDefault></w:docDefaults><w:style w:type=\"paragraph\" w:default=\"1\" w:styleId=\"Normal\"><w:name w:val=\"Normal\"/></w:style>");
         styles += &style("BodyText", "Body Text", "Normal", &format!("<w:ind w:firstLine=\"{indent}\"/>"), "");
+        styles += &style("Contact", "Contact", "Normal", "<w:spacing w:line=\"240\" w:lineRule=\"auto\"/>", "");
         styles += &style("FirstParagraph", "First Paragraph", "Normal", "", "");
         styles += &style("Title", "Title", "Normal", &format!("<w:spacing w:before=\"{}\" w:after=\"240\"/><w:jc w:val=\"center\"/>", if self.o.pages.is_empty() { 4000 } else { 0 }), if self.o.submission { "" } else { "<w:b/><w:sz w:val=\"40\"/>" });
         styles += &style("Author", "Author", "Normal", "<w:jc w:val=\"center\"/>", "");
@@ -483,6 +496,31 @@ impl Book<'_> {
         let safe = Path::new(&relative).components().all(|c| matches!(c, std::path::Component::Normal(_)));
         if !safe { return Err(format!("The picture {} is outside the page's own folder, so it cannot be copied beside the text.", p.source)) }
         write(&dir.join(relative), &p.bytes)
+    }
+    /// novelWriter: a project file and a text file for each chapter and scene.
+    fn to_novelwriter(&self, dir: &Path) -> Result<()> {
+        use crate::parsers::novelwriter::{format as nw, markup::html_to_nw};
+        let line = |t: &str| t.split_whitespace().collect::<Vec<_>>().join(" ");
+        let item = |parent: &str, root: &str, order: usize, kind: &str, heading: &str, name: &str| nw::NwItem { handle: nw::new_handle(), parent: parent.into(), root: root.into(), order, item_type: kind.into(), class: "NOVEL".into(), layout: "DOCUMENT".into(), heading: heading.into(), name: line(name), status: "s000000".into() };
+        let mut top = item("None", "", 0, "ROOT", "H0", "Novel");
+        top.root = top.handle.clone();
+        let root = top.handle.clone();
+        let mut items = vec![top];
+        let put = |items: &mut Vec<nw::NwItem>, i: nw::NwItem, body: &str| { let r = write(&dir.join("content").join(format!("{}.nwd", i.handle)), nw::write_document(&i, body).as_bytes()); items.push(i); r };
+        let about = |s: &str| s.lines().map(line).filter(|l| !l.is_empty()).map(|l| format!("%Synopsis: {l}\n")).collect::<String>();
+        for (n, p) in self.parts.iter().enumerate() {
+            let level = if p.is_part { 1 } else { 2 };
+            let c = item(&root, &root, n, "FILE", &format!("H{level}"), &p.title);
+            let parent = c.handle.clone();
+            put(&mut items, c, &format!("{} {}\n\n{}", "#".repeat(level), line(&p.title), about(&p.synopsis)))?;
+            for (k, s) in p.scenes.iter().enumerate() {
+                let title = if s.title.trim().is_empty() { format!("Scene {}", k + 1) } else { s.title.clone() };
+                let mut html = String::new();
+                self.html(&s.nodes, &mut html, &|_, _| String::new());
+                put(&mut items, item(&parent, &root, k, "FILE", "H3", &title), &format!("### {}\n\n{}\n{}", line(&title), about(&s.synopsis), html_to_nw(&html)))?;
+            }
+        }
+        write(&dir.join("nwProject.nwx"), nw::write_nwx(&nw::Nwx { id: Uuid::new_v4().to_string(), name: self.o.title.clone(), author: self.o.author.trim().into(), items }).as_bytes())
     }
     fn to_scrivener(&self, dir: &Path, name: &str) -> Result<()> {
         let now = chrono::Utc::now().format("%Y-%m-%d %H:%M:%S +0000").to_string();
@@ -685,7 +723,7 @@ fn write(path: &Path, bytes: &[u8]) -> Result<()> {
 fn read<'a>(root: &Path, id: String, o: &'a Options) -> Result<Book<'a>> {
     let mut book = Book { o, parts: vec![], pictures: vec![], left_out: BTreeSet::new() };
     book.read(root, id)?;
-    if book.parts.is_empty() || book.words() == 0 && !o.synopses && book.pictures.is_empty() {
+    if book.parts.is_empty() || book.words() == 0 && !o.with_plans() && book.pictures.is_empty() {
         return Err(if book.left_out.is_empty() { "There is no text to export yet.".into() } else { format!("Nothing is left to export. Left out: {}.", book.left_out.iter().cloned().collect::<Vec<_>>().join("; ")) });
     }
     Ok(book)
@@ -701,21 +739,21 @@ pub fn for_print(root: &Path, id: String, o: &Options) -> Result<Printed> {
 pub fn export(root: &Path, id: String, o: &Options) -> Result<Exported> {
     let name = file_name(&o.name)?;
     let mut book = read(root, id, o)?;
-    if !book.pictures.is_empty() && matches!(o.format, Format::Text | Format::Scrivener) { book.left_out.insert(format!("{} pictures: this format has none here", book.pictures.len())); }
-    let end = match o.format { Format::Markdown => "md", Format::Text => "txt", Format::Html => "html", Format::Docx => "docx", Format::Epub => "epub", Format::Longform => "", Format::Scrivener => "scriv" };
-    let file = if end.is_empty() { format!("{name} (Longform)") } else { format!("{name}.{end}") };
+    if !book.pictures.is_empty() && matches!(o.format, Format::Text | Format::Scrivener | Format::Novelwriter) { book.left_out.insert(format!("{} pictures: this format has none here", book.pictures.len())); }
+    let end = match o.format { Format::Markdown => "md", Format::Text => "txt", Format::Html => "html", Format::Docx => "docx", Format::Epub => "epub", Format::Longform => "", Format::Scrivener => "scriv", Format::Novelwriter => "" };
+    let file = if o.format == Format::Novelwriter { format!("{name} (novelWriter)") } else if end.is_empty() { format!("{name} (Longform)") } else { format!("{name}.{end}") };
     let folder = root.join(FOLDER);
     std::fs::create_dir_all(&folder).map_err(|e| format!("The folder for exports could not be made: {e}"))?;
     if std::fs::symlink_metadata(&folder).is_ok_and(|m| m.file_type().is_symlink()) { return Err(format!("{FOLDER} is a link to another place, so nothing is written there.")) }
     let target = folder.join(&file);
     if target.exists() && !o.replace { return Err(format!("There is already a file named {file}.")) }
     match o.format {
-        Format::Longform | Format::Scrivener => {
+        Format::Longform | Format::Scrivener | Format::Novelwriter => {
             // Made beside its place and moved there whole. An earlier one is set aside, not deleted.
             let work = tempfile::Builder::new().prefix(".export-").tempdir_in(&folder).map_err(|e| e.to_string())?;
             let made = work.path().join("made");
             std::fs::create_dir(&made).map_err(|e| e.to_string())?;
-            if o.format == Format::Longform { book.to_longform(&made)? } else { book.to_scrivener(&made, &name)? }
+            match o.format { Format::Longform => book.to_longform(&made)?, Format::Novelwriter => book.to_novelwriter(&made)?, _ => book.to_scrivener(&made, &name)? }
             if target.exists() {
                 let old = folder.join(format!("{file} (before {})", chrono::Local::now().format("%Y-%m-%d %H.%M.%S")));
                 std::fs::rename(&target, &old).map_err(|e| format!("The earlier export could not be set aside: {e}"))?;
@@ -741,7 +779,7 @@ pub fn list(root: &Path) -> Result<Vec<Made>> {
     let Ok(dir) = std::fs::read_dir(root.join(FOLDER)) else { return Ok(vec![]) };
     let mut all: Vec<Made> = dir.flatten().filter_map(|e| {
         let name = e.file_name().to_string_lossy().into_owned();
-        let known = ["md", "txt", "html", "docx", "epub", "scriv"].iter().any(|x| name.ends_with(&format!(".{x}"))) || name.ends_with(" (Longform)");
+        let known = ["md", "txt", "html", "docx", "epub", "scriv"].iter().any(|x| name.ends_with(&format!(".{x}"))) || name.ends_with(" (Longform)") || name.ends_with(" (novelWriter)");
         let modified = e.metadata().ok()?.modified().ok()?.duration_since(std::time::UNIX_EPOCH).ok()?.as_millis() as u64;
         (known && !name.starts_with('.')).then(|| Made { path: format!("{FOLDER}/{name}"), modified })
     }).collect();
@@ -753,7 +791,7 @@ pub fn list(root: &Path) -> Result<Vec<Made>> {
 mod tests {
     use super::*;
     use crate::api::Projects;
-    use serde_json::json;
+    use serde_json::{json, Value};
     use std::io::Read;
 
     fn unzip(path: &Path, name: &str) -> String {
@@ -814,6 +852,34 @@ mod tests {
         assert!(std::fs::read_dir(root.join(FOLDER)).unwrap().flatten().any(|e| e.file_name().to_string_lossy().contains("(before ")), "the earlier folder is kept");
         assert!(!p.call_in(id, "list_exports", &json!({})).unwrap().as_array().unwrap().is_empty());
         for bad in ["", "..", "CON", "///"] { assert!(go("text", json!({ "name": bad })).is_err(), "{bad}"); }
+    }
+
+    #[test]
+    fn a_novelwriter_project_comes_back_as_it_was_and_a_treatment_has_only_what_happens() {
+        let home = tempfile::tempdir().unwrap();
+        let p = Projects::new(&home.path().join("data"));
+        let make = |n: &str| p.call("create_project", &json!({ "path": home.path().join(n), "title": n, "kind": "novel" })).unwrap()["id"].as_str().unwrap().to_string();
+        let id = make("Tide");
+        let go = |id: &str, op: &str, a: Value| p.call_in(id, op, &a).unwrap_or_else(|e| panic!("{op}: {e}"));
+        go(&id, "create_chapter", json!({ "title": "The Bell", "synopsis": "" }));
+        let m = go(&id, "create_scene", json!({ "chapter": "The Bell", "title": "Gate", "synopsis": "Mira waits." }));
+        let scene = m["scenes_by_chapter"].as_object().unwrap().values().next().unwrap()[0]["id"].clone();
+        go(&id, "save_scene", json!({ "scene": scene, "html": "<p>It <strong>rang</strong> &amp; rang.</p><p>Twice.</p>", "before": null }));
+        let options = |f: &str, treatment: bool| json!({ "options": { "format": f, "name": "Out", "title": "Tide", "treatment": treatment, "submission": true, "contact": "Ann Lee\n1 Quay" } });
+        let made = go(&id, "export", options("novelwriter", false));
+        assert_eq!((made["path"].as_str(), made["left_out"].as_array().unwrap().len()), (Some("Exports & Print/Out (novelWriter)"), 0));
+
+        let other = make("Again");
+        let from = home.path().join("Tide/Exports & Print/Out (novelWriter)");
+        go(&other, "import_manuscript", json!({ "path": from }));
+        let m = go(&other, "get_manuscript", json!({}));
+        assert_eq!(m["chapters"][0]["title"], "The Bell");
+        let s = &m["scenes_by_chapter"][m["chapters"][0]["id"].as_str().unwrap()][0];
+        assert_eq!((s["title"].as_str(), s["synopsis"].as_str(), s["prose"].as_str()), (Some("Gate"), Some("Mira waits."), Some("<p>It <strong>rang</strong> &amp; rang.</p><p>Twice.</p>")));
+
+        go(&id, "export", options("html", true));
+        let page = std::fs::read_to_string(home.path().join("Tide/Exports & Print/Out.html")).unwrap();
+        assert!(page.contains("Mira waits.") && page.contains("Gate") && !page.contains("rang") && page.contains("Ann Lee<br/>1 Quay"), "{page}");
     }
 
     #[test]

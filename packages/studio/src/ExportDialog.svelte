@@ -1,7 +1,7 @@
 <script lang="ts" module>
   /** What was chosen last, for each project, while the application runs. */
   const last = new Map<string, { format: Format; author: string; a4: boolean; headings: string }>();
-  export type Format = "docx" | "epub" | "html" | "markdown" | "text" | "longform" | "scrivener";
+  export type Format = "docx" | "epub" | "html" | "markdown" | "text" | "longform" | "scrivener" | "novelwriter";
 </script>
 
 <script lang="ts">
@@ -10,6 +10,7 @@
   import { FolderOpen, Printer } from "lucide-svelte";
   import { untrack } from "svelte";
   import { message } from "./client";
+  import { authorOf } from "./ManuscriptSettings.svelte";
   import type { Studio } from "./studio.svelte";
 
   export interface Scope { id: string; label: string; pages: string[] }
@@ -18,7 +19,7 @@
   const manuscript = untrack(() => !scopes.length);
   const was = untrack(() => last.get(studio.open?.id ?? ""));
   let format = $state<Format>(was?.format ?? "docx");
-  let form = $state(untrack(() => ({ name, title: name, author: was?.author ?? "", headings: was?.headings ?? "title", sceneTitles: false, synopses: false, submission: manuscript, a4: was?.a4 ?? false, forPlayers: false })));
+  let form = $state(untrack(() => ({ name, title: name, author: was?.author ?? "", headings: was?.headings ?? "title", sceneTitles: false, synopses: false, treatment: false, contact: "", submission: manuscript, a4: was?.a4 ?? false, forPlayers: false })));
   let scope = $state(untrack(() => scopes[0]?.id ?? ""));
   let left = $state<Record<string, boolean>>({});
   let busy = $state(false);
@@ -33,6 +34,7 @@
     { id: "text", label: "Plain text", about: "Words only" },
     { id: "longform", label: "Longform", about: "A folder for Obsidian's Longform plugin", book: true },
     { id: "scrivener", label: "Scrivener", about: "A Scrivener project", book: true },
+    { id: "novelwriter", label: "novelWriter", about: "A novelWriter project", book: true },
   ];
   const styled = $derived(["docx", "epub", "html"].includes(format));
   const pages = $derived(scopes.find((s) => s.id === scope)?.pages ?? []);
@@ -41,6 +43,7 @@
   const again = $derived(error.startsWith("There is already a file"));
   const load = () => studio.do<{ path: string; modified: number }[]>("list_exports").then((l) => (made = l.slice(0, 6)), () => {});
   void load();
+  void untrack(() => authorOf(studio)).then((a) => { form.author ||= a.name; form.contact = a.contact; }, () => {});
 
   async function run(f: () => Promise<void>) {
     busy = true; error = ""; done = null;
@@ -73,6 +76,7 @@
       {#if manuscript}
         <label class="check"><input type="checkbox" bind:checked={form.sceneTitles} /> Scene titles</label>
         <label class="check"><input type="checkbox" bind:checked={form.synopses} /> Summaries</label>
+        <label class="check"><input type="checkbox" bind:checked={form.treatment} data-testid="export-treatment" /> Treatment: only what happens, without the text</label>
         {#if styled}<label class="check"><input type="checkbox" bind:checked={form.submission} /> Manuscript format: double spaced, for editors</label>{/if}
       {:else}<label class="check"><input type="checkbox" bind:checked={form.forPlayers} data-testid="export-players" /> For players: leave out what is marked for the Gamemaster</label>{/if}
       {#if format === "docx"}<label class="check"><input type="checkbox" bind:checked={form.a4} /> A4 paper instead of Letter</label>{/if}

@@ -3,7 +3,7 @@
  * Writes the notices of everything that is in the shipped program: npm packages the interface depends on, Rust crates of
  * the shell on Windows and Linux, and code, sounds and fonts taken into this repository.
  *
- *   node scripts/third-party.mjs          write apps/gm-command/public/THIRD-PARTY-NOTICES.txt
+ *   node scripts/third-party.mjs          write apps/gm-command/src/THIRD-PARTY-NOTICES.txt
  *   node scripts/third-party.mjs --check  fail when a dependency changed since it was written
  */
 import { createHash } from "node:crypto";
@@ -13,7 +13,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
-const at = join(root, "apps/gm-command/public/THIRD-PARTY-NOTICES.txt");
+const at = join(root, "apps/gm-command/src/THIRD-PARTY-NOTICES.txt");
 const shell = join(root, "apps/gm-command/src-tauri");
 const text = (p) => readFileSync(p, "utf8").replace(/\r\n/g, "\n").trim();
 const stamp = createHash("sha256").update(text(join(root, "package-lock.json"))).update(text(join(shell, "Cargo.lock"))).digest("hex").slice(0, 24);

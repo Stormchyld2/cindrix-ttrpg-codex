@@ -69,7 +69,7 @@
   }
   let notices = $state("");
   async function showNotices() {
-    try { const r = await fetch("/THIRD-PARTY-NOTICES.txt"); if (!r.ok) throw new Error(String(r.status)); notices = await r.text(); }
+    try { notices = (await import("../THIRD-PARTY-NOTICES.txt?raw")).default; }
     catch (e) { notices = `The licences could not be read (${(e as Error).message}). They are in THIRD-PARTY-NOTICES.txt in the program's source.`; }
   }
   let tab = $state<string>(untrack(() => (TABS.some((t) => t.id === initialTab) ? initialTab : "appearance")));

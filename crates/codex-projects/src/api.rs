@@ -11,11 +11,16 @@ use serde_json::{json, Value};
 use uuid::Uuid;
 
 use crate::commands::{campaign_wizard as campaign, entity_templates as templates, link_resolver as links, manuscript_ops as writing, rpg_import, soundboard, story_development as world};
-use crate::{canon_chronology, canon_continuity, canon_event, canon_store, dice_sessions, gm_screen, new_book_foundation, project_discovery, project_registry, records};
+use crate::{arrange, canon_chronology, canon_continuity, canon_event, canon_store, dice_sessions, gm_screen, new_book_foundation, project_discovery, project_registry, records};
 
 use crate::review::rounds;
 
 type Result<T> = std::result::Result<T, String>;
+
+/// What can be said of any project. A campaign has its own settings besides.
+#[derive(serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+struct ProjectSettings { title: String, author: String, genre: String, description: String, words: Option<i32>, pages: Option<i32> }
 
 pub struct Projects {
     data: PathBuf,
@@ -74,6 +79,12 @@ impl Projects {
                 out(Ok(project))
             }
             "open_example" => out(self.open_folder(&crate::example_campaign::open_example(&PathBuf::from(arg::<String>(a, "folder")?.trim().trim_matches('"')))?)),
+            "get_author" => Ok(std::fs::read(self.data.join("author.json")).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or(json!({ "name": "", "contact": "" }))),
+            "save_author" => {
+                let text = serde_json::to_vec_pretty(&json!({ "name": arg::<String>(a, "name")?, "contact": arg::<String>(a, "contact")? })).map_err(|e| e.to_string())?;
+                std::fs::create_dir_all(&self.data).map_err(|e| e.to_string())?;
+                out(crate::commands::staging::replace_file_atomically(&self.data.join("author.json"), |f| std::io::Write::write_all(f, &text).map_err(|e| e.to_string())))
+            }
             "get_templates" => out(templates::get_entity_template_registry(&self.data)),
             "save_template" => out(templates::save_user_entity_template(&self.data, arg(a, "input")?)),
             "delete_template" => out(templates::delete_user_entity_template(&self.data, arg(a, "path")?)),
@@ -89,11 +100,24 @@ impl Projects {
         let id = || id.to_string();
         let path = || arg::<String>(a, "path");
         let hash = || arg::<String>(a, "hash");
+        let uuid = || Uuid::parse_str(&id()).map_err(|e| e.to_string());
         match op {
             // Campaign
             "get_campaign_summary" => out(campaign::get_campaign_dashboard_summary(root())),
             "get_campaign_settings" => out(campaign::get_campaign_settings(root())),
             "save_campaign_settings" => out(campaign::update_campaign_settings(root(), arg(a, "settings")?)),
+
+            "get_project_settings" => out(crate::project_root::read_project_manifest(&folder)),
+            "save_project_settings" => {
+                let mut m = crate::project_root::read_project_manifest(&folder)?;
+                let s: ProjectSettings = arg(a, "settings")?;
+                let text = |v: String| Some(v.trim().to_string()).filter(|v| !v.is_empty());
+                m.title = text(s.title).ok_or("Give the project a title.")?;
+                (m.author_pen_name, m.genre, m.description) = (text(s.author), text(s.genre), text(s.description));
+                (m.word_target, m.target_page_count) = (s.words.filter(|n| *n > 0), s.pages.filter(|n| *n > 0));
+                m.modified_at = Some(chrono::Utc::now().to_rfc3339());
+                out(crate::project_root::save_project_manifest(&folder, uuid()?, &m))
+            }
 
             // World documents
             "get_world" => out(world::get_story_development_index(root())),
@@ -171,6 +195,12 @@ impl Projects {
                 let text = |k: &str| arg::<Option<String>>(a, k).map(Option::unwrap_or_default);
                 out(writing::create_file_scene(root(), id(), arg(a, "chapter")?, arg(a, "title")?, text("synopsis")?, text("pov")?, text("location")?, text("purpose")?, text("reveal")?))
             }
+            "rename_chapter" => out(arrange::rename_chapter(&folder, uuid()?, arg(a, "chapter")?, &arg::<String>(a, "title")?)),
+            "rename_scene" => out(arrange::rename_scene(&folder, uuid()?, arg(a, "scene")?, &arg::<String>(a, "title")?)),
+            "summarize" => out(arrange::summarize(&folder, uuid()?, arg(a, "id")?, &arg::<String>(a, "text")?)),
+            "move_scene" => out(arrange::move_scene(&folder, uuid()?, arg(a, "scene")?, arg(a, "chapter")?, arg(a, "index")?)),
+            "separate_scenes" => out(arrange::separate(&folder, uuid()?, arg(a, "chapter")?)),
+            "archive_scene" => out(arrange::archive_scene(&folder, uuid()?, arg(a, "scene")?)),
             "save_scene_details" => out(writing::update_file_scene_metadata(root(), arg(a, "scene")?, arg(a, "details")?)),
             "save_chapter" => out(writing::save_file_chapter_prose(root(), id(), arg(a, "chapter")?, arg(a, "html")?, arg(a, "before")?)),
             "save_scene" => out(writing::save_file_scene_prose(root(), id(), arg(a, "scene")?, arg(a, "html")?, arg(a, "before")?)),

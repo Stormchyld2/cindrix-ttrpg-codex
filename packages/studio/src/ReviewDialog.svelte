@@ -2,7 +2,9 @@
   /** Copies of the manuscript for readers, and what they send back. Nothing a reader returns changes the text by itself. */
   import { Modal } from "@blackbox/shared-ui";
   import { FolderOpen, Plus } from "lucide-svelte";
+  import { untrack } from "svelte";
   import { message } from "./client";
+  import { authorOf } from "./ManuscriptSettings.svelte";
   import type { Studio } from "./studio.svelte";
   import TextDiff from "./TextDiff.svelte";
 
@@ -17,6 +19,7 @@
   let busy = $state(false);
   let error = $state("");
   let sent = $state.raw<{ folder: string; file: string } | null>(null);
+  void authorOf(untrack(() => studio)).then((a) => (form.author ||= a.name), () => {});
   let form = $state({ name: "", email: "", purpose: "beta-review", author: "", round: "", message: "", questions: "" });
   let left = $state<Record<string, boolean>>({});
   const rounds = $derived([...new Map(list.map((r) => [r.round_id, r])).values()]);

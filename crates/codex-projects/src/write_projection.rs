@@ -785,6 +785,14 @@ pub fn save_scene_prose(
     build_write_projection(project_root, project_id)
 }
 
+pub fn same_title(a: &str, b: &str) -> bool { normalize_structure_title(a) == normalize_structure_title(b) }
+/// The file of a scene that has one of its own.
+pub fn scene_file(project_root: &Path, id: Uuid) -> Result<Option<CatalystDocument>, String> {
+    Ok(collect_manuscript_scenes(project_root)?.remove(&id).map(|s| s.document))
+}
+/// Whether a chapter's own file holds text.
+pub fn has_prose(chapter: &CatalystDocument) -> bool { !split_manuscript_scenes(&chapter.body).is_empty() }
+
 fn safe_path_segment(value: &str) -> String {
     let cleaned = value
         .chars()

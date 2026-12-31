@@ -62,8 +62,12 @@ export class Manuscript {
     this.data = data;
     const p = this.place;
     if (!p) return;
-    if (!data.chapters.some((c) => c.id === p.chapter)) { this.place = null; this.base = this.draft = ""; return; }
-    const now = this.html(p);
+    // A scene is followed into the chapter it was moved to.
+    const at = p.scene ? Object.values(data.scenes_by_chapter).flat().find((s) => s.id === p.scene) : null;
+    if (at && at.chapter_id !== p.chapter) this.place = { chapter: at.chapter_id, scene: at.id };
+    const gone = p.scene ? !at : !data.chapters.some((c) => c.id === p.chapter);
+    if (gone) { this.place = null; this.base = this.draft = ""; return; }
+    const now = this.html(this.place!);
     if (this.dirty || this.state === "saving") return; // What is being written wins until it is saved or refused.
     if (now !== this.base) { this.base = this.draft = now; this.shown++; }
   }
@@ -148,8 +152,21 @@ export class Manuscript {
     const data = await this.studio.do<Projection>(op, args);
     this.take(data);
     this.files = await this.studio.do<ChapterFile[]>("get_chapter_files");
+    // A chapter that now keeps a file for each scene is written scene by scene.
+    const p = this.place;
+    if (p && !p.scene && this.file?.by_scene && this.scenes(p.chapter)[0]) await this.go({ chapter: p.chapter, scene: this.scenes(p.chapter)[0]!.id });
     await this.counts();
     return data;
+  }
+  rename(what: "chapter" | "scene", id: string, title: string) { return this.change(`rename_${what}`, { [what]: id, title }); }
+  summarize(id: string, text: string) { return this.change("summarize", { id, text }); }
+  place_scene(scene: string, chapter: string, index: number) { return this.change("move_scene", { scene, chapter, index }); }
+  /** Give each scene of a one-file chapter a file, so that scenes can be moved and named. */
+  separate(chapter: string) { return this.change("separate_scenes", { chapter }); }
+  async archiveScene(id: string) {
+    const home = this.scenes(this.place?.chapter ?? ""), at = home.findIndex((s) => s.id === id), chapter = this.place?.chapter;
+    await this.change("archive_scene", { scene: id });
+    if (!this.place && chapter) await this.go({ chapter, scene: (this.scenes(chapter)[at] ?? this.scenes(chapter)[at - 1])?.id ?? "" });
   }
   async addChapter(title: string, synopsis = "") {
     const before = new Set(this.chapters.map((c) => c.id));

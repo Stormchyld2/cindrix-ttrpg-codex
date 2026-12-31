@@ -2,8 +2,8 @@
 //! are numbered by position within their scene, but sync matches them by title.
 //! Notes and links are intentionally import-only in sync, matching the other
 //! source types.
-mod format;
-mod markup;
+pub(crate) mod format;
+pub(crate) mod markup;
 use crate::models::*;
 pub use format::*;
 pub use markup::{html_to_nw, nw_to_html};

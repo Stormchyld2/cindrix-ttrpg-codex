@@ -278,7 +278,8 @@ pub fn run() -> i32 {
         .setup(move |app| {
             let handle = app.handle().clone();
             let open = vaults::Vaults::new(&data, move |c| vaults::tell(&handle, c)).map_err(|e| e.message)?;
-            app.manage(projects::Projects::new(&data, open.service()));
+            let handle = app.handle().clone();
+            app.manage(projects::Projects::new(&data, open.service(), move |c| vaults::tell(&handle, c)));
             app.manage(open);
             let handle = app.handle().clone();
             app.manage(records::Records::new(&data, move |key, e| {

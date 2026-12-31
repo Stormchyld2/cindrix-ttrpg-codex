@@ -1,9 +1,9 @@
 <script lang="ts">
   /** The application's home: what is open, what was open, and anything that needs attention. */
-  import { BookOpen, ClipboardList, Dices, FlaskConical, FolderOpen, LayoutDashboard, NotebookPen, PenTool } from "lucide-svelte";
+  import { BookOpen, ClipboardList, Dices, FlaskConical, FolderOpen, LayoutDashboard, Music, NotebookPen, PenTool } from "lucide-svelte";
   import { notices } from "@cindrix/services";
   import { campaign } from "../lib/campaign.svelte";
-  import { context, extensions, library } from "../lib/context";
+  import { context, extensions, library, studio } from "../lib/context";
   import { eraInfo } from "../lib/era";
   import { nav } from "../lib/nav.svelte";
   import { SECTIONS } from "../lib/sections";
@@ -29,11 +29,13 @@
 
   <section class="card" aria-labelledby="d-campaign">
     <h2 id="d-campaign"><ClipboardList size={16} aria-hidden="true" /> Campaign</h2>
+    {#if studio.current}<p data-testid="dash-project">Folder: <strong>{studio.current.name}</strong> · {count(studio.documents.documents.length, "page")}{#if studio.summary} · {count(studio.summary.sessions_planned, "session plan")}{/if}</p>{/if}
     <p class="big" data-testid="dash-campaign">{c.name || "Unnamed campaign"}</p>
     <p>{c.game === "blackbox" ? eraInfo(c.era).full : "Any game"} · {count(c.sessions.length, "session")} · {count(c.pcs.length, "party member")} · {count(c.npcs.length, "NPC")}</p>
     <div class="actions">
       <button type="button" class="primary" data-testid="dash-open-campaign" onclick={() => section("overview")}>Open campaign</button>
       {#each SECTIONS.filter((s) => s.id === "prep" || s.id === "sessions") as s (s.id)}<button type="button" onclick={() => section(s.id)}>{s.title}</button>{/each}
+      <button type="button" data-testid="dash-campaigns" onclick={() => nav.go("campaigns")}>All campaigns</button>
       <button type="button" onclick={() => nav.go("gm-screen")}><LayoutDashboard size={15} aria-hidden="true" /> GM Screen</button>
     </div>
   </section>
@@ -60,6 +62,7 @@
       <button type="button" onclick={() => ui.openDice()}><Dices size={15} aria-hidden="true" /> Dice tray</button>
       <button type="button" onclick={() => ui.openNotes()}><NotebookPen size={15} aria-hidden="true" /> Notes</button>
       <button type="button" onclick={() => ui.openMaps()}>Maps</button>
+      <button type="button" onclick={() => nav.go("soundboard")}><Music size={15} aria-hidden="true" /> Soundboard</button>
       <button type="button" onclick={() => ui.openCast()}>Cast</button>
     </div>
   </section>

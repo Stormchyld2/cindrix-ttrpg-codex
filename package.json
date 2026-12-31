@@ -19,7 +19,8 @@
     "packages/synchronization",
     "packages/services",
     "packages/shared-ui",
-    "packages/sheet-ui"
+    "packages/sheet-ui",
+    "packages/studio"
   ],
   "scripts": {
     "dev": "npm run dev -w @blackbox/gm-command",

@@ -9,7 +9,7 @@
 use std::collections::hash_map::RandomState;
 use std::hash::{BuildHasher, Hasher};
 use std::io::{Read, Write};
-use std::net::{IpAddr, Ipv4Addr, SocketAddr, TcpListener, TcpStream, UdpSocket};
+use std::net::{IpAddr, Ipv4Addr, TcpListener, TcpStream, UdpSocket};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::thread;
@@ -200,7 +200,7 @@ mod tests {
     use super::*;
 
     fn get(port: u16, target: &str) -> (String, Vec<u8>) {
-        let mut c = TcpStream::connect(SocketAddr::from(([127, 0, 0, 1], port))).unwrap();
+        let mut c = TcpStream::connect(std::net::SocketAddr::from(([127, 0, 0, 1], port))).unwrap();
         write!(c, "GET {target} HTTP/1.1\r\nHost: x\r\n\r\n").unwrap();
         let mut out = Vec::new();
         c.read_to_end(&mut out).unwrap();
@@ -229,7 +229,7 @@ mod tests {
         assert_eq!(s.current().map(|c| c.1), Some("image/png".to_string()));
         // extension alias and HEAD (what a DLNA TV does)
         assert_eq!(get(s.port, &format!("/image.png?k={k}&s=1")).1, vec![1, 2, 3]);
-        let mut c = TcpStream::connect(SocketAddr::from(([127, 0, 0, 1], s.port))).unwrap();
+        let mut c = TcpStream::connect(std::net::SocketAddr::from(([127, 0, 0, 1], s.port))).unwrap();
         write!(c, "HEAD /image.png?k={k} HTTP/1.1\r\nHost: x\r\n\r\n").unwrap();
         let mut out = String::new();
         c.read_to_string(&mut out).unwrap();

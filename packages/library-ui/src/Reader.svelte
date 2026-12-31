@@ -4,7 +4,8 @@
   import type { Library } from "./library.svelte";
   import { STANDING_LABEL, statusWord } from "./tree";
 
-  let { library }: { library: Library } = $props();
+  /** `plain` leaves out the standing, which means nothing for the user's own project. */
+  let { library, plain = false }: { library: Library; plain?: boolean } = $props();
   const doc = $derived(library.document);
   let scroller = $state<HTMLElement>();
   let body = $state<HTMLElement>();
@@ -84,12 +85,12 @@
   <article class="reader no-scrollbar" bind:this={scroller} data-testid="library-document" data-path={doc.path}>
     <header>
       <p class="path">{doc.path}</p>
-      <p class="class">
+      {#if !plain}<p class="class">
         <span class="chip chip--{doc.class.standing}" data-testid="library-standing">{STANDING_LABEL[doc.class.standing]}</span>
         {#if (doc.class.standing === "rules" || doc.class.standing === "game" || statusWord(doc.class) !== "Unclassified") && statusWord(doc.class) !== STANDING_LABEL[doc.class.standing]}<span class="chip">{statusWord(doc.class)}</span>{/if}
         {#if doc.class.audience}<span class="chip">{doc.class.audience}</span>{/if}
         <span class="basis">{doc.class.basis}</span>
-      </p>
+      </p>{/if}
     </header>
     <!-- svelte-ignore a11y_no_static_element_interactions, a11y_click_events_have_key_events (the links inside are focusable and Enter works) -->
     <div class="body" bind:this={body} onclick={follow} onkeydown={follow}>

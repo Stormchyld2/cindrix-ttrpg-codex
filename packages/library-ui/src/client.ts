@@ -72,6 +72,8 @@ export interface VaultClient {
   summary(vault: string): Promise<Summary>;
   refresh(vault: string, rebuild: boolean): Promise<Changes>;
   documents(vault: string): Promise<DocumentItem[]>;
+  /** Files that are not documents: pictures, sounds and the rest. */
+  attachments(vault: string): Promise<{ path: string; bytes: number }[]>;
   document(vault: string, key: string): Promise<DocumentView>;
   search(vault: string, query: Query): Promise<Results>;
   diagnostics(vault: string): Promise<Diagnostic[]>;
@@ -95,6 +97,7 @@ export function desktopClient(): VaultClient | null {
     summary: (vault) => invoke("vault_summary", { vault }),
     refresh: (vault, rebuild) => invoke("vault_refresh", { vault, rebuild }),
     documents: (vault) => invoke("vault_documents", { vault }),
+    attachments: (vault) => invoke("vault_attachments", { vault }),
     document: (vault, key) => invoke("vault_document", { vault, key }),
     search: (vault, query) => invoke("vault_search", { vault, query }),
     diagnostics: (vault) => invoke("vault_diagnostics", { vault }),

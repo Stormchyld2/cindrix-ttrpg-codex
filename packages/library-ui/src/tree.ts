@@ -35,7 +35,8 @@ export interface Folder { name: string; path: string; folders: Folder[]; documen
 const byName = (a: string, b: string) => a.localeCompare(b, undefined, { numeric: true, sensitivity: "base" });
 const fileName = (p: string) => p.slice(p.lastIndexOf("/") + 1);
 
-export function buildTree(items: DocumentItem[]): Folder {
+/** `folders` are shown even when they hold nothing. */
+export function buildTree(items: DocumentItem[], folders: string[] = []): Folder {
   const root: Folder = { name: "", path: "", folders: [], documents: [], count: 0 };
   const known = new Map([["", root]]);
   const folder = (path: string): Folder => {
@@ -47,6 +48,7 @@ export function buildTree(items: DocumentItem[]): Folder {
     folder(cut < 0 ? "" : path.slice(0, cut)).folders.push(f);
     return f;
   };
+  folders.forEach(folder);
   for (const d of items) {
     const cut = d.path.lastIndexOf("/");
     let at = cut < 0 ? "" : d.path.slice(0, cut);

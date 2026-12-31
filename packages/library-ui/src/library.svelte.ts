@@ -54,10 +54,20 @@ export class Library {
   start(): Promise<void> {
     return (this.starting ??= this.restore());
   }
+  /** Hear about changes on disk. */
+  async listen() { await this.client?.onChange((c) => void this.changed(c)); }
+  /** Show a vault that something else opened, such as the open project. */
+  adopt(vault: Summary, place?: Place) { return this.show(vault, place); }
+  /** Stop showing it without closing it. */
+  release() {
+    this.vaultTurn++; this.openTurn++; this.searchTurn++;
+    this.vault = null; this.documents = []; this.document = null; this.diagnostics = []; this.results = null; this.text = "";
+    this.phase = "none";
+  }
   private async restore() {
     if (!this.client) { this.phase = "none"; return; }
     try {
-      await this.client.onChange((c) => void this.changed(c));
+      await this.listen();
       const r = await this.client.restore();
       this.recent = r.workspace.vaults;
       this.notes = r.notes;
@@ -114,9 +124,7 @@ export class Library {
   open(path: string) { return this.opening(() => this.client!.open(path)); }
   async close() {
     const id = this.vault?.id;
-    this.vaultTurn++; this.openTurn++; this.searchTurn++;
-    this.vault = null; this.documents = []; this.document = null; this.diagnostics = []; this.results = null; this.text = "";
-    this.phase = "none";
+    this.release();
     if (id) await this.client!.close(id).catch((e) => { this.problem = asError(e); });
   }
   async forget(id: string) {

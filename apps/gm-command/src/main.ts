@@ -5,6 +5,7 @@ import { invoke, isTauri } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { notices, startDurable } from "@cindrix/services";
 import { mount } from "svelte";
+import { saveBeforeClosing } from "./lib/closing";
 import { interfaceReady, startRuntime } from "./lib/runtime";
 import { status } from "./lib/status.svelte";
 
@@ -33,12 +34,14 @@ async function start() {
   const main = !CAST;
   if (main) startRuntime();
   if (main && isTauri()) await restoreWork();
-  const [{ default: App }, { library }] = await Promise.all([import("./App.svelte"), import("./lib/context")]);
+  const [{ default: App }, { library, studio }] = await Promise.all([import("./App.svelte"), import("./lib/context")]);
+  if (main) await saveBeforeClosing(() => studio.saveAll());
   mount(App, { target: document.getElementById("app")! });
   if (main) {
     interfaceReady();
     // The last vault is ready before the Library is opened.
     void library.start();
+    void studio.start();
   }
 }
 void start();

@@ -42,8 +42,20 @@ async function call(method, path, body) {
   if (!r.ok) throw new Error(`${method} ${path}: ${value?.error} ${value?.message}`);
   return value;
 }
+const devtools = 9322;
+/** On Windows the program is started here and the driver attaches to it: the driver cannot find the web view's data folder, which Tauri chooses. */
+async function startOnWindows() {
+  const child = spawn(exe, [], { env: { ...env, WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: `--remote-debugging-port=${devtools}` }, stdio: "ignore" });
+  for (let i = 0; ; i++) {
+    const pages = await fetch(`http://127.0.0.1:${devtools}/json`).then((r) => r.json(), () => []);
+    if (pages.some((p) => p.type === "page" && /tauri/.test(p.url))) return child;
+    if (i > 300 || child.exitCode !== null) throw new Error(`the web view cannot be reached (exit ${child.exitCode}, pages ${JSON.stringify(pages.map((p) => p.url))})`);
+    await sleep(100);
+  }
+}
 async function launch() {
-  const caps = windows ? { browserName: "webview2", "ms:edgeOptions": { binary: exe, args: [], webviewOptions: {} } } : { "webkitgtk:browserOptions": { binary: exe, args: [] } };
+  const child = windows ? await startOnWindows() : null;
+  const caps = windows ? { browserName: "webview2", "ms:edgeOptions": { debuggerAddress: `127.0.0.1:${devtools}` } } : { "webkitgtk:browserOptions": { binary: exe, args: [] } };
   const { sessionId } = await call("POST", "/session", { capabilities: { alwaysMatch: caps } });
   const s = `/session/${sessionId}`;
   const js = (script, ...args) => call("POST", `${s}/execute/sync`, { script, args });
@@ -56,12 +68,19 @@ async function launch() {
     },
     find: (css) => app.until(css, "return document.querySelector(arguments[0]) !== null", css),
     async element(css) { await app.find(css); return Object.values(await call("POST", `${s}/element`, { using: "css selector", value: css }))[0]; },
-    async click(css) { await call("POST", `${s}/element/${await app.element(css)}/click`, {}); },
+    /** The interface may replace an element between finding and clicking it; then it is found again. */
+    async click(css, tries = 3) {
+      try { await call("POST", `${s}/element/${await app.element(css)}/click`, {}); }
+      catch (e) { if (tries <= 1 || !/stale element/.test(e.message)) { await app.shot("failure"); throw new Error(`click ${css}: ${e.message}`); } await app.click(css, tries - 1); }
+    },
     async type(css, text) { const e = await app.element(css); await call("POST", `${s}/element/${e}/clear`, {}); await call("POST", `${s}/element/${e}/value`, { text }); },
     text: (css) => js("return document.querySelector(arguments[0])?.textContent ?? ''", css),
     size: (width, height) => call("POST", `${s}/window/rect`, { width, height }),
     async shot(name) { if (!shots) return; mkdirSync(shots, { recursive: true }); writeFileSync(join(shots, `${name}.png`), Buffer.from(await call("GET", `${s}/screenshot`), "base64")); },
-    end: () => call("DELETE", s).catch(() => {}),
+    async end() {
+      await call("DELETE", s).catch(() => {});
+      if (child && child.exitCode === null) { child.kill(); await sleep(500); }
+    },
   };
   return app;
 }
@@ -147,6 +166,64 @@ try {
     await app.shot(`5-${w}`);
   }
 
+  console.log("A campaign of ordinary files");
+  const home = join(data, "Glass Harbour");
+  const read = (p) => readFileSync(join(home, ...p.split("/")), "utf8");
+  if (await app.js(`return !document.querySelector('${T("nav-campaigns")}')`)) await app.click(T("nav-group-campaign"));
+  await app.click(T("nav-campaigns"));
+  await app.click(T("new-campaign"));
+  await app.click(T("wizard-quick"));
+  await app.type(T("wizard-name"), "Glass Harbour");
+  await app.type(T("wizard-folder"), data);
+  await app.shot("7-wizard");
+  await app.click(T("wizard-create"));
+  assert(/Glass Harbour/.test(await app.until("the open campaign", `return document.querySelector('${T("open-project")}')?.textContent`)) && readdirSync(home).length > 3, `a campaign is made as a folder (${readdirSync(home).filter((n) => !n.startsWith(".")).join(", ")})`);
+  await app.shot("7-campaigns");
+  await app.click(T("nav-group-writing"));
+  await app.click(T("nav-world"));
+  const makePage = async (title, text) => {
+    await app.click(T("new-page"));
+    await app.type(T("page-title"), title);
+    await app.click(T("page-make"));
+    await app.until(title, `return document.querySelector('${T("world")} .about h2')?.textContent === arguments[0]`, title);
+    await app.js(`const e = document.querySelector('${T("source")}'); e.focus(); e.value += arguments[0]; e.dispatchEvent(new Event("input", { bubbles: true }))`, text);
+    await app.until("the save", `return document.querySelector('${T("save-state")}')?.textContent === "Saved"`);
+  };
+  await makePage("Salt Gate", "\n\nThe tide bell hangs here.\n");
+  await makePage("Mira Voss", "\n\nKeeps the bell at [[Salt Gate]].\n");
+  const page = await app.js(`return [...document.querySelectorAll('${T("world")} .tree [title], ${T("world")} .tree button')].map((e) => e.textContent.trim()).join("|")`);
+  assert(/Salt Gate/.test(page) && /Mira Voss/.test(page), "new pages are listed");
+  await app.js(`[...document.querySelectorAll('${T("library-document")} a[data-doc]')].find((a) => /Salt Gate/.test(a.textContent)).click()`);
+  assert(/Mira Voss/.test(await app.until("the backlink", `const t = document.querySelector('${T("world")} .about h2')?.textContent === "Salt Gate" && document.querySelector('${T("page-backlinks")}')?.textContent; return /Mira/.test(t) && t`)), "a page link opens its page, which lists the page that links to it");
+  await app.shot("8-world");
+  const file = await app.js(`return document.querySelector('${T("library-document")}').dataset.path`);
+  assert(read(file).includes("The tide bell hangs here."), `the page is a Markdown file (${file})`);
+  writeFileSync(join(home, ...file.split("/")), read(file).replace("tide bell", "storm bell"));
+  await app.until("the outside change", `return /storm bell/.test(document.querySelector('${T("library-document")}')?.textContent)`);
+  assert(true, "a change made by another program shows up by itself");
+  await app.js(`const e = document.querySelector('${T("source")}'); e.value += "\\nLast words.\\n"; e.dispatchEvent(new Event("input", { bubbles: true }))`);
+  await app.click(T("nav-adventures"));
+  await app.click(T("adventure-plan"));
+  await app.click(T("start-outline"));
+  await app.find(T("outline"));
+  await app.shot("9-plan");
+  assert(read(file).includes("Last words."), "leaving a page saves it");
+  await app.click(T("nav-group-table"));
+  await app.click(T("nav-soundboard"));
+  await app.click(T("pad"));
+  await app.until("a sound that plays", `return document.querySelector('${T("pad")}[aria-pressed="true"], ${T("soundboard")} [aria-pressed="true"]') !== null`);
+  await app.shot("10-soundboard");
+  assert(!(await app.js(`return document.querySelector('${T("soundboard")} [role="alert"]')?.textContent`)), "a sound plays");
+  await app.click(T("stop-all"));
+  for (const id of ["campaigns", "world", "adventures", "campaign-notes", "soundboard"]) {
+    await app.size(1024, 640);
+    await app.click(T(`nav-${id}`)); await sleep(300);
+    const wide = await app.js(`const out = []; for (const e of document.querySelectorAll('.main__view *')) if (!/INPUT|TEXTAREA|SELECT/.test(e.tagName) && e.scrollWidth > e.clientWidth + 1 && e.clientWidth && !["hidden", "clip"].includes(getComputedStyle(e).overflowX) && getComputedStyle(e).display !== "inline") out.push(e.tagName + "." + e.className + " " + e.scrollWidth + ">" + e.clientWidth); return out.slice(0, 5)`);
+    assert(wide.length === 0, `nothing is cut off sideways in ${id} at 1024 ${wide.join(" | ")}`);
+    await app.shot(`11-${id}`);
+  }
+  await app.size(1600, 900);
+
   console.log("Close the window, then start again");
   closeWindow();
   for (let i = 0; i < 100 && record().phase !== "closed"; i++) await sleep(100);
@@ -158,6 +235,7 @@ try {
   assert((await app.until("the campaign", `return document.querySelector('${T("dash-campaign")}')?.textContent`)) === "Glass Harbour", "the campaign comes back from its file after the program's storage was lost");
   assert(/brought back from its files/.test(await app.text(T("notices"))), "and a notice says so");
   await app.find(T("dash-library"));
+  assert(/Glass Harbour.*pages/.test(await app.until("the campaign folder", `return document.querySelector('${T("dash-project")}')?.textContent`)), "the campaign folder is open again after a restart");
   await app.shot("6-dashboard");
   await app.js(`for (const b of document.querySelectorAll('${T("notices")} button')) b.click()`);
   if (await app.js(`return !document.querySelector('${T("nav-library")}')`)) await app.click(T("nav-group-rules"));

@@ -5,7 +5,7 @@
 use crate::runtime::log_line;
 use codex_projects::api::{reads_only, Projects as Files};
 use codex_vault::authority::Access;
-use codex_vault::service::{Summary, VaultService};
+use codex_vault::service::{Changes, Summary, VaultService};
 use codex_vault::store::{Kind, Store};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -40,11 +40,13 @@ pub struct Projects {
     vaults: Arc<VaultService>,
     store: Store,
     open: Mutex<Option<OpenProject>>,
+    /// Told when our own change altered the open project's index.
+    tell: Box<dyn Fn(Changes) + Send + Sync>,
 }
 
 impl Projects {
-    pub fn new(data: &Path, vaults: Arc<VaultService>) -> Self {
-        Self { files: Files::new(data), vaults, store: Store::new(data), open: Mutex::default() }
+    pub fn new(data: &Path, vaults: Arc<VaultService>, tell: impl Fn(Changes) + Send + Sync + 'static) -> Self {
+        Self { files: Files::new(data), vaults, store: Store::new(data), open: Mutex::default(), tell: Box::new(tell) }
     }
     fn lock(&self) -> std::sync::MutexGuard<'_, Option<OpenProject>> {
         self.open.lock().unwrap_or_else(|e| e.into_inner())
@@ -96,7 +98,11 @@ impl Projects {
             // Our own change is known at once instead of when the system reports it.
             let vault = self.lock().as_ref().filter(|p| Some(p.id.as_str()) == project).map(|p| p.vault.id.clone());
             if let Some(v) = vault {
-                let _ = self.vaults.refresh(&v).inspect_err(|e| log_line("warn", &format!("project index: {}", e.message)));
+                match self.vaults.refresh(&v) {
+                    Ok(c) if !c.is_empty() => (self.tell)(c),
+                    Ok(_) => {}
+                    Err(e) => log_line("warn", &format!("project index: {}", e.message)),
+                }
             }
         }
         Ok(done)
@@ -147,7 +153,7 @@ pub async fn project_pick(app: AppHandle, what: String) -> Result<Vec<String>> {
         let picked = match what.as_str() {
             "folder" => d.set_title("Choose a folder").blocking_pick_folder().map(|f| vec![f]),
             "audio" => d.set_title("Add sounds").add_filter("Sound", &["mp3", "ogg", "oga", "opus", "wav", "flac", "m4a", "aac", "webm"]).blocking_pick_files(),
-            "import" => d.set_title("Choose the file to import").add_filter("RPG content", &["json", "xml", "zip", "mod", "md", "pdf", "db"]).blocking_pick_file().map(|f| vec![f]),
+            "import" => d.set_title("Choose the file to import").add_filter("RPG content", &["md", "markdown", "json", "xml", "zip", "mod", "pdf", "png", "jpg", "jpeg", "webp", "gif", "svg"]).blocking_pick_file().map(|f| vec![f]),
             _ => return Err("Nothing to choose.".into()),
         };
         picked.unwrap_or_default().into_iter().map(|f| f.into_path().map(|p| p.display().to_string()).map_err(|e| e.to_string())).collect()
@@ -165,7 +171,7 @@ mod tests {
         let (data, holder) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
         let service = || Arc::new(VaultService::new(data.path(), vec![], None));
         let v = service();
-        let p = Projects::new(data.path(), v.clone());
+        let p = Projects::new(data.path(), v.clone(), |_| {});
         let made = p.call(None, "create_campaign", &json!({ "input": { "project_root": holder.path().join("Ash"), "name": "Ash", "setup_mode": "blank", "rules": { "pack_id": "cindrix-foundation" } } })).unwrap();
         let id = made["manifest"]["project_id"].as_str().unwrap();
         let open = p.open(id).unwrap();
@@ -174,9 +180,9 @@ mod tests {
         let found = v.documents(&open.vault.id).unwrap().into_iter().find(|d| d.title == "Salt Gate").unwrap();
         assert_eq!(found.id, doc["id"].as_str().unwrap());
         drop(p);
-        let p = Projects::new(data.path(), service());
+        let p = Projects::new(data.path(), service(), |_| {});
         assert_eq!(p.current().project.unwrap().id, id);
         p.close().unwrap();
-        assert!(Projects::new(data.path(), service()).current().project.is_none());
+        assert!(Projects::new(data.path(), service(), |_| {}).current().project.is_none());
     }
 }

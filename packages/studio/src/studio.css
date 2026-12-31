@@ -1,0 +1,39 @@
+/* Shared look of the project screens. Everything is under .st, so nothing else in the application changes. */
+.st { min-width: 0; color: var(--color-text); font-size: var(--text-sm); }
+.st :where(h1, h2, h3, p, ul, ol) { margin: 0; }
+.st .big { font-size: 1.35rem; }
+.st :where(h2) { font-size: var(--text-lg); }
+.st :where(h3) { font-size: var(--text-sm); color: var(--color-text-muted); }
+.st :where(ul, ol) { padding: 0; list-style: none; }
+.st :where(small, .muted) { color: var(--color-text-muted); }
+.st :where(p, small, strong, span) { overflow-wrap: anywhere; }
+.st :where(.btn) { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 34px; padding: 0 12px; border: 1px solid var(--color-line); border-radius: var(--radius-s); background: transparent; color: var(--color-text); font: 600 var(--text-sm) / 1.2 var(--font-ui); cursor: pointer; }
+.st :where(.btn:hover:not(:disabled)) { background: var(--color-panel-raised); }
+.st :where(.btn.primary) { border-color: var(--accent); background: var(--accent); color: var(--on-accent); }
+.st :where(.btn.primary:hover:not(:disabled)) { background: var(--accent-hover); }
+.st :where(.btn.danger) { border-color: #7a3436; color: #f0a5a7; }
+.st :where(.btn.icon) { width: 34px; padding: 0; flex: none; }
+.st :where(.btn[aria-pressed="true"]) { border-color: var(--accent); background: var(--accent-soft); }
+.st :where(button:disabled) { opacity: 0.5; cursor: default; }
+.st :where(label.field) { display: grid; align-content: start; gap: 4px; min-width: 0; color: var(--color-text-muted); font-weight: 600; }
+.st :where(input:not([type="checkbox"], [type="radio"], [type="range"]), textarea, select) { width: 100%; min-width: 0; min-height: 34px; padding: 6px 9px; border: 1px solid var(--color-line); border-radius: var(--radius-s); background-color: var(--color-bg); color: var(--color-text); font: 400 var(--text-sm) / 1.45 var(--font-ui); }
+.st :where(select) { padding-right: 28px; }
+.st :where(textarea) { resize: vertical; }
+.st :where(input[type="range"]) { width: 100%; margin: 0; min-width: 0; accent-color: var(--accent); }
+.st :where(.check) { display: flex; align-items: center; gap: 8px; min-height: 30px; }
+.st :where(.card) { min-width: 0; padding: var(--space-4); border: 1px solid var(--color-line); border-radius: var(--radius-m); background: var(--color-panel); }
+.st :where(.row) { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.st :where(.push) { margin-left: auto; }
+.st :where(.stack), .st:where(.stack) { display: grid; align-content: start; gap: var(--space-3); min-width: 0; }
+.st :where(.grid) { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr)); gap: var(--space-3); min-width: 0; }
+.st :where(.wide) { grid-column: 1 / -1; }
+.st :where(.alert) { padding: 8px 12px; border: 1px solid #7a3436; border-radius: var(--radius-s); background: #2a1417; color: #f5c2c3; }
+.st :where(.chips) { display: flex; flex-wrap: wrap; gap: 6px; }
+.st :where(.chip) { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border: 1px solid var(--color-line); border-radius: 99px; color: var(--color-text); cursor: pointer; }
+.st :where(.chip:has(:checked)) { border-color: var(--accent); background: var(--accent-soft); }
+.st :where(.chip input) { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.st :where(.chip:has(:focus-visible)) { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+.st :where(.option) { display: flex; gap: 10px; padding: 10px 12px; border: 1px solid var(--color-line); border-radius: var(--radius-s); cursor: pointer; }
+.st :where(.option:has(:checked)) { border-color: var(--accent); background: var(--accent-soft); }
+.st :where(.option span) { display: grid; gap: 2px; }
+.st :where(.scroll) { min-height: 0; overflow: hidden auto; scrollbar-width: none; }

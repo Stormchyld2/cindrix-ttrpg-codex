@@ -9,6 +9,7 @@
 mod cast_server;
 mod companion;
 mod dlna;
+mod vault;
 
 use serde::Serialize;
 use std::sync::Mutex;
@@ -234,13 +235,23 @@ async fn dlna_stop(state: tauri::State<'_, Dlna>, id: String) -> Result<(), Stri
     tauri::async_runtime::spawn_blocking(move || dlna::stop(&r)).await.map_err(|e| e.to_string())?
 }
 
+#[tauri::command]
+fn vault_inventory(root: String) -> Result<vault::VaultInventory, String> {
+    vault::inventory(std::path::Path::new(&root))
+}
+
+#[tauri::command]
+fn vault_read_markdown(root: String, relative_path: String) -> Result<String, String> {
+    vault::read_markdown(std::path::Path::new(&root), &relative_path)
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
         .manage(LanCast::default())
         .manage(Dlna::default())
         .manage(Companion::default())
-        .invoke_handler(tauri::generate_handler![list_monitors, open_cast_window, close_cast_window, lan_cast_start, lan_cast_stop, lan_cast_show, lan_cast_blank, dlna_discover, dlna_push, dlna_stop, companion_start, companion_stop, companion_publish, companion_catalogue, companion_publish_assets, companion_take])
+        .invoke_handler(tauri::generate_handler![list_monitors, open_cast_window, close_cast_window, lan_cast_start, lan_cast_stop, lan_cast_show, lan_cast_blank, dlna_discover, dlna_push, dlna_stop, companion_start, companion_stop, companion_publish, companion_catalogue, companion_publish_assets, companion_take, vault_inventory, vault_read_markdown])
         .run(tauri::generate_context!())
         .expect("error while running Cindrix TTRPG Codex");
 }

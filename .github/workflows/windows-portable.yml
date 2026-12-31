@@ -1,0 +1,48 @@
+name: Codex Windows Portable
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  portable:
+    name: Build Windows x64 portable
+    runs-on: windows-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-msvc
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: apps/gm-command/src-tauri
+      - name: Install dependencies
+        run: npm ci
+      - name: Build portable application (no installer)
+        working-directory: apps/gm-command
+        run: npx tauri build --no-bundle
+      - name: Package portable executable and checksum
+        shell: pwsh
+        run: |
+          $exe = "apps/gm-command/src-tauri/target/release/cindrix-ttrpg-codex.exe"
+          if (!(Test-Path $exe)) { throw "Expected Codex executable not found: $exe" }
+          New-Item -ItemType Directory -Force -Path portable | Out-Null
+          Copy-Item $exe portable/Cindrix-TTRPG-Codex.exe
+          Get-FileHash portable/Cindrix-TTRPG-Codex.exe -Algorithm SHA256 |
+            ForEach-Object { "$($_.Hash)  Cindrix-TTRPG-Codex.exe" } |
+            Set-Content portable/SHA256.txt
+          Compress-Archive -Path portable/* -DestinationPath Cindrix-TTRPG-Codex-Windows-x64-portable.zip -Force
+      - name: Upload portable ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: Cindrix-TTRPG-Codex-Windows-x64-portable
+          path: Cindrix-TTRPG-Codex-Windows-x64-portable.zip
+          if-no-files-found: error
+          retention-days: 30

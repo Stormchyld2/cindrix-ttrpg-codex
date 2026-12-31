@@ -277,7 +277,7 @@ pub fn build_write_projection(project_root: &Path, project_id: Uuid) -> Result<W
                 title: scene_title,
                 synopsis: notes,
                 prose: if drafted {
-                    Some(markdown_to_editor_html(&prose_markdown))
+                    Some(crate::prose::to_html(&prose_markdown))
                 } else {
                     Some(String::new())
                 },
@@ -459,10 +459,7 @@ pub fn save_chapter_prose(
         return Err("This chapter uses individual scene files. Edit its scenes instead of replacing the chapter manuscript.".into());
     }
 
-    let prose_markdown = html_to_markdown_rs::convert(prose_html, None)
-        .map_err(|e| format!("Could not convert chapter prose to Markdown: {e}"))?
-        .content
-        .unwrap_or_default();
+    let prose_markdown = crate::prose::to_markdown(prose_html);
     let markdown = if prose_markdown.trim().is_empty() {
         format!("# {}\n", chapter.title)
     } else {
@@ -487,6 +484,7 @@ pub fn save_chapter_prose(
         if document.identity.id != format!("ch-{chapter_id}") {
             return Err("Existing chapter manuscript has a different stable identity.".into());
         }
+        refuse_what_would_be_lost(&document.body)?;
         document.body = markdown;
         let expected = document.source_hash.clone();
         save_document(project_root, &document, Some(&expected))?;
@@ -508,6 +506,46 @@ pub fn save_chapter_prose(
     }
 
     build_write_projection(project_root, project_id)
+}
+
+fn refuse_what_would_be_lost(body: &str) -> Result<(), String> {
+    match crate::prose::not_editable(body) {
+        lost if lost.is_empty() => Ok(()),
+        lost => Err(format!("This text has {}, which the writing view would lose. Edit it as a page in the World Builder.", lost.join(" and "))),
+    }
+}
+
+/// Where each chapter's prose is, and what in it the writing view cannot edit.
+#[derive(Serialize)]
+pub struct ChapterFile {
+    pub chapter_id: String,
+    pub path: Option<String>,
+    /// The chapter is kept as one file for each scene.
+    pub by_scene: bool,
+    pub not_editable: Vec<String>,
+}
+pub fn chapter_files(project_root: &Path, projection: &WriteProjection) -> Result<Vec<ChapterFile>, String> {
+    let scenes = collect_manuscript_scenes(project_root)?;
+    projection.chapters.iter().map(|c| {
+        let source = c.source_id.as_deref().unwrap_or_default();
+        let by_scene = source_kind(source, "scene-files").is_some();
+        let path = source_kind(source, "file").map(str::to_string);
+        let mut lost = Vec::new();
+        if let Some(p) = &path {
+            lost = crate::prose::not_editable(&read_document(project_root, Path::new(p))?.body);
+        } else {
+            for s in projection.scenes_by_chapter.get(&c.id.to_string()).into_iter().flatten() {
+                if let Some(found) = scenes.get(&s.id) { lost.extend(crate::prose::not_editable(&found.document.body)) }
+            }
+            lost.sort();
+            lost.dedup();
+        }
+        Ok(ChapterFile { chapter_id: c.id.to_string(), path, by_scene, not_editable: lost })
+    }).collect()
+}
+/// A chapter's prose as the writing view shows it.
+pub fn chapter_html(projection: &WriteProjection, chapter_id: Uuid) -> String {
+    projection.scenes_by_chapter.get(&chapter_id.to_string()).into_iter().flatten().filter_map(|s| s.prose.as_deref().map(str::trim).filter(|p| !p.is_empty())).collect::<Vec<_>>().join("<hr>")
 }
 
 /// Stage a lossless, non-authoritative extraction of a positional chapter.
@@ -677,10 +715,7 @@ pub fn save_scene_prose(
         })
         .ok_or_else(|| "Scene was not found in the authoritative Write projection.".to_string())?;
 
-    let markdown = html_to_markdown_rs::convert(prose_html, None)
-        .map_err(|e| format!("Could not convert scene prose to Markdown: {e}"))?
-        .content
-        .unwrap_or_default();
+    let markdown = crate::prose::to_markdown(prose_html);
 
     // A scene's UUID, not its title or ordinal, identifies an existing
     // manuscript file. Reuse its actual path after renames or reordering
@@ -702,6 +737,7 @@ pub fn save_scene_prose(
         if document.identity.id != format!("scn-{scene_id}") {
             return Err("Existing scene manuscript has a different stable identity.".into());
         }
+        refuse_what_would_be_lost(&document.body)?;
         document.body = markdown;
         // Persist the projected parent and order on the existing UUID-owned
         // scene file. Never move the file by a title-derived path.
@@ -1205,7 +1241,9 @@ fn split_manuscript_scenes(body: &str) -> Vec<String> {
     let normalized = body.replace("\r\n", "\n").replace('\r', "\n");
     normalized
         .split("\n---\n")
-        .map(strip_leading_chapter_heading)
+        .enumerate()
+        // Only the first part starts with the chapter's own title.
+        .map(|(i, value)| if i == 0 { strip_leading_chapter_heading(value) } else { value.to_string() })
         .map(|value| value.trim().to_string())
         .filter(|value| !value.is_empty())
         .collect()
@@ -1219,35 +1257,6 @@ fn strip_leading_chapter_heading(value: &str) -> String {
     } else {
         value.to_string()
     }
-}
-
-fn markdown_to_editor_html(markdown: &str) -> String {
-    markdown
-        .split("\n\n")
-        .map(str::trim)
-        .filter(|part| !part.is_empty())
-        .map(|part| {
-            if let Some(value) = part.strip_prefix("### ") {
-                format!("<h3>{}</h3>", escape_html(value))
-            } else if let Some(value) = part.strip_prefix("## ") {
-                format!("<h2>{}</h2>", escape_html(value))
-            } else if let Some(value) = part.strip_prefix("# ") {
-                format!("<h1>{}</h1>", escape_html(value))
-            } else {
-                format!("<p>{}</p>", escape_html(part).replace('\n', "<br>"))
-            }
-        })
-        .collect::<Vec<_>>()
-        .join("")
-}
-
-fn escape_html(value: &str) -> String {
-    value
-        .replace('&', "&amp;")
-        .replace('<', "&lt;")
-        .replace('>', "&gt;")
-        .replace('"', "&quot;")
-        .replace('\'', "&#39;")
 }
 
 fn normalize_structure_title(value: &str) -> String {

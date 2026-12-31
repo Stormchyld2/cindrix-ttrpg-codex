@@ -147,9 +147,11 @@ impl Projects {
                 out(writing::create_file_scene(root(), id(), arg(a, "chapter")?, arg(a, "title")?, text("synopsis")?, text("pov")?, text("location")?, text("purpose")?, text("reveal")?))
             }
             "save_scene_details" => out(writing::update_file_scene_metadata(root(), arg(a, "scene")?, arg(a, "details")?)),
-            "save_chapter" => out(writing::save_file_chapter_prose(root(), id(), arg(a, "chapter")?, arg(a, "html")?)),
-            "save_scene" => out(writing::save_file_scene_prose(root(), id(), arg(a, "scene")?, arg(a, "html")?)),
+            "save_chapter" => out(writing::save_file_chapter_prose(root(), id(), arg(a, "chapter")?, arg(a, "html")?, arg(a, "before")?)),
+            "save_scene" => out(writing::save_file_scene_prose(root(), id(), arg(a, "scene")?, arg(a, "html")?, arg(a, "before")?)),
             "get_writing_stats" => out(writing::get_file_writing_stats(root(), id())),
+            "get_chapter_files" => out(writing::get_chapter_files(root(), id())),
+            "save_writing_goal" => out(writing::set_writing_goal(root(), arg(a, "words")?)),
             "reset_writing_session" => out(writing::reset_file_writing_session(root())),
 
             // Table
@@ -239,6 +241,33 @@ mod tests {
         let list = p.call("list_projects", &Value::Null).unwrap();
         assert_eq!(list.as_array().unwrap().len(), 2);
         assert!(list.as_array().unwrap().iter().all(|x| x["problem"].is_string()));
+    }
+
+    #[test]
+    fn prose_goes_to_its_chapter_and_back_without_losing_marks_or_another_programs_change() {
+        let (data, home) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
+        let p = Projects::new(data.path());
+        let made = p.call("create_project", &json!({ "path": home.path().join("Tide"), "title": "Tide", "kind": "novel" })).unwrap();
+        let id = made["id"].as_str().unwrap();
+        let m = p.call_in(id, "create_chapter", &json!({ "title": "The Bell", "synopsis": "" })).unwrap();
+        let chapter = m["chapters"][0]["id"].as_str().unwrap().to_string();
+        let html = "<p>It <strong>rang</strong> <em>twice</em>.</p><hr><p style=\"text-align: center\"><u>Later</u></p>";
+        let save = |html: &str, before: &str| p.call_in(id, "save_chapter", &json!({ "chapter": chapter, "html": html, "before": before }));
+        let shown = |m: &Value| m["scenes_by_chapter"][&chapter].as_array().unwrap().iter().map(|s| s["prose"].as_str().unwrap()).filter(|s| !s.is_empty()).collect::<Vec<_>>().join("<hr>");
+        assert_eq!(shown(&save(html, "").unwrap()), html);
+        assert_eq!(shown(&save(html, html).unwrap()), html, "a second save changes nothing");
+        let files = p.call_in(id, "get_chapter_files", &json!({})).unwrap();
+        let path = home.path().join("Tide").join(files[0]["path"].as_str().unwrap());
+        let text = std::fs::read_to_string(&path).unwrap();
+        assert!(text.contains("It **rang** *twice*."), "{text}");
+        std::fs::write(&path, text.replace("twice", "once")).unwrap();
+        assert!(save("<p>mine</p>", html).unwrap_err().contains("another program"));
+        let now = shown(&p.call_in(id, "get_manuscript", &json!({})).unwrap());
+        std::fs::write(&path, std::fs::read_to_string(&path).unwrap() + "\n| a | b |\n|---|---|\n| 1 | 2 |\n").unwrap();
+        assert_eq!(p.call_in(id, "get_chapter_files", &json!({})).unwrap()[0]["not_editable"], json!(["a table"]));
+        assert!(save("<p>mine</p>", &shown(&p.call_in(id, "get_manuscript", &json!({})).unwrap())).unwrap_err().contains("a table"));
+        assert!(now.contains("once") && std::fs::read_to_string(&path).unwrap().contains("| 1 | 2 |"));
+        assert_eq!(p.call_in(id, "get_writing_stats", &json!({})).unwrap()["today_words"], 4);
     }
 
     #[test]

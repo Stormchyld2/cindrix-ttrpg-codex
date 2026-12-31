@@ -20,6 +20,7 @@ pub mod new_book_foundation;
 pub mod outline;
 pub mod project_discovery;
 pub mod project_registry;
+pub mod prose;
 pub mod records;
 pub mod project_root;
 pub mod soundboard;

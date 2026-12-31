@@ -65,8 +65,7 @@ fn write_history(root: &Path, history: &WritingHistory) -> Result<(), String> {
             .map_err(|e| format!("Could not create {}: {e}", parent.display()))?;
     }
     let text = serde_json::to_string_pretty(history).map_err(|e| e.to_string())?;
-    fs::write(&path, format!("{text}\n"))
-        .map_err(|e| format!("Could not write {}: {e}", path.display()))
+    codex_vault::store::atomic_write(&path, format!("{text}\n").as_bytes()).map_err(|e| format!("Could not write {}: {}", path.display(), e.message))
 }
 
 fn streak(history: &WritingHistory, today: NaiveDate) -> i64 {
@@ -104,6 +103,13 @@ pub fn record_delta(root: &Path, delta: i64) -> Result<(), String> {
     let current = history.days.get(&key).copied().unwrap_or(0);
     history.days.insert(key, (current + delta).max(0));
     history.session_words = (history.session_words + delta).max(0);
+    write_history(root, &history)
+}
+
+/// A daily goal of 0 means none.
+pub fn set_goal(root: &Path, words: i64) -> Result<(), String> {
+    let mut history = read_history(root)?;
+    history.daily_goal = words.clamp(0, 100_000);
     write_history(root, &history)
 }
 

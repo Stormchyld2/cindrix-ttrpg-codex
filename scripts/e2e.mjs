@@ -60,7 +60,7 @@ async function launch() {
   const s = `/session/${sessionId}`;
   const js = (script, ...args) => call("POST", `${s}/execute/sync`, { script, args });
   const app = {
-    js,
+    js, session: s,
     async until(what, script, ...args) {
       for (let i = 0; i < 300; i++) { const v = await js(script, ...args).catch(() => null); if (v) return v; await sleep(100); }
       await app.shot("failure");
@@ -218,6 +218,22 @@ try {
   await app.find(T("outline"));
   await app.shot("9-plan");
   assert(read(file).includes("Last words."), "leaving a page saves it");
+  await app.click(T("nav-writing"));
+  await app.click(T("new-chapter"));
+  await app.type(T("chapter-title"), "The Storm Bell");
+  await app.click(T("chapter-make"));
+  await app.click(T("prose"));
+  const prose = await app.element(T("prose"));
+  await call("POST", `${app.session}/element/${prose}/value`, { text: "It rang twice. " });
+  await app.click(T("format-bold"));
+  await call("POST", `${app.session}/element/${prose}/value`, { text: "Nobody came." });
+  await app.until("the chapter's save", `return document.querySelector('${T("prose-state")}')?.textContent === "Saved" && /5 words/.test(document.querySelector('${T("prose-words")}')?.textContent)`);
+  const chapter = join(home, "Manuscript", readdirSync(join(home, "Manuscript")).find((n) => /Storm Bell/.test(n)));
+  assert(readFileSync(chapter, "utf8").includes("It rang twice. **Nobody came.**"), "a chapter is written as ordinary Markdown");
+  await app.click(T("nav-world"));
+  await app.click(T("nav-writing"));
+  assert(await app.until("the chapter again", `return document.querySelector('${T("prose")} strong')?.textContent === "Nobody came."`), "and its bold text is still bold when it is opened again");
+  await app.shot("10-writing");
   await app.click(T("nav-group-table"));
   await app.click(T("nav-soundboard"));
   await app.click(T("pad"));
@@ -225,7 +241,7 @@ try {
   await app.shot("10-soundboard");
   assert(!(await app.js(`return document.querySelector('${T("soundboard")} [role="alert"]')?.textContent`)), "a sound plays");
   await app.click(T("stop-all"));
-  for (const id of ["campaigns", "world", "adventures", "campaign-notes", "soundboard"]) {
+  for (const id of ["campaigns", "world", "adventures", "campaign-notes", "writing", "soundboard"]) {
     await app.size(1024, 640);
     await app.click(T(`nav-${id}`)); await sleep(300);
     const wide = await app.js(`const out = []; for (const e of document.querySelectorAll('.main__view *')) if (!/INPUT|TEXTAREA|SELECT/.test(e.tagName) && e.scrollWidth > e.clientWidth + 1 && e.clientWidth && !["hidden", "clip"].includes(getComputedStyle(e).overflowX) && getComputedStyle(e).display !== "inline") out.push(e.tagName + "." + e.className + " " + e.scrollWidth + ">" + e.clientWidth); return out.slice(0, 5)`);

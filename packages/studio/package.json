@@ -4,7 +4,9 @@
   "version": "0.1.0",
   "description": "Codex Studio's project screens: campaigns, World Builder, adventures, manuscripts, import and the soundboard. Works on ordinary folders and knows no game.",
   "type": "module",
-  "exports": { ".": "./src/index.ts" },
+  "exports": {
+    ".": "./src/index.ts"
+  },
   "scripts": {
     "test": "vitest run",
     "check": "svelte-check --tsconfig ./tsconfig.json"
@@ -14,6 +16,10 @@
     "@cindrix/library-ui": "*",
     "@cindrix/services": "*",
     "@tauri-apps/api": "2.13.0",
+    "@tiptap/core": "^3.35.4",
+    "@tiptap/extension-text-align": "^3.35.4",
+    "@tiptap/pm": "^3.35.4",
+    "@tiptap/starter-kit": "^3.35.4",
     "lucide-svelte": "0.577.0"
   }
 }

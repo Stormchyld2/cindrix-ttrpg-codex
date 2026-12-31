@@ -87,20 +87,37 @@ pub fn create_file_scene(
     write_projection::build_write_projection(&root, project_id)
 }
 
+/// `before` is the prose the writing view last had from the file. When the file says something else, another program
+/// changed it, and nothing is written.
+fn unchanged(now: &str, before: Option<&str>) -> Result<(), String> {
+    match before {
+        Some(b) if b != now => Err("The file was changed by another program since it was opened here.".into()),
+        _ => Ok(()),
+    }
+}
+
+pub fn get_chapter_files(project_root: String, project_id: String) -> Result<Vec<write_projection::ChapterFile>, String> {
+    let root = PathBuf::from(&project_root);
+    write_projection::chapter_files(&root, &get_write_projection(project_root, project_id)?)
+}
+
 pub fn save_file_chapter_prose(
     project_root: String,
     project_id: String,
     chapter_id: String,
     prose_html: String,
+    before_html: Option<String>,
 ) -> Result<WriteProjection, String> {
     let project_id = Uuid::parse_str(&project_id).map_err(|e| e.to_string())?;
     let chapter_id = Uuid::parse_str(&chapter_id).map_err(|e| e.to_string())?;
     let root = PathBuf::from(project_root);
     let before_projection = write_projection::build_write_projection(&root, project_id)?;
+    unchanged(&write_projection::chapter_html(&before_projection, chapter_id), before_html.as_deref())?;
     let (before, _, _) = write_projection::projection_word_counts(&before_projection);
     let projection = write_projection::save_chapter_prose(&root, project_id, chapter_id, &prose_html)?;
     let (after, _, _) = write_projection::projection_word_counts(&projection);
-    crate::writing_statistics::record_delta(&root, after - before)?;
+    // The prose is saved. A word count that cannot be kept must not look like a failed save.
+    let _ = crate::writing_statistics::record_delta(&root, after - before);
     Ok(projection)
 }
 
@@ -109,15 +126,20 @@ pub fn save_file_scene_prose(
     project_id: String,
     scene_id: String,
     prose_html: String,
+    before_html: Option<String>,
 ) -> Result<WriteProjection, String> {
     let project_id = Uuid::parse_str(&project_id).map_err(|e| e.to_string())?;
     let scene_id = Uuid::parse_str(&scene_id).map_err(|e| e.to_string())?;
-    write_projection::save_scene_prose(
-        &PathBuf::from(project_root),
-        project_id,
-        scene_id,
-        &prose_html,
-    )
+    let root = PathBuf::from(project_root);
+    let before_projection = write_projection::build_write_projection(&root, project_id)?;
+    let now = before_projection.scenes_by_chapter.values().flatten().find(|s| s.id == scene_id).and_then(|s| s.prose.clone()).unwrap_or_default();
+    unchanged(&now, before_html.as_deref())?;
+    let (before, _, _) = write_projection::projection_word_counts(&before_projection);
+    let projection = write_projection::save_scene_prose(&root, project_id, scene_id, &prose_html)?;
+    let (after, _, _) = write_projection::projection_word_counts(&projection);
+    // The prose is saved. A word count that cannot be kept must not look like a failed save.
+    let _ = crate::writing_statistics::record_delta(&root, after - before);
+    Ok(projection)
 }
 
 
@@ -129,6 +151,10 @@ pub fn get_file_writing_stats(
     let root = PathBuf::from(project_root);
     let projection = write_projection::build_write_projection(&root, project_id)?;
     crate::writing_statistics::stats(&root, project_id, &projection)
+}
+
+pub fn set_writing_goal(project_root: String, words: i64) -> Result<(), String> {
+    crate::writing_statistics::set_goal(&PathBuf::from(project_root), words)
 }
 
 pub fn reset_file_writing_session(project_root: String) -> Result<(), String> {

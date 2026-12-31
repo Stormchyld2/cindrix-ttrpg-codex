@@ -133,6 +133,7 @@ dependencies = [
  "chrono",
  "codex-vault",
  "html-to-markdown-rs",
+ "pulldown-cmark",
  "serde",
  "serde_json",
  "serde_yaml_ng",

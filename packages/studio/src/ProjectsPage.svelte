@@ -1,17 +1,18 @@
 <script lang="ts">
   /** Every campaign and project the Codex knows, and the open one. */
-  import { Archive, Download, FolderOpen, Plus, Settings, X } from "lucide-svelte";
+  import { Archive, Download, FolderOpen, PenLine, Plus, Settings, X } from "lucide-svelte";
   import type { Snippet } from "svelte";
   import CampaignSettings from "./CampaignSettings.svelte";
   import CampaignWizard from "./CampaignWizard.svelte";
   import type { KnownProject } from "./client";
   import ImportDialog from "./ImportDialog.svelte";
+  import NewManuscript from "./NewManuscript.svelte";
   import RecoveryDialog from "./RecoveryDialog.svelte";
   import type { Studio } from "./studio.svelte";
   import "./studio.css";
 
   let { studio, edition = "", go, table }: { studio: Studio; edition?: string; go: (screen: string) => void; table?: Snippet } = $props();
-  let dialog = $state<"new" | "settings" | "import" | "recovery" | "">("");
+  let dialog = $state<"new" | "book" | "settings" | "import" | "recovery" | "">("");
   let forgetting = $state<KnownProject | null>(null);
   let typed = $state("");
   const s = $derived(studio.summary);
@@ -25,6 +26,7 @@
     <h2 class="big">Your campaigns and projects</h2>
     {#if studio.client}
       <button type="button" class="btn push" onclick={() => studio.addFolder()} disabled={studio.busy}><FolderOpen size={15} aria-hidden="true" /> Open folder</button>
+      <button type="button" class="btn" data-testid="new-book" onclick={() => (dialog = "book")} disabled={studio.busy}><PenLine size={15} aria-hidden="true" /> New manuscript</button>
       <button type="button" class="btn primary" data-testid="new-campaign" onclick={() => (dialog = "new")} disabled={studio.busy}><Plus size={15} aria-hidden="true" /> New campaign</button>
     {/if}
   </div>
@@ -48,7 +50,7 @@
           {#each [["World", s.world_entries, "world"], ["Adventures", s.adventure_records, "adventures"], ["Encounters", s.encounters, "world"], ["NPCs", s.npcs, "world"], ["Session plans", s.sessions_planned, "campaign-notes"], ["Session logs", s.sessions_logged, "campaign-notes"]] as [string, number, string][] as [label, n, to] (label)}
             <button type="button" class="tile" onclick={() => go(to)}><strong>{n}</strong><span>{label}</span></button>{/each}
         </div>
-      {:else}<p class="muted">{studio.documents.documents.length} documents</p>{/if}
+      {:else}<div class="row"><p class="muted">{studio.documents.documents.length} documents</p><button type="button" class="btn push" onclick={() => go("writing")}><PenLine size={15} aria-hidden="true" /> Write</button></div>{/if}
     </section>
   {:else if studio.client && studio.loaded && !studio.projects.length}
     <section class="card stack"><h2>No campaigns yet</h2><p class="muted">A campaign is an ordinary folder of Markdown files. You can open it in any editor, copy it and keep it wherever you like.</p></section>
@@ -76,6 +78,7 @@
 </div>
 
 {#if dialog === "new"}<CampaignWizard {studio} {edition} onClose={() => (dialog = "")} />
+{:else if dialog === "book"}<NewManuscript {studio} onClose={() => (dialog = "")} onMade={() => go("writing")} />
 {:else if dialog === "settings"}<CampaignSettings {studio} onClose={() => (dialog = "")} />
 {:else if dialog === "import"}<ImportDialog {studio} onClose={() => (dialog = "")} />
 {:else if dialog === "recovery"}<RecoveryDialog {studio} onClose={() => (dialog = "")} />{/if}

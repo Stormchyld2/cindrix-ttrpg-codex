@@ -1,6 +1,6 @@
 /** Every screen of the application, registered in one place. The navigation, the title bar and the Dashboard read this. */
 import type { Screen } from "@cindrix/services";
-import { BookOpen, ClipboardList, Compass, FileText, FolderKanban, Globe2, Landmark, LayoutDashboard, Map as MapIcon, MonitorCog, Music, NotebookText, ShoppingCart, UserPlus, Users } from "lucide-svelte";
+import { BookOpen, ClipboardList, Compass, FileText, FolderKanban, Globe2, Landmark, LayoutDashboard, Map as MapIcon, MonitorCog, Music, NotebookText, PenLine, ShoppingCart, UserPlus, Users } from "lucide-svelte";
 import type { Component } from "svelte";
 import AdventuresView from "../components/AdventuresView.svelte";
 import CampaignNotesView from "../components/CampaignNotesView.svelte";
@@ -17,6 +17,7 @@ import MarketView from "../components/MarketView.svelte";
 import RulesLibrary from "../components/RulesLibrary.svelte";
 import SoundboardView from "../components/SoundboardView.svelte";
 import WorldView from "../components/WorldView.svelte";
+import WritingView from "../components/WritingView.svelte";
 import { campaign } from "./campaign.svelte";
 import { context, extensions, library, studio as project } from "./context";
 import { nav } from "./nav.svelte";
@@ -43,6 +44,7 @@ const screens = [
   studio({ id: "world", group: "writing", label: "World Builder", icon: Globe2, view: WorldView, order: 25, capability: "worldbuilding-wiki" }),
   studio({ id: "adventures", group: "writing", label: "Adventures", icon: Compass, view: AdventuresView, order: 26, capability: "worldbuilding-wiki" }),
   studio({ id: "campaign-notes", group: "writing", label: "Campaign Notes", icon: NotebookText, view: CampaignNotesView, order: 27, capability: "sessions" }),
+  studio({ id: "writing", group: "writing", label: "Writing", icon: PenLine, view: WritingView, order: 28, capability: "worldbuilding-wiki" }),
   studio({ id: "characters", group: "characters", label: "Characters", icon: Users, view: CharactersView, order: 30, capability: "character-studio", ...blackbox }),
   studio({ id: "creator", group: "characters", label: "Character Creator", icon: UserPlus, view: CreatorView, order: 31, capability: "character-studio", ...blackbox }),
   studio({ id: "forms", group: "characters", label: "Printable Forms", icon: FileText, view: FormsView, order: 32, capability: "print-export", ...blackbox }),

@@ -36,7 +36,7 @@ export interface Summary {
   digest: string;
   revision?: string;
 }
-export interface DocumentItem { id: string; path: string; title: string; class: Classification }
+export interface DocumentItem { id: string; path: string; title: string; class: Classification; tags?: string[] }
 export interface SectionItem { id: string; anchor: string; title: string; level: number; line: number; class: Classification }
 export interface Backlink { id: string; path: string; title: string; anchor: string; section: string; line: number; toAnchor?: string; class: Classification }
 export interface DocumentView {

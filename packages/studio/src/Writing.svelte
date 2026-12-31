@@ -6,11 +6,12 @@
 <script lang="ts">
   /** Long-form writing: the manuscript's chapters, the page, and what was planned for it. */
   import { Modal } from "@blackbox/shared-ui";
-  import { Archive, ArrowDown, ArrowUp, ChevronLeft, Copy, FilePlus2, History, Maximize2, Minimize2, Plus, Search, Share, Users } from "lucide-svelte";
+  import { Archive, ArrowDown, ArrowUp, ChevronLeft, Copy, Download, FilePlus2, History, Maximize2, Minimize2, Plus, Search, Share, Users } from "lucide-svelte";
   import { onDestroy, tick, untrack } from "svelte";
   import { message } from "./client";
   import Comments from "./Comments.svelte";
   import ExportDialog from "./ExportDialog.svelte";
+  import ImportManuscript from "./ImportManuscript.svelte";
   import { type Chapter, Manuscript, type SceneStatus, type SceneType } from "./manuscript.svelte";
   import References from "./References.svelte";
   import RecoveryDialog from "./RecoveryDialog.svelte";
@@ -27,7 +28,7 @@
   let handle = $state<ProseHandle>();
   let focus = $state(false);
   let problem = $state("");
-  let dialog = $state<"" | "chapter" | "scene" | "export" | "versions" | "back" | "reviews">("");
+  let dialog = $state<"" | "chapter" | "scene" | "export" | "versions" | "back" | "reviews" | "import">("");
   let beside = $state<"plan" | "comments" | "references">("plan");
   let form = $state({ title: "", synopsis: "" });
   let finding = $state(false);
@@ -55,7 +56,31 @@
   const off = untrack(() => studio.beforeLeaving(() => m.settle()));
   onDestroy(() => { off(); void m.settle().catch(() => {}); });
 
-  function search() { find.count = handle?.find(find.text, find.exact) ?? 0; }
+  function search() { everywhere = ""; find.count = handle?.find(find.text, find.exact) ?? 0; }
+  let everywhere = $state("");
+  /** Replace in every chapter, one after another as if by hand, after keeping a snapshot of the whole project. */
+  async function replaceAll() {
+    const { text, with: other, exact } = find, was = place;
+    everywhere = "Keeping a snapshot…";
+    let n = 0;
+    const left: string[] = [];
+    await run(async () => {
+      await m.settle();
+      await studio.do("make_snapshot", { name: `Before replacing ${text.trim()}`.slice(0, 60) });
+      for (const c of m.chapters) {
+        const by = m.files.find((f) => f.chapter_id === c.id)?.by_scene;
+        for (const p of by ? m.scenes(c.id).map((s) => ({ chapter: c.id, scene: s.id })) : [{ chapter: c.id, scene: "" }]) {
+          if (!textOf(m.html(p)).toLocaleLowerCase().includes(text.toLocaleLowerCase())) continue;
+          everywhere = `Replacing in ${c.title}…`;
+          await m.go(p); await tick(); await tick();
+          if (m.locked) { left.push(c.title); continue; }
+          if (handle?.find(text, exact)) { n += handle.replaceAll(other); await m.settle(); }
+        }
+      }
+      if (was) await m.go(was);
+    });
+    everywhere = `${n} replaced.${left.length ? ` Locked, so left as it was: ${[...new Set(left)].join(", ")}.` : ""} The snapshot from before is under Archive and snapshots.`;
+  }
   function closeFind() { finding = false; handle?.find("", false); }
   async function jump(h: Hit) { if (await open({ chapter: h.chapter, scene: h.scene })) { await tick(); search(); } }
   function keys(e: KeyboardEvent) {
@@ -84,7 +109,7 @@
           </li>
         {:else}{#if !m.loading}<li class="pad muted">No chapters yet. Each chapter becomes a Markdown file in the Manuscript folder.</li>{/if}{/each}
       </ol>
-      <div class="row pad-s"><button type="button" class="btn" data-testid="writing-back" onclick={() => (dialog = "back")}><History size={14} aria-hidden="true" /> Archive and snapshots</button></div>
+      <div class="row pad-s"><button type="button" class="btn" data-testid="writing-back" onclick={() => (dialog = "back")}><History size={14} aria-hidden="true" /> Archive and snapshots</button><button type="button" class="btn" data-testid="writing-import" onclick={() => (dialog = "import")}><Download size={14} aria-hidden="true" /> Bring in a manuscript</button></div>
       {#if m.stats}
         {@const st = m.stats}
         <div class="stats">
@@ -119,7 +144,8 @@
           <button type="button" class="btn icon" title={focus ? "Leave focus" : "Only the page"} aria-label="Only the page" aria-pressed={focus} data-testid="prose-focus" onclick={() => (focus = !focus)}>{#if focus}<Minimize2 size={15} aria-hidden="true" />{:else}<Maximize2 size={15} aria-hidden="true" />{/if}</button>
         </span>
       </header>
-      {#if m.locked}<p class="note">This chapter has {m.file!.not_editable.join(" and ")}, which this view would lose, so it can only be read here. Edit it as a page in the World Builder.</p>{/if}
+      {#if m.chapter.locked}<p class="note" data-testid="locked">This chapter is locked. <button type="button" class="link" onclick={() => run(() => m.mark("locked", false))}>Unlock it</button> to change it.</p>
+      {:else if m.locked}<p class="note">This chapter has {m.file!.not_editable.join(" and ")}, which this view would lose, so it can only be read here. Edit it as a page in the World Builder.</p>{/if}
       {#if finding}
         <form class="row findbar" onsubmit={(e) => { e.preventDefault(); handle?.step(1); }}>
           <input data-autofocus bind:value={find.text} oninput={search} aria-label="Find" placeholder="Find" data-testid="find-text" /><input bind:value={find.with} aria-label="Replace with" placeholder="Replace with" />
@@ -137,10 +163,13 @@
       <div class="row beside" role="group" aria-label="Beside the text">{#each [["plan", "Plan"], ["comments", "Comments"], ["references", "World"]] as const as [v, label] (v)}<button type="button" class="btn" aria-pressed={beside === v} data-testid="beside-{v}" onclick={() => { beside = v; if (finding) closeFind(); }}>{label}</button>{/each}</div>
       {#if finding && find.text.trim().length > 1}
         <h3>In the whole manuscript</h3>
+        {#if hits.length && find.with}<button type="button" class="btn" data-testid="replace-everywhere" disabled={everywhere.endsWith("…")} onclick={() => replaceAll()}>Replace in every chapter</button>{/if}
+        {#if everywhere}<p class="muted" role="status">{everywhere}</p>{/if}
         {#each hits as h, i (i)}<button type="button" class="hit" onclick={() => jump(h)}><small>{m.chapters.find((c) => c.id === h.chapter)?.title}</small>{h.before}<mark>{h.match}</mark>{h.after}</button>{:else}<p class="muted">Not found.</p>{/each}
       {:else if beside === "comments"}<Comments {studio} source={place.scene || place.chapter} text={textOf(m.draft)} {handle} />
       {:else if beside === "references"}<References {studio} document={m.file?.document ?? null} text={textOf(m.draft)} {onPage} />
       {:else}
+        <div class="row"><label class="check"><input type="checkbox" checked={m.chapter.locked} data-testid="chapter-lock" onchange={(e) => run(() => m.mark("locked", e.currentTarget.checked))} /> Locked</label><label class="check"><input type="checkbox" checked={m.chapter.is_part} data-testid="chapter-part" onchange={(e) => run(() => m.mark("part", e.currentTarget.checked))} /> Opens a part</label></div>
         {#if m.chapter.synopsis}<h3>Chapter</h3><p>{m.chapter.synopsis}</p>{/if}
         <div class="row"><h3>Scenes</h3><button type="button" class="btn icon push" aria-label="New scene" title="New scene" onclick={() => { form = { title: "", synopsis: "" }; dialog = "scene"; }}><Plus size={14} aria-hidden="true" /></button></div>
         {#each list as s (s.id)}
@@ -161,6 +190,7 @@
   <ExportDialog {studio} {print} name={studio.current?.name ?? "Manuscript"} chapters={m.chapters.map((c) => ({ id: c.id, title: c.title }))} ready={() => m.settle()} onClose={() => (dialog = "")} />
 {:else if dialog === "versions" && m.source}<VersionsDialog {studio} path={m.source} title={m.scene?.title ?? m.chapter?.title ?? ""} onClose={() => (dialog = "")} onRestored={() => void run(() => m.reread())} />
 {:else if dialog === "reviews"}<ReviewDialog {studio} chapters={m.chapters.map((c) => ({ id: c.id, title: c.title }))} ready={() => m.settle()} onClose={() => (dialog = "")} onChanged={() => void run(() => m.reread())} />
+{:else if dialog === "import"}<ImportManuscript {studio} ready={() => m.settle()} onClose={() => (dialog = "")} onDone={() => void m.load()} />
 {:else if dialog === "back"}<RecoveryDialog {studio} ready={() => m.settle()} onClose={() => (dialog = "")} onRestored={() => void run(() => m.reread())} />
 {:else if dialog === "chapter" || dialog === "scene"}
   <Modal title={dialog === "chapter" ? "New chapter" : "New scene"} onClose={() => (dialog = "")}><form class="st stack" onsubmit={(e) => { e.preventDefault(); void make(); }}>

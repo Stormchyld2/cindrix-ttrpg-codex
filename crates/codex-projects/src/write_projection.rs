@@ -195,8 +195,8 @@ pub fn without_outline(project_root: &Path, project_id: Uuid) -> Result<WritePro
                 None => format!("catalyst:planned:{key}"),
             }),
             archived: false,
-            locked: false,
-            is_part: false,
+            locked: marked(manuscript.as_ref().map(|m| &m.document), "locked"),
+            is_part: marked(manuscript.as_ref().map(|m| &m.document), "part"),
             synopsis,
             planning_status: if manuscript.is_some() {
                 PlanningStatus::Fixed
@@ -278,6 +278,13 @@ pub fn without_outline(project_root: &Path, project_id: Uuid) -> Result<WritePro
             let notes = planned
                 .map(|value| value.notes.trim().to_string())
                 .filter(|value| !value.is_empty());
+            // What was written on the scene itself comes before the planning document.
+            let notes = materialized.as_ref()
+                .and_then(|value| value.document.metadata.get("synopsis"))
+                .and_then(|value| value.as_str())
+                .map(|value| value.trim().to_string())
+                .filter(|value| !value.is_empty())
+                .or(notes);
 
             let metadata = write_metadata.scenes.get(&scene_id.to_string());
             scenes.push(Scene {
@@ -481,6 +488,7 @@ pub fn save_chapter_prose(
         if document.identity.id != format!("ch-{chapter_id}") {
             return Err("Existing chapter manuscript has a different stable identity.".into());
         }
+        refuse_when_locked(&document)?;
         refuse_what_would_be_lost(&document.body)?;
         document.body = markdown;
         let expected = document.source_hash.clone();
@@ -503,6 +511,14 @@ pub fn save_chapter_prose(
     }
 
     build_write_projection(project_root, project_id)
+}
+
+fn marked(document: Option<&CatalystDocument>, key: &str) -> bool {
+    document.and_then(|d| d.metadata.get(key)).and_then(|v| v.as_bool()) == Some(true)
+}
+
+fn refuse_when_locked(document: &CatalystDocument) -> Result<(), String> {
+    if marked(Some(document), "locked") { Err("This chapter is locked. Unlock it to change its text.".into()) } else { Ok(()) }
 }
 
 fn refuse_what_would_be_lost(body: &str) -> Result<(), String> {
@@ -714,6 +730,7 @@ pub fn save_scene_prose(
         })
         .ok_or_else(|| "Scene was not found in the authoritative Write projection.".to_string())?;
 
+    if chapter.locked { return Err("This chapter is locked. Unlock it to change its text.".into()); }
     let markdown = crate::prose::to_markdown(prose_html);
 
     // A scene's UUID, not its title or ordinal, identifies an existing

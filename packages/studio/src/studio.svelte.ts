@@ -95,6 +95,8 @@ export class Studio {
       await this.enter(p.id);
     });
   }
+  /** The example campaign that comes with the program. Opening it again keeps what was changed in it. */
+  openExample(folder: string) { return this.act(async () => { await this.enter((await this.client!.call<{ id: string }>("open_example", { folder })).id); }); }
   /** Open a project that was just made. */
   async enter(id: string) {
     await this.settle();

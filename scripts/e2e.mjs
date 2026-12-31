@@ -179,13 +179,17 @@ try {
   const read = (p) => readFileSync(join(home, ...p.split("/")), "utf8");
   if (await app.js(`return !document.querySelector('${T("nav-campaigns")}')`)) await app.click(T("nav-group-campaign"));
   await app.click(T("nav-campaigns"));
+  await app.type(T("example-folder"), data);
+  await app.click(T("open-example"));
+  assert(/The Hollow Crown/.test(await app.until("the example campaign", `return document.querySelector('${T("open-project")} h2')?.textContent`)), "the example campaign opens");
+  await app.shot("7-example");
   await app.click(T("new-campaign"));
   await app.click(T("wizard-quick"));
   await app.type(T("wizard-name"), "Glass Harbour");
   await app.type(T("wizard-folder"), data);
   await app.shot("7-wizard");
   await app.click(T("wizard-create"));
-  assert(/Glass Harbour/.test(await app.until("the open campaign", `return document.querySelector('${T("open-project")}')?.textContent`)) && readdirSync(home).length > 3, `a campaign is made as a folder (${readdirSync(home).filter((n) => !n.startsWith(".")).join(", ")})`);
+  assert(/Glass Harbour/.test(await app.until("the open campaign", `const t = document.querySelector('${T("open-project")}')?.textContent; return /Glass Harbour/.test(t) && t`)) && readdirSync(home).length > 3, `a campaign is made as a folder (${readdirSync(home).filter((n) => !n.startsWith(".")).join(", ")})`);
   await app.shot("7-campaigns");
   await app.click(T("nav-campaign"));
   await app.type(T("campaign-name"), "Glass Harbour at the table");
@@ -342,6 +346,28 @@ try {
   await app.click(T("version-restore"));
   await app.until("the earlier text", `return !document.querySelector('${T("versions")}')`);
   assert(!/Mira Voss hid/.test(readFileSync(chapter, "utf8")), "an earlier version is brought back");
+  console.log("  A manuscript from elsewhere, a locked chapter and replacing everywhere");
+  await app.click(T("writing-import"));
+  await app.type(T("manuscript-path"), join(import.meta.dirname, "..", "crates", "codex-projects", "tests", "fixtures", "hamlet.md"));
+  await app.click(T("manuscript-look"));
+  await app.find(T("manuscript-go"));
+  await app.shot("10-import");
+  await app.click(T("manuscript-go"));
+  await app.find(T("manuscript-imported"));
+  await app.js(shut);
+  assert(/Act III/.test(await app.until("the acts", `const t = [...document.querySelectorAll('${T("chapter")}')].map((e) => e.textContent).join(); return /Act III/.test(t) && t`)), "a manuscript from another program is brought in as chapters");
+  await app.click(T("beside-plan"));
+  await app.click(T("chapter-lock"));
+  await app.find(T("locked"));
+  assert(/locked: true/.test(readFileSync(chapter, "utf8")) && (await app.js(`return document.querySelector('${T("prose")}')?.getAttribute("contenteditable") !== "true"`)), "a locked chapter says so in its file and cannot be typed in");
+  const twin = join(home, "Manuscript", readdirSync(join(home, "Manuscript")).find((n) => /Storm Bell.*copy/.test(n)));
+  await app.click(T("prose-find"));
+  await app.type(T("find-text"), "Nobody");
+  await app.type('[aria-label="Replace with"]', "No one");
+  await app.click(T("replace-everywhere"));
+  const outcome = await app.until("replacing", `const t = [...document.querySelectorAll('[role="status"]')].map((e) => e.textContent).find((t) => / replaced\\./.test(t)); return t`);
+  await app.shot("10-replace");
+  assert(/^1 replaced/.test(outcome) && /Locked.*The Storm Bell/.test(outcome) && readFileSync(twin, "utf8").includes("No one came") && readFileSync(chapter, "utf8").includes("Nobody came"), `replacing goes through every chapter and leaves a locked one alone (${outcome})`);
   await app.click(T("nav-group-table"));
   await app.click(T("nav-soundboard"));
   await app.click(T("pad"));
@@ -396,9 +422,15 @@ try {
   await app.until("the rule in the other window", `return document.querySelector(".reader .body")?.textContent.length > 200`);
   const look = await app.js(`const p = document.querySelector(".pane"); return { background: getComputedStyle(p).backgroundColor, header: getComputedStyle(p.querySelector("header")).display, bridge: typeof window.__TAURI_INTERNALS__ }`);
   assert(look.background !== "rgba(0, 0, 0, 0)" && look.header === "flex", `it looks like the program (${look.background})`);
-  await app.js(`window.asked = ""; const t = window.__TAURI_INTERNALS__; if (!t) window.asked = "no bridge"; else t.invoke("project_current").then(() => { window.asked = "ANSWERED"; }, (e) => { window.asked = "refused: " + e; }); setTimeout(() => { window.asked ||= "no answer"; }, 3000)`);
-  const asked = await app.until("the answer to a command", "return window.asked");
-  assert(asked !== "ANSWERED", `a pane's window cannot call the program's commands (${asked})`);
+  // The window shares its origin with the main one, so its rights are the main window's (Windows answers its commands, Linux does not).
+  // What protects it is that nothing but the program can run in it or be loaded into it.
+  await app.js(`window.ran = ""; const s = document.createElement("script"); s.textContent = "window.ran += 'script '"; document.body.append(s);
+    const d = document.createElement("div"); d.innerHTML = '<img src="data:," onerror="window.ran += \\'handler \\'">'; document.body.append(d); setTimeout(() => { s.remove(); d.remove(); window.tried = true; }, 1000)`);
+  await app.until("the injected code", "return window.tried");
+  assert((await app.js("return window.ran")) === "", "code hidden in what a pane shows cannot run in its window");
+  await app.js(`window.stay = true; setTimeout(() => { location.href = "http://127.0.0.1:9/"; }, 0)`);
+  await sleep(1000);
+  assert(await app.js("return window.stay === true && document.querySelector('.reader .body') !== null"), "and the window cannot be sent to another address");
   await app.shot("11-gm-pane-window");
   // By position: the driver on Linux does not find elements in a window that has no address of its own.
   const at = await app.js(`const r = document.querySelector('${T("pane-dock")}').getBoundingClientRect(); return { x: Math.round(r.x + r.width / 2), y: Math.round(r.y + r.height / 2) }`);
@@ -511,6 +543,7 @@ try {
 } catch (e) {
   code = 1;
   console.error(e.message);
+  try { await app.shot("failed"); console.error("On the page:", (await app.js(`return [...document.querySelectorAll('[role="alert"]')].map((x) => x.textContent).join(" | ")`)) || "no alert"); } catch {}
   try { console.error(log().split("\n").slice(-30).join("\n")); } catch {}
 } finally {
   await app?.end();

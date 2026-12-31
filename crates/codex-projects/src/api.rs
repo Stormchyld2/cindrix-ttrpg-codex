@@ -73,6 +73,7 @@ impl Projects {
                 project_registry::remember(&self.data, project.id, Path::new(project.project_root.as_deref().unwrap_or_default()))?;
                 out(Ok(project))
             }
+            "open_example" => out(self.open_folder(&crate::example_campaign::open_example(&PathBuf::from(arg::<String>(a, "folder")?.trim().trim_matches('"')))?)),
             "get_templates" => out(templates::get_entity_template_registry(&self.data)),
             "save_template" => out(templates::save_user_entity_template(&self.data, arg(a, "input")?)),
             "delete_template" => out(templates::delete_user_entity_template(&self.data, arg(a, "path")?)),
@@ -211,6 +212,8 @@ impl Projects {
             // Import
             "preview_import" => out(rpg_import::preview_rpg_content_import(path()?, arg(a, "format")?)),
             "import" => out(rpg_import::apply_rpg_content_import(path()?, root(), arg(a, "format")?)),
+            "preview_manuscript" => out(crate::manuscript_import::preview(Path::new(path()?.trim().trim_matches('"')))),
+            "import_manuscript" => out(crate::manuscript_import::apply(data, &folder, &id(), Path::new(path()?.trim().trim_matches('"')))),
             _ => Err(format!("Unknown project operation '{op}'.")),
         }
     }

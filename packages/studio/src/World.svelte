@@ -42,6 +42,7 @@
   let saving = $state(false);
   let error = $state("");
   let filter = $state("");
+  let tag = $state("");
   let expanded = $state<Record<string, boolean>>({});
   let folder = $state("");
   let dialog = $state<"" | "page" | "folder" | "move" | "delete" | "template" | "templates" | "recovery" | "versions" | "export" | "facts">("");
@@ -53,8 +54,14 @@
   const template = $derived(templateOf(doc, studio.templates.templates));
   const groups = $derived(templateGroups(studio.templates.templates, focus));
   const chosen = $derived(studio.templates.templates.find((t) => t.id === form.template));
-  const shown = $derived(lib.documents.filter((d) => inFocus(d.path, focus) && !d.path.startsWith(CANON) && (!filter.trim() || `${d.title} ${d.path}`.toLowerCase().includes(filter.trim().toLowerCase()))));
-  const tree = $derived(buildTree(shown, filter.trim() ? [] : folders.filter((f) => inFocus(f, focus))));
+  const shown = $derived(lib.documents.filter((d) => inFocus(d.path, focus) && !d.path.startsWith(CANON) && (!tag || !!d.tags?.some((t) => t.toLowerCase() === tag)) && (!filter.trim() || `${d.title} ${d.path} ${(d.tags ?? []).map((t) => `#${t}`).join(" ")}`.toLowerCase().includes(filter.trim().toLowerCase()))));
+  const tags = $derived.by(() => {
+    const n = new Map<string, { name: string; count: number }>();
+    for (const d of lib.documents) if (inFocus(d.path, focus)) for (const t of d.tags ?? []) { const k = t.toLowerCase(), was = n.get(k); if (was) was.count++; else n.set(k, { name: t, count: 1 }); }
+    return [...n].sort(([a], [b]) => a.localeCompare(b));
+  });
+  $effect(() => { if (tag && !tags.some(([k]) => k === tag)) tag = ""; });
+  const tree = $derived(buildTree(shown, filter.trim() || tag ? [] : folders.filter((f) => inFocus(f, focus))));
   const top = $derived(focus ? (tree.folders.find((f) => f.path === focus) ?? tree) : tree);
   const parent = (p: string) => p.split("/").slice(0, -1).join("/");
   /** What can be exported from here: this page, its folder with what is in it, or everything shown. */
@@ -220,8 +227,9 @@
     <aside class="tree" aria-label="Pages">
       <div class="row tools"><input bind:value={filter} aria-label="Find a page" placeholder="Find a page" />
         <button type="button" class="btn icon" title="New page" aria-label="New page" data-testid="new-page" onclick={() => ask("page")}><FilePlus2 size={15} aria-hidden="true" /></button>
-        <button type="button" class="btn icon" title="New folder" aria-label="New folder" onclick={() => ask("folder")}><FolderPlus size={15} aria-hidden="true" /></button></div>
-      <div class="scroll"><FolderTree folder={top} {path} {expanded} open={(p) => void show(p)} picked={folder} pick={(f) => (folder = f)} />{#if filter.trim() && !shown.length}<p class="muted pad">No page has that name. Use the search at the top to look inside pages.</p>{/if}</div>
+        <button type="button" class="btn icon" title="New folder" aria-label="New folder" onclick={() => ask("folder")}><FolderPlus size={15} aria-hidden="true" /></button>
+        {#if tags.length}<select class="tagged" bind:value={tag} aria-label="Pages with a tag" data-testid="page-tag"><option value="">Every tag</option>{#each tags as [k, t] (k)}<option value={k}>{t.name} ({t.count})</option>{/each}</select>{/if}</div>
+      <div class="scroll"><FolderTree folder={top} {path} {expanded} open={(p) => void show(p)} picked={folder} pick={(f) => (folder = f)} />{#if (filter.trim() || tag) && !shown.length}<p class="muted pad">No page has that name. Use the search at the top to look inside pages.</p>{/if}</div>
       <div class="row foot"><button type="button" class="btn" onclick={() => ask("templates")}><LayoutTemplate size={14} aria-hidden="true" /> Templates</button><button type="button" class="btn" data-testid="page-back" onclick={() => ask("recovery")}><History size={14} aria-hidden="true" /> Bring back</button><button type="button" class="btn icon" title="Facts and continuity" aria-label="Facts and continuity" data-testid="page-facts" onclick={() => ask("facts")}><Landmark size={14} aria-hidden="true" /></button><button type="button" class="btn icon" title="Export or print" aria-label="Export or print" data-testid="page-export" disabled={!scopes.length} onclick={() => ask("export")}><Share size={14} aria-hidden="true" /></button></div>
     </aside>
 
@@ -260,6 +268,7 @@
                 {:else if f.type === "multiline"}<textarea rows="3" value={now} onchange={(e) => setField(f.key, f.type, f.label, e.currentTarget.value)}></textarea>
                 {:else}<input value={now} placeholder={f.type === "list" ? "Separate with commas" : ""} onchange={(e) => setField(f.key, f.type, f.label, e.currentTarget.value)} />{/if}</label>
             {/each}
+            {#if !template?.fields.some((f) => f.key === "tags")}<label class="field">Tags<input value={asText(doc.metadata.find((m) => m.key === "tags")?.value)} placeholder="Separate with commas" data-testid="page-tags" onchange={(e) => setField("tags", "list", "Tags", e.currentTarget.value)} /></label>{/if}
             {#if otherFields(doc, template).length}<dl>{#each otherFields(doc, template) as f (f.key)}<dt>{f.key.replace(/_/g, " ")}</dt><dd>{asText(f.value)}</dd>{/each}</dl>{/if}
             <button type="button" class="btn" onclick={() => ask("template")}>Use another template</button>
             {#if lib.document?.path === path}
@@ -300,8 +309,8 @@
   .world { display: grid; grid-template-columns: 270px minmax(0, 1fr); height: 100%; min-height: 0; }
   .tree { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; min-height: 0; border-right: 1px solid var(--color-line); background: var(--color-panel); }
   .tools, .foot { padding: var(--space-2); }
-  .tools { flex-wrap: nowrap; }
-  .tools input { flex: 1; min-width: 0; }
+  .st .tagged { flex: 1 1 100%; }
+  .tools input { flex: 1 1 100px; width: auto; min-width: 0; }
   .main { display: flex; flex-direction: column; min-width: 0; min-height: 0; background: var(--color-panel); }
   .tabs { display: flex; flex-wrap: wrap; max-height: 74px; overflow: hidden auto; scrollbar-width: none; border-bottom: 1px solid var(--color-line); background: var(--color-bg); }
   .tab { display: inline-flex; max-width: 240px; border-right: 1px solid var(--color-line); }

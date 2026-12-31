@@ -1,6 +1,8 @@
 /**
  * A pane in a window of its own. The window is empty and runs nothing: this window draws into it, so the pane goes on
  * using the same campaign, sounds and rolls. The shell opens such windows and no others (`open_main_window`).
+ * It shares this window's origin, so it is not a boundary: on Windows a command sent from it is answered. The content
+ * policy lets no code run in it but the program's, and it cannot be sent to an address.
  */
 import { mount, unmount, type Component } from "svelte";
 

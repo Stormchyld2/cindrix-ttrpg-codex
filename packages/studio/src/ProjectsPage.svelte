@@ -15,6 +15,7 @@
   let dialog = $state<"new" | "book" | "settings" | "import" | "recovery" | "">("");
   let forgetting = $state<KnownProject | null>(null);
   let typed = $state("");
+  let keep = $state("");
   const s = $derived(studio.summary);
   const others = $derived(studio.projects.filter((p) => p.id !== studio.open?.id));
   const day = (iso: string) => { const d = new Date(iso); return Number.isNaN(d.getTime()) ? "" : d.toLocaleDateString(); };
@@ -69,6 +70,12 @@
         </li>
       {/each}
     </ul>
+  {/if}
+  {#if studio.client && !studio.projects.some((p) => /[\\/]The Hollow Crown$/.test(p.path))}
+    <form class="card stack" onsubmit={(e) => { e.preventDefault(); if (keep.trim()) void studio.openExample(keep.trim()); }}>
+      <div><strong>Example campaign: The Hollow Crown</strong><br /><small>A complete short adventure to look around in. It is written for fifth-edition rules, not for Cindrix.</small></div>
+      <div class="row"><input class="path" data-testid="example-folder" bind:value={keep} aria-label="Folder to keep the example in" placeholder="The folder to keep it in" /><button type="button" class="btn" onclick={async () => { keep = (await studio.client!.pick("folder").catch(() => []))[0] ?? keep; }}>Choose</button><button class="btn" data-testid="open-example" disabled={!keep.trim() || studio.busy}>Make a copy and open it</button></div>
+    </form>
   {/if}
   {#if studio.client}
     <form class="row" onsubmit={(e) => { e.preventDefault(); if (typed.trim()) void studio.addFolder(typed).then((ok) => { if (ok) typed = ""; }); }}>

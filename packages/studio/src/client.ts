@@ -14,7 +14,7 @@ export interface Recovery { artifact_path: string; original_path: string | null;
 export interface CampaignSummary { ruleset: string; edition: string | null; starting_level: string | null; party_name: string | null; expected_players: string | null; play_mode: string; session_schedule: string | null; sessions_planned: number; sessions_logged: number; adventure_records: number; encounters: number; npcs: number; world_entries: number; latest_session_plan: string | null }
 export interface CampaignSettings { title: string; tone: string; gm_name: string; ruleset_name: string; edition: string; starting_level: string; advancement: string; play_mode: string; schedule: string; session_length: string; party_name: string; expected_players: string }
 
-export type Pick = "folder" | "audio" | "import";
+export type Pick = "folder" | "audio" | "import" | "manuscript";
 export interface ProjectClient {
   /** An operation that is not about one project, such as creating a campaign. */
   call<T>(op: string, args?: object): Promise<T>;

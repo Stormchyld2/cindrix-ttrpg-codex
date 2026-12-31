@@ -39,3 +39,7 @@ Measured on the real Foundation (707 documents, 200 other files), release build,
 | Windows, `ff0e118` | GitHub workflow | vault and project tests and build passed. The third start did not know that the second was ended by force |
 
 **Fault found on Windows, now fixed:** the program wrote "interface ready" to its log a moment before it recorded that it was running, so a program ended in that moment was taken for one that never finished starting.
+
+## 2026-12-31: the Windows full-use test
+
+- Run 53041864122 (`01de32f`): the real program on a Windows machine, with the real Foundation, passed every step up to the GM Screen's own windows: library, search, campaign folder, World Builder, facts, writing, export, archive, versions, sound, layout. It stopped at the check that a pane's window cannot call a command (see the register). The Dev Lab and restart parts have not run on Windows yet.

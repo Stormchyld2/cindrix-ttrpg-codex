@@ -170,3 +170,12 @@ Status words used from here on: **implemented**, **compiled**, **unit tested**, 
 What is there and what is not, feature by feature: [Dev Lab features in the Codex](analysis/DEV-LAB-RECONCILIATION.md).
 
 The definition of combined penalties had switched itself off, because the Foundation section it quotes had been reworded since it was checked. The whole section was read again at `405ca007`; the meaning is the same, and the definition is renewed.
+
+### Increment: the rest of Catalyst's writing and campaign tools
+
+Implemented, unit tested, and tried in the built Linux application on the real Foundation (`scripts/e2e.mjs`): export to Word, EPUB and web page; the GM Screen with rules from the library and panes in windows of their own; the campaign's roll log; earlier versions, snapshots, archive and copies; third-party licences; facts, ties and contradictions; comments, world pages beside the text, readers' copies and their changes back; manuscripts from other programs (Markdown is the only format tried through the screen, the rest have unit tests); locked chapters; replacing in every chapter; page tags; the example campaign. State on Windows: `docs/DEVELOPMENT-LOG.md`.
+
+Known:
+
+- A pane's own window shares the main window's origin. On Windows a program command sent from it is answered, on Linux it is refused. It was first tested as if it were a boundary; it is not one, because such a window can always reach the one that opened it. What is tested now is what protects it: no code but the program's can run in it, and it cannot be sent to an address.
+- The example campaign is written for the fifth edition of another game and says so. Its numbers are not Cindrix rules.

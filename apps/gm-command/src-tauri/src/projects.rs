@@ -153,6 +153,7 @@ pub async fn project_pick(app: AppHandle, what: String) -> Result<Vec<String>> {
         let picked = match what.as_str() {
             "folder" => d.set_title("Choose a folder").blocking_pick_folder().map(|f| vec![f]),
             "audio" => d.set_title("Add sounds").add_filter("Sound", &["mp3", "ogg", "oga", "opus", "wav", "flac", "m4a", "aac", "webm"]).blocking_pick_files(),
+            "manuscript" => d.set_title("Choose the manuscript to bring in").add_filter("Manuscript", &["md", "markdown", "yw7", "pltr", "scrivx", "nwx"]).blocking_pick_file().map(|f| vec![f]),
             "import" => d.set_title("Choose the file to import").add_filter("RPG content", &["md", "markdown", "json", "xml", "zip", "mod", "pdf", "png", "jpg", "jpeg", "webp", "gif", "svg"]).blocking_pick_file().map(|f| vec![f]),
             _ => return Err("Nothing to choose.".into()),
         };

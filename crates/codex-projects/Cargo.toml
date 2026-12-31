@@ -20,6 +20,11 @@ chrono = { version = "0.4", features = ["serde"] }
 sha2 = "0.10"
 base64 = "0.22"
 walkdir = "2"
+thiserror = "2"
+# Readers of Scrivener, yWriter and novelWriter projects.
+quick-xml = "0.41"
+encoding_rs = "0.8"
+sha1 = "0.10"
 tempfile = "3"
 
 [workspace]

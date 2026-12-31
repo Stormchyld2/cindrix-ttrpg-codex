@@ -36,7 +36,7 @@ export class Manuscript {
   readonly chapter = $derived(this.chapters.find((c) => c.id === this.place?.chapter) ?? null);
   readonly file = $derived(this.files.find((f) => f.chapter_id === this.place?.chapter) ?? null);
   readonly scene = $derived(this.place?.scene ? (this.scenes(this.place.chapter).find((s) => s.id === this.place!.scene) ?? null) : null);
-  readonly locked = $derived((this.file?.not_editable.length ?? 0) > 0);
+  readonly locked = $derived((this.file?.not_editable.length ?? 0) > 0 || !!this.chapter?.locked);
 
   constructor(private readonly studio: Studio) { this.project = studio.open?.id ?? ""; }
 
@@ -190,6 +190,15 @@ export class Manuscript {
     await this.load();
     const next = this.chapters[at] ?? this.chapters[at - 1];
     if (next) await this.go({ chapter: next.id, scene: this.files.find((f) => f.chapter_id === next.id)?.by_scene ? (this.scenes(next.id)[0]?.id ?? "") : "" });
+  }
+  /** Note something on the open chapter's own page: that it is locked, or that it only opens a part of the book. */
+  async mark(key: "locked" | "part", on: boolean) {
+    const path = this.file?.document;
+    if (!path) throw new Error("This chapter is only planned. Write something in it first.");
+    await this.settle();
+    const d = await this.studio.do<{ source_hash: string }>("get_document", { path });
+    await this.studio.do("save_field", { path, key, value: on, hash: d.source_hash });
+    await this.load();
   }
   async setGoal(words: number) { await this.studio.do("save_writing_goal", { words }); await this.counts(); }
   async newSession() { await this.studio.do("reset_writing_session"); await this.counts(); }

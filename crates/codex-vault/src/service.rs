@@ -98,6 +98,8 @@ pub struct DocumentItem {
     pub path: String,
     pub title: String,
     pub class: Classification,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub tags: Vec<String>,
 }
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -475,7 +477,7 @@ impl VaultService {
 
     pub fn documents(&self, id: &str) -> Result<Vec<DocumentItem>> {
         let ix = self.current(&*self.get(id)?).index;
-        Ok(ix.entries.iter().enumerate().map(|(i, e)| DocumentItem { id: ix.ids[i].clone(), path: e.file.path.clone(), title: e.doc.title.clone(), class: ix.classes[i].0.clone() }).collect())
+        Ok(ix.entries.iter().enumerate().map(|(i, e)| DocumentItem { id: ix.ids[i].clone(), path: e.file.path.clone(), title: e.doc.title.clone(), class: ix.classes[i].0.clone(), tags: e.doc.tags.clone() }).collect())
     }
 
     /// Files that are not documents, for browsing and linking.

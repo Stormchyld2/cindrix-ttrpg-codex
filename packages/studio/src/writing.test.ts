@@ -81,3 +81,14 @@ describe("saving a chapter", () => {
     expect(file).toBe("<p>a and more</p>");
   });
 });
+
+describe("comparing versions", () => {
+  it("marks what comes back and what goes, and shortens what stays", async () => {
+    const { bodyOf, diffLines, shorten } = await import("./textDiff");
+    const d = diffLines("a\nb\nc\nd\ne\nf\ng", "a\nb\nc\nd\nE\nf\ng");
+    expect(d.filter((l) => l.kind !== "same")).toEqual([{ kind: "gone", text: "e" }, { kind: "new", text: "E" }]);
+    expect(shorten(d, 1).map((l) => l?.text ?? "…")).toEqual(["…", "d", "e", "E", "f", "…"]);
+    expect(shorten(diffLines("x", "x"))).toEqual([null]);
+    expect(bodyOf("---\ntitle: x\n---\nText --- here\n---\n")).toBe("Text --- here\n---\n");
+  });
+});

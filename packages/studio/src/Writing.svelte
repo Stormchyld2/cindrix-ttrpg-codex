@@ -6,11 +6,13 @@
 <script lang="ts">
   /** Long-form writing: the manuscript's chapters, the page, and what was planned for it. */
   import { Modal } from "@blackbox/shared-ui";
-  import { ArrowDown, ArrowUp, ChevronLeft, FilePlus2, Maximize2, Minimize2, Plus, Search, Share } from "lucide-svelte";
+  import { Archive, ArrowDown, ArrowUp, ChevronLeft, Copy, FilePlus2, History, Maximize2, Minimize2, Plus, Search, Share } from "lucide-svelte";
   import { onDestroy, tick, untrack } from "svelte";
   import { message } from "./client";
   import ExportDialog from "./ExportDialog.svelte";
   import { type Chapter, Manuscript, type SceneStatus, type SceneType } from "./manuscript.svelte";
+  import RecoveryDialog from "./RecoveryDialog.svelte";
+  import VersionsDialog from "./VersionsDialog.svelte";
   import ProseEditor, { type ProseHandle } from "./ProseEditor.svelte";
   import { countWords, findInText, type Hit, textOf } from "./proseSearch";
   import type { Studio } from "./studio.svelte";
@@ -22,7 +24,7 @@
   let handle = $state<ProseHandle>();
   let focus = $state(false);
   let problem = $state("");
-  let dialog = $state<"" | "chapter" | "scene" | "export">("");
+  let dialog = $state<"" | "chapter" | "scene" | "export" | "versions" | "back">("");
   let form = $state({ title: "", synopsis: "" });
   let finding = $state(false);
   let find = $state({ text: "", with: "", exact: false, count: 0 });
@@ -78,6 +80,7 @@
           </li>
         {:else}{#if !m.loading}<li class="pad muted">No chapters yet. Each chapter becomes a Markdown file in the Manuscript folder.</li>{/if}{/each}
       </ol>
+      <div class="row pad-s"><button type="button" class="btn" data-testid="writing-back" onclick={() => (dialog = "back")}><History size={14} aria-hidden="true" /> Archive and snapshots</button></div>
       {#if m.stats}
         {@const st = m.stats}
         <div class="stats">
@@ -104,6 +107,9 @@
         <small data-testid="prose-words">{words.toLocaleString()} words</small><small data-testid="prose-state">{STATE[m.state]}</small>
         <span class="row push">
           <button type="button" class="btn icon" title="Find and replace" aria-label="Find and replace" aria-pressed={finding} data-testid="prose-find" onclick={() => (finding ? closeFind() : (finding = true))}><Search size={15} aria-hidden="true" /></button>
+          <button type="button" class="btn icon" title="Earlier versions" aria-label="Earlier versions" data-testid="prose-versions" disabled={!m.source} onclick={() => run(async () => { await m.settle(); dialog = "versions"; })}><History size={15} aria-hidden="true" /></button>
+          <button type="button" class="btn icon" title="Copy this chapter" aria-label="Copy this chapter" data-testid="chapter-copy" onclick={() => run(() => m.duplicate())}><Copy size={15} aria-hidden="true" /></button>
+          <button type="button" class="btn icon" title="Archive this chapter" aria-label="Archive this chapter" data-testid="chapter-archive" onclick={() => run(() => m.archive())}><Archive size={15} aria-hidden="true" /></button>
           <button type="button" class="btn icon" title="Export or print" aria-label="Export or print the manuscript" data-testid="prose-export" onclick={() => (dialog = "export")}><Share size={15} aria-hidden="true" /></button>
           <button type="button" class="btn icon" title={focus ? "Leave focus" : "Only the page"} aria-label="Only the page" aria-pressed={focus} data-testid="prose-focus" onclick={() => (focus = !focus)}>{#if focus}<Minimize2 size={15} aria-hidden="true" />{:else}<Maximize2 size={15} aria-hidden="true" />{/if}</button>
         </span>
@@ -145,7 +151,9 @@
 
 {#if dialog === "export"}
   <ExportDialog {studio} {print} name={studio.current?.name ?? "Manuscript"} chapters={m.chapters.map((c) => ({ id: c.id, title: c.title }))} ready={() => m.settle()} onClose={() => (dialog = "")} />
-{:else if dialog}
+{:else if dialog === "versions" && m.source}<VersionsDialog {studio} path={m.source} title={m.scene?.title ?? m.chapter?.title ?? ""} onClose={() => (dialog = "")} onRestored={() => void run(() => m.reread())} />
+{:else if dialog === "back"}<RecoveryDialog {studio} ready={() => m.settle()} onClose={() => (dialog = "")} onRestored={() => void run(() => m.reread())} />
+{:else if dialog === "chapter" || dialog === "scene"}
   <Modal title={dialog === "chapter" ? "New chapter" : "New scene"} onClose={() => (dialog = "")}><form class="st stack" onsubmit={(e) => { e.preventDefault(); void make(); }}>
       <label class="field">Title<input data-autofocus data-testid="chapter-title" bind:value={form.title} /></label>
       <label class="field">What happens<textarea rows="3" bind:value={form.synopsis} placeholder="Optional"></textarea></label>
@@ -156,7 +164,8 @@
 <style>
   .writing { display: grid; grid-template-columns: 240px minmax(0, 1fr) 260px; height: 100%; min-height: 0; }
   .writing.focus { position: fixed; inset: 0; z-index: 40; grid-template-columns: minmax(0, 1fr); background: var(--color-bg); }
-  .chapters { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; min-height: 0; border-right: 1px solid var(--color-line); background: var(--color-panel); }
+  .chapters { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto auto; min-height: 0; border-right: 1px solid var(--color-line); background: var(--color-panel); }
+  .pad-s { padding: var(--space-2) var(--space-3); border-top: 1px solid var(--color-line); }
   .head { flex-wrap: nowrap; padding: var(--space-2) var(--space-3); }
   .head h2 { min-width: 0; overflow: hidden; font-size: var(--text-base); text-overflow: ellipsis; white-space: nowrap; }
   ol { margin: 0; padding: 0; list-style: none; }

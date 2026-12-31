@@ -74,6 +74,15 @@ struct ManuscriptScene {
 }
 
 pub fn build_write_projection(project_root: &Path, project_id: Uuid) -> Result<WriteProjection, String> {
+    let mut projection = without_outline(project_root, project_id)?;
+    // The outline may give labels and order only when every chapter, scene and parent in it is the manuscript's own.
+    if let Some((outline, _)) = crate::outline::load(project_root)? {
+        apply_compatible_outline(&mut projection, &outline);
+    }
+    Ok(projection)
+}
+/// What the manuscript's own files say.
+pub fn without_outline(project_root: &Path, project_id: Uuid) -> Result<WriteProjection, String> {
     if !project_root.is_absolute() {
         return Err("Project root must be absolute.".into());
     }
@@ -322,19 +331,7 @@ pub fn build_write_projection(project_root: &Path, project_id: Uuid) -> Result<W
         scenes_by_chapter.insert(chapter_id.to_string(), scenes);
     }
 
-    let mut projection = WriteProjection {
-        chapters,
-        scenes_by_chapter,
-        beats_by_scene,
-    };
-    // Outline is allowed to drive labels and ordering only after every
-    // chapter/scene identity and parent has been verified. This preserves
-    // existing manuscript prose, source paths, and metadata by UUID.
-    // Unmatched legacy projects retain their original Write projection.
-    if let Some((outline, _)) = crate::outline::load(project_root)? {
-        apply_compatible_outline(&mut projection, &outline);
-    }
-    Ok(projection)
+    Ok(WriteProjection { chapters, scenes_by_chapter, beats_by_scene })
 }
 
 /// Apply Outline structure only when it is a one-to-one identity match.
@@ -522,6 +519,8 @@ pub struct ChapterFile {
     pub path: Option<String>,
     /// The chapter is kept as one file for each scene.
     pub by_scene: bool,
+    /// The chapter's own document. None when it is only planned.
+    pub document: Option<String>,
     pub not_editable: Vec<String>,
 }
 pub fn chapter_files(project_root: &Path, projection: &WriteProjection) -> Result<Vec<ChapterFile>, String> {
@@ -540,7 +539,7 @@ pub fn chapter_files(project_root: &Path, projection: &WriteProjection) -> Resul
             lost.sort();
             lost.dedup();
         }
-        Ok(ChapterFile { chapter_id: c.id.to_string(), path, by_scene, not_editable: lost })
+        Ok(ChapterFile { document: path.clone().or_else(|| source_kind(source, "scene-files").map(|p| p.replace('\\', "/"))), chapter_id: c.id.to_string(), path, by_scene, not_editable: lost })
     }).collect()
 }
 /// A chapter's prose as the writing view shows it.

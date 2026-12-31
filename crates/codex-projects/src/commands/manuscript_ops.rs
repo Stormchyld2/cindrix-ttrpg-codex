@@ -49,6 +49,7 @@ pub fn create_file_chapter(
     let project_id = Uuid::parse_str(&project_id).map_err(|e| e.to_string())?;
     let root = PathBuf::from(project_root);
     write_projection::append_planned_chapter(&root, project_id, &title, &synopsis)?;
+    crate::outline::follow(&root, project_id, false)?;
     write_projection::build_write_projection(&root, project_id)
 }
 
@@ -58,7 +59,10 @@ pub fn reorder_file_chapters(
     chapter_ids: Vec<String>,
 ) -> Result<WriteProjection, String> {
     let project_id = Uuid::parse_str(&project_id).map_err(|e| e.to_string())?;
-    write_projection::reorder_file_chapters(&PathBuf::from(project_root), project_id, &chapter_ids)
+    let root = PathBuf::from(project_root);
+    write_projection::reorder_file_chapters(&root, project_id, &chapter_ids)?;
+    crate::outline::follow(&root, project_id, true)?;
+    write_projection::build_write_projection(&root, project_id)
 }
 
 pub fn create_file_scene(
@@ -84,6 +88,7 @@ pub fn create_file_scene(
         &purpose,
         &reveal,
     )?;
+    crate::outline::follow(&root, project_id, false)?;
     write_projection::build_write_projection(&root, project_id)
 }
 
@@ -177,7 +182,9 @@ pub struct FileOutlineSnapshot {
 pub fn get_file_outline(
     project_root: String,
 ) -> Result<Option<FileOutlineSnapshot>, String> {
-    let (root, _) = outline_root(&project_root)?;
+    let (root, id) = outline_root(&project_root)?;
+    // The manuscript may have changed in the meantime, here or in another program.
+    crate::outline::follow(&root, id, false)?;
     Ok(crate::outline::load(&root)?.map(|(outline, source_hash)| FileOutlineSnapshot {
         outline,
         source_hash,

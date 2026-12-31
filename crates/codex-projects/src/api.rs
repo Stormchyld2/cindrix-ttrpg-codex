@@ -110,8 +110,30 @@ impl Projects {
             "save_field" => out(world::update_story_development_metadata(root(), path()?, arg(a, "key")?, arg(a, "value")?, hash()?)),
             "save_body" => out(world::update_story_development_body(root(), path()?, arg(a, "body")?, hash()?)),
             "save_source" => out(world::update_story_development_source(root(), path()?, arg(a, "source")?, hash()?)),
-            "move_document" => out(world::move_story_development_document(root(), path()?, arg(a, "to")?, hash()?)),
+            "move_document" => {
+                let to: String = arg(a, "to")?;
+                let moved = world::move_story_development_document(root(), path()?, to.clone(), hash()?)?;
+                crate::copies::moved(&folder, &path()?, &to);
+                out(Ok(moved))
+            }
             "delete_document" => out(world::delete_story_development_document(root(), path()?, hash()?)),
+            "duplicate_document" => out(crate::archive::duplicate(&folder, Uuid::parse_str(&id()).map_err(|e| e.to_string())?, &path()?)),
+            "archive_document" => out(crate::archive::archive(&folder, Uuid::parse_str(&id()).map_err(|e| e.to_string())?, &path()?, &hash()?)),
+            "unarchive_document" => out(crate::archive::put_back(&folder, Uuid::parse_str(&id()).map_err(|e| e.to_string())?, &path()?, &hash()?)),
+            "list_archive" => out(Ok(crate::archive::list(&folder))),
+            "list_versions" => out(crate::history::versions(&folder, &path()?)),
+            "get_version" => out(crate::history::version(&folder, &path()?, &arg::<String>(a, "version")?)),
+            "restore_version" => {
+                let text = crate::history::version(&folder, &path()?, &arg::<String>(a, "version")?)?;
+                crate::copies::keep_now(&folder, &path()?, &folder.join(path()?))?;
+                out(world::update_story_development_source(root(), path()?, text, hash()?))
+            }
+            "make_snapshot" => out(crate::history::make_snapshot(&folder, &arg::<String>(a, "name")?)),
+            "list_snapshots" => out(crate::history::list_snapshots(&folder)),
+            "get_snapshot" => out(crate::history::snapshot_files(&folder, &arg::<String>(a, "snapshot")?)),
+            "get_snapshot_text" => out(crate::history::snapshot_text(&folder, &arg::<String>(a, "snapshot")?, &path()?)),
+            "restore_snapshot" => out(crate::history::restore_snapshot(&folder, &arg::<String>(a, "snapshot")?, &arg::<Vec<String>>(a, "paths")?)),
+            "delete_snapshot" => out(crate::history::delete_snapshot(&folder, &arg::<String>(a, "snapshot")?)),
             "list_trash" => out(world::list_story_development_trash(root())),
             "restore_trash" => out(world::restore_story_development_trash(root(), arg(a, "entry")?, hash()?)),
             "preview_template" => out(templates::preview_story_document_template(data, root(), path()?, arg(a, "template")?)),
@@ -279,5 +301,101 @@ mod tests {
     fn operations_that_read_are_named_so() {
         for op in ["get_world", "list_trash", "preview_import", "load_soundboard"] { assert!(reads_only(op)); }
         for op in ["save_body", "import", "create_document", "start_outline", "move_document", "delete_document", "restore_trash", "append_roll"] { assert!(!reads_only(op)); }
+    }
+
+    #[test]
+    fn chapters_are_copied_set_aside_and_brought_back_with_their_plan() {
+        let (data, home) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
+        let p = Projects::new(data.path());
+        let made = p.call("create_project", &json!({ "path": home.path().join("Tide"), "title": "Tide", "kind": "novel" })).unwrap();
+        let id = made["id"].as_str().unwrap();
+        let go = |op: &str, a: Value| p.call_in(id, op, &a).unwrap_or_else(|e| panic!("{op}: {e}"));
+        for t in ["One", "Two", "Three"] { go("create_chapter", json!({ "title": t, "synopsis": "" })); }
+        go("create_scene", json!({ "chapter": "Two", "title": "The Gate", "synopsis": "It opens." }));
+        let m = go("get_manuscript", Value::Null);
+        let titles = |m: &Value| m["chapters"].as_array().unwrap().iter().map(|c| c["title"].as_str().unwrap().to_string()).collect::<Vec<_>>();
+        let two = m["chapters"][1]["id"].as_str().unwrap().to_string();
+        let scene = m["scenes_by_chapter"][&two][0]["id"].as_str().unwrap().to_string();
+        go("save_scene", json!({ "scene": scene, "html": "<p>The gate opened.</p>", "before": null }));
+        // An outline with a plotline on the scene.
+        let o = go("start_outline", Value::Null);
+        let mut plan = o["outline"].clone();
+        let line = Uuid::new_v4().to_string();
+        plan["plotlines"] = json!([{ "id": line, "title": "Salt" }]);
+        plan["chapters"][1]["scenes"][0]["plotline_ids"] = json!([line]);
+        go("save_outline", json!({ "outline": plan, "hash": o["source_hash"] }));
+
+        let world = |t: &str| { let w = go("get_document", json!({ "path": t })); (w["relative_path"].as_str().unwrap().to_string(), w["source_hash"].as_str().unwrap().to_string()) };
+        let (path, hash) = world("Manuscript/Chapter 02 - Two.md");
+        let copy = go("duplicate_document", json!({ "path": path }));
+        let m = go("get_manuscript", Value::Null);
+        assert_eq!(titles(&m), ["One", "Two", "Two (copy)", "Three"]);
+        assert_eq!(copy, "Manuscript/Chapter 02 - Two (copy).md");
+        let new = m["chapters"][2]["id"].as_str().unwrap();
+        assert_eq!(m["scenes_by_chapter"][new][0]["prose"], "<p>The gate opened.</p>");
+        assert_ne!(m["scenes_by_chapter"][new][0]["id"], scene.as_str());
+
+        let at = go("archive_document", json!({ "path": path, "hash": hash }));
+        assert_eq!(at, "Archive/Manuscript/Chapter 02 - Two.md");
+        assert_eq!(titles(&go("get_manuscript", Value::Null)), ["One", "Two (copy)", "Three"]);
+        let o = go("get_outline", Value::Null);
+        assert_eq!(o["outline"]["chapters"].as_array().unwrap().len(), 3);
+        assert_eq!(o["outline"]["set_aside"][0]["scenes"][0]["plotline_ids"][0], line.as_str());
+        let list = go("list_archive", Value::Null);
+        assert_eq!((list.as_array().unwrap().len(), list[0]["title"].as_str()), (1, Some("Two")));
+        // The outline can be changed again, with the archived chapter away.
+        go("save_outline", json!({ "outline": o["outline"], "hash": o["source_hash"] }));
+        go("unarchive_document", json!({ "path": at, "hash": list[0]["hash"] }));
+        let m = go("get_manuscript", Value::Null);
+        assert_eq!(titles(&m), ["One", "Two", "Two (copy)", "Three"]);
+        assert!(m["scenes_by_chapter"][&two][0]["prose"] == "<p>The gate opened.</p>");
+        let o = go("get_outline", Value::Null);
+        assert!(o["outline"].get("set_aside").is_none());
+        let back = o["outline"]["chapters"].as_array().unwrap().iter().find(|c| c["id"] == two.as_str()).unwrap().clone();
+        assert_eq!(back["scenes"][0]["plotline_ids"][0], line.as_str());
+        // The order chosen in Writing holds, with an outline too.
+        let ids: Vec<Value> = ["One", "Two", "Three", "Two (copy)"].iter().map(|t| m["chapters"].as_array().unwrap().iter().find(|c| c["title"] == *t).unwrap()["id"].clone()).collect();
+        assert_eq!(titles(&go("reorder_chapters", json!({ "chapters": ids }))), ["One", "Two", "Three", "Two (copy)"]);
+    }
+
+    #[test]
+    fn an_earlier_version_can_be_read_and_brought_back_also_after_a_move() {
+        let (data, holder) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
+        let p = Projects::new(data.path());
+        let id = campaign(&p, &holder.path().join("C"));
+        let go = |op: &str, a: Value| p.call_in(&id, op, &a).unwrap_or_else(|e| panic!("{op}: {e}"));
+        let d = go("create_document", json!({ "template": "empty", "folder": "Worldbuilding", "title": "Gate" }));
+        let d = go("save_body", json!({ "path": d["relative_path"], "body": "Salt.", "hash": d["source_hash"] }));
+        let d = go("move_document", json!({ "path": d["relative_path"], "to": "Worldbuilding/Door.md", "hash": d["source_hash"] }));
+        let path = "Worldbuilding/Door.md";
+        let v = go("list_versions", json!({ "path": path }));
+        assert_eq!(v.as_array().unwrap().len(), 1);
+        let old = go("get_version", json!({ "path": path, "version": v[0]["id"] }));
+        assert!(!old.as_str().unwrap().contains("Salt."));
+        assert!(p.call_in(&id, "restore_version", &json!({ "path": path, "version": v[0]["id"], "hash": "stale" })).is_err());
+        let back = go("restore_version", json!({ "path": path, "version": v[0]["id"], "hash": d["source_hash"] }));
+        assert_eq!(back["source"], old);
+        let v = go("list_versions", json!({ "path": path }));
+        assert!(go("get_version", json!({ "path": path, "version": v[0]["id"] })).as_str().unwrap().contains("Salt."), "what was there is kept");
+    }
+
+    #[test]
+    fn an_archived_chapter_returns_to_its_place_with_its_versions() {
+        let (data, home) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
+        let p = Projects::new(data.path());
+        let id = campaign(&p, &home.path().join("C"));
+        let go = |op: &str, a: Value| p.call_in(&id, op, &a).unwrap_or_else(|e| panic!("{op}: {e}"));
+        let titles = |m: Value| m["chapters"].as_array().unwrap().iter().map(|c| c["title"].as_str().unwrap().to_string()).collect::<Vec<_>>();
+        let m = go("create_chapter", json!({ "title": "The Bell", "synopsis": "" }));
+        go("save_chapter", json!({ "chapter": m["chapters"][0]["id"], "html": "<p>One.</p>", "before": null }));
+        let path = "Manuscript/Chapter 01 - The Bell.md";
+        go("duplicate_document", json!({ "path": path }));
+        assert_eq!(titles(go("get_manuscript", Value::Null)), ["The Bell", "The Bell (copy)"]);
+        let hash = go("get_document", json!({ "path": path }))["source_hash"].clone();
+        go("archive_document", json!({ "path": path, "hash": hash }));
+        let a = go("list_archive", Value::Null);
+        go("unarchive_document", json!({ "path": a[0]["path"], "hash": a[0]["hash"] }));
+        assert_eq!(titles(go("get_manuscript", Value::Null)), ["The Bell", "The Bell (copy)"]);
+        assert_eq!(go("list_versions", json!({ "path": path })).as_array().unwrap().len(), 1);
     }
 }

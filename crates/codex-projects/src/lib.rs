@@ -1,5 +1,6 @@
 //! Project folders of Codex Studio.
 pub mod api;
+pub mod archive;
 pub mod campaign_wizard;
 pub mod canon_chronology;
 pub mod canon_continuity;
@@ -9,6 +10,7 @@ pub mod canon_store;
 pub mod commands;
 pub mod copies;
 pub mod dice_sessions;
+pub mod history;
 pub mod document;
 pub mod entity_templates;
 pub mod export;

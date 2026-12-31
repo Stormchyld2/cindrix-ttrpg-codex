@@ -15,6 +15,9 @@ pub struct Outline {
     pub plotlines: Vec<Plotline>,
     #[serde(default)]
     pub chapters: Vec<OutlineChapter>,
+    /// Plans of chapters and scenes that are not in the manuscript now, such as archived ones. They return with them.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub set_aside: Vec<OutlineChapter>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -112,7 +115,7 @@ pub fn audit_write_identity(
 
 impl Default for Outline {
     fn default() -> Self {
-        Self { version: 1, plotlines: vec![], chapters: vec![] }
+        Self { version: 1, plotlines: vec![], chapters: vec![], set_aside: vec![] }
     }
 }
 
@@ -226,6 +229,52 @@ pub fn initialize_from_write(
         chapters.push(OutlineChapter { id: chapter.id, title: chapter.title.clone(), scenes });
     }
     save(project_root, &Outline { chapters, ..Default::default() }, None)
+}
+
+fn planned(s: &OutlineScene) -> bool { !s.synopsis.trim().is_empty() || !s.plotline_ids.is_empty() || !s.beats.is_empty() }
+/// Bring an existing outline in line with the manuscript's chapters and scenes. What the outline alone knows of
+/// something that left the manuscript is set aside, never thrown away. `reorder` also takes the manuscript's order.
+pub fn follow(project_root: &Path, project_id: Uuid, reorder: bool) -> Result<(), String> {
+    let Some((old, hash)) = load(project_root)? else { return Ok(()) };
+    let write = crate::write_projection::without_outline(project_root, project_id)?;
+    let lines: HashSet<Uuid> = old.plotlines.iter().map(|p| p.id).collect();
+    let mut known: std::collections::HashMap<Uuid, OutlineScene> = old.set_aside.iter().chain(&old.chapters).flat_map(|c| &c.scenes).map(|s| (s.id, s.clone())).collect();
+    let mut chapters: Vec<OutlineChapter> = Vec::new();
+    for c in &write.chapters {
+        let was = old.chapters.iter().find(|x| x.id == c.id).or_else(|| old.set_aside.iter().find(|x| x.id == c.id));
+        let now = write.scenes_by_chapter.get(&c.id.to_string()).map(Vec::as_slice).unwrap_or_default();
+        let mut ids: Vec<Uuid> = was.map(|w| w.scenes.iter().map(|s| s.id).filter(|id| now.iter().any(|n| n.id == *id)).collect()).unwrap_or_default();
+        for n in now { if !ids.contains(&n.id) { ids.push(n.id); } }
+        let scenes = ids.into_iter().filter_map(|id| {
+            let n = now.iter().find(|n| n.id == id)?;
+            let mut s = known.remove(&id).unwrap_or_else(|| OutlineScene {
+                id, title: n.title.clone(), synopsis: n.synopsis.clone().unwrap_or_default(), plotline_ids: vec![],
+                beats: write.beats_by_scene.get(&id.to_string()).into_iter().flatten().map(|b| OutlineBeat { id: b.id, content: b.content.clone() }).collect(),
+            });
+            s.plotline_ids.retain(|p| lines.contains(p));
+            Some(s)
+        }).collect();
+        chapters.push(OutlineChapter { id: c.id, title: c.title.clone(), scenes });
+    }
+    if !reorder {
+        // The outline's order holds. A chapter it does not have goes where the manuscript has it: after its neighbour.
+        let (mut placed, fresh): (Vec<_>, Vec<_>) = chapters.into_iter().partition(|c| old.chapters.iter().any(|x| x.id == c.id));
+        placed.sort_by_key(|c| old.chapters.iter().position(|x| x.id == c.id));
+        for c in fresh {
+            let before = write.chapters.iter().take_while(|w| w.id != c.id).last().map(|w| w.id);
+            let at = before.and_then(|b| placed.iter().position(|p| p.id == b)).map_or(0, |i| i + 1);
+            placed.insert(at, c);
+        }
+        chapters = placed;
+    }
+    let mut set_aside: Vec<OutlineChapter> = Vec::new();
+    for c in old.set_aside.iter().chain(&old.chapters) {
+        let scenes: Vec<OutlineScene> = c.scenes.iter().filter(|s| planned(s)).filter_map(|s| known.remove(&s.id)).collect();
+        if !scenes.is_empty() { match set_aside.iter_mut().find(|x| x.id == c.id) { Some(x) => x.scenes.extend(scenes), None => set_aside.push(OutlineChapter { id: c.id, title: c.title.clone(), scenes }) } }
+    }
+    let next = Outline { version: old.version, plotlines: old.plotlines.clone(), chapters, set_aside };
+    if next != old { save(project_root, &next, Some(&hash))?; }
+    Ok(())
 }
 
 /// Returns None when the outline has not yet been created. Reading never creates files.

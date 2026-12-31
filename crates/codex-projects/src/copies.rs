@@ -30,12 +30,41 @@ fn made_at(p: &Path) -> u64 {
     p.file_name().and_then(|n| n.to_str()).and_then(|n| n.split('-').next()).and_then(|n| n.parse().ok()).unwrap_or(0)
 }
 
+fn folder(place: &Path, rel: &str) -> PathBuf {
+    place.join(&codex_vault::identity::hash(rel.as_bytes())[..16])
+}
+/// The copies of a document, oldest first: id, time in milliseconds, file.
+pub fn list(root: &Path, rel: &str) -> Vec<(String, u64, PathBuf)> {
+    let Some(place) = places().get(root).cloned() else { return vec![] };
+    copies(&folder(&place, rel)).into_iter().filter_map(|p| Some((p.file_name()?.to_str()?.to_string(), made_at(&p), p))).filter(|c| c.1 > 0).collect()
+}
+/// Keep the current content however new the last copy is, before something replaces all of it.
+pub fn keep_now(root: &Path, rel: &str, path: &Path) -> Result<(), String> {
+    let Some(place) = places().get(root).cloned() else { return Ok(()) };
+    let Ok(bytes) = fs::read(path) else { return Ok(()) };
+    // An empty file is a name held for a document that is about to be written.
+    if bytes.is_empty() { return Ok(()) }
+    if copies(&folder(&place, rel)).last().and_then(|l| fs::read(l).ok()).is_some_and(|l| l == bytes) { return Ok(()) }
+    backup_document(&place, rel, &bytes).map(|_| ()).map_err(|e| format!("The present version could not be kept, so nothing was changed: {}", e.message))
+}
+/// A document's copies stay with it when it moves. Without them the document is still whole, so a failure is not one.
+pub fn moved(root: &Path, from: &str, to: &str) {
+    let Some(place) = places().get(root).cloned() else { return };
+    let (a, b) = (folder(&place, from), folder(&place, to));
+    if !a.is_dir() { return }
+    let _ = fs::create_dir_all(&b);
+    for c in copies(&a) { if let Some(n) = c.file_name() { let _ = fs::rename(&c, b.join(n)); } }
+    let _ = fs::remove_dir(&a);
+}
+
 /// Keep the current content of `path` unless a recent copy exists. A copy that cannot be made stops the save.
 pub fn keep(root: &Path, relative: &Path, path: &Path) -> Result<(), String> {
     let Some(place) = places().get(root).cloned() else { return Ok(()) };
     let Ok(bytes) = fs::read(path) else { return Ok(()) };
+    // An empty file is a name held for a document that is about to be written.
+    if bytes.is_empty() { return Ok(()) }
     let rel = relative.to_string_lossy().replace('\\', "/");
-    let dir = place.join(&codex_vault::identity::hash(rel.as_bytes())[..16]);
+    let dir = folder(&place, &rel);
     let old = copies(&dir);
     if old.last().is_some_and(|l| now_ms().saturating_sub(made_at(l)) < APART_MS) {
         return Ok(());

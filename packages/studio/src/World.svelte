@@ -12,7 +12,7 @@
    */
   import { Modal } from "@blackbox/shared-ui";
   import { buildTree, foldersOf, Reader } from "@cindrix/library-ui";
-  import { Bold, FilePlus2, FolderPlus, Heading2, Italic, LayoutTemplate, Link, List, Pencil, Share, Trash2 } from "lucide-svelte";
+  import { Archive, Bold, Copy, FilePlus2, History, FolderPlus, Heading2, Italic, LayoutTemplate, Link, List, Pencil, Share, Trash2 } from "lucide-svelte";
   import { onDestroy, tick, untrack } from "svelte";
   import ExportDialog from "./ExportDialog.svelte";
   import FolderTree from "./FolderTree.svelte";
@@ -20,6 +20,7 @@
   import { asText, FOCUS, fromText, inFocus, otherFields, prefixLines, templateGroups, templateOf, wrap } from "./pages";
   import RecoveryDialog from "./RecoveryDialog.svelte";
   import type { Studio } from "./studio.svelte";
+  import VersionsDialog from "./VersionsDialog.svelte";
   import TemplatesDialog from "./TemplatesDialog.svelte";
   import "./studio.css";
 
@@ -40,7 +41,7 @@
   let filter = $state("");
   let expanded = $state<Record<string, boolean>>({});
   let folder = $state("");
-  let dialog = $state<"" | "page" | "folder" | "move" | "delete" | "template" | "templates" | "recovery" | "export">("");
+  let dialog = $state<"" | "page" | "folder" | "move" | "delete" | "template" | "templates" | "recovery" | "versions" | "export">("");
   let area = $state<HTMLTextAreaElement>();
   let form = $state({ title: "", folder: "", template: "", to: "", fields: {} as Record<string, string> });
   let picture = $state("");
@@ -184,6 +185,10 @@
     await show(d.relative_path);
   });
   const remove = () => act(async () => { const p = path; await studio.do("delete_document", { path: p, hash: doc!.source_hash }); draft = doc!.source; doc = null; void studio.refreshSummary(); await shut(p); });
+  const archive = () => act(async () => { const p = path; await studio.do("archive_document", { path: p, hash: doc!.source_hash }); draft = doc!.source; doc = null; void studio.refreshSummary(); await shut(p); });
+  const duplicate = () => act(async () => { await show(await studio.do<string>("duplicate_document", { path })); });
+  /** After something outside the editor wrote the open page. */
+  const reread = () => act(async () => { const d = await studio.do<ProjectDocument>("get_document", { path }); doc = d; draft = d.source; });
   const applyTemplate = () => act(async () => { const d = await studio.do<ProjectDocument>("apply_template", { path, template: form.template, hash: doc!.source_hash }); doc = d; draft = d.source; });
   async function setField(key: string, type: string, label: string, text: string) {
     try { const v = fromText(type, text, label); await settle(); const d = await studio.do<ProjectDocument>("save_field", { path, key, value: v, hash: doc!.source_hash }); doc = d; draft = d.source; error = ""; }
@@ -214,7 +219,7 @@
         <button type="button" class="btn icon" title="New page" aria-label="New page" data-testid="new-page" onclick={() => ask("page")}><FilePlus2 size={15} aria-hidden="true" /></button>
         <button type="button" class="btn icon" title="New folder" aria-label="New folder" onclick={() => ask("folder")}><FolderPlus size={15} aria-hidden="true" /></button></div>
       <div class="scroll"><FolderTree folder={top} {path} {expanded} open={(p) => void show(p)} picked={folder} pick={(f) => (folder = f)} />{#if filter.trim() && !shown.length}<p class="muted pad">No page has that name. Use the search at the top to look inside pages.</p>{/if}</div>
-      <div class="row foot"><button type="button" class="btn" onclick={() => ask("templates")}><LayoutTemplate size={14} aria-hidden="true" /> Templates</button><button type="button" class="btn" onclick={() => ask("recovery")}><Trash2 size={14} aria-hidden="true" /> Deleted</button><button type="button" class="btn icon" title="Export or print" aria-label="Export or print" data-testid="page-export" disabled={!scopes.length} onclick={() => ask("export")}><Share size={14} aria-hidden="true" /></button></div>
+      <div class="row foot"><button type="button" class="btn" onclick={() => ask("templates")}><LayoutTemplate size={14} aria-hidden="true" /> Templates</button><button type="button" class="btn" data-testid="page-back" onclick={() => ask("recovery")}><History size={14} aria-hidden="true" /> Bring back</button><button type="button" class="btn icon" title="Export or print" aria-label="Export or print" data-testid="page-export" disabled={!scopes.length} onclick={() => ask("export")}><Share size={14} aria-hidden="true" /></button></div>
     </aside>
 
     <section class="main" aria-label="Page">
@@ -235,7 +240,7 @@
               <button type="button" class="btn icon" title="Link to a page" aria-label="Link to a page" onclick={() => edit((t, a, b) => ({ text: `${t.slice(0, a)}[[${t.slice(a, b)}]]${t.slice(b)}`, from: a + 2, to: b + 2 }))}><Link size={14} aria-hidden="true" /></button>
             </div>{/if}
           <span class="muted" data-testid="save-state">{saving ? "Saving…" : dirty ? "Not saved yet" : "Saved"}</span>
-          <span class="row push"><button type="button" class="btn" onclick={() => ask("move")}><Pencil size={14} aria-hidden="true" /> Move</button><button type="button" class="btn" onclick={() => ask("delete")}><Trash2 size={14} aria-hidden="true" /> Delete</button></span>
+          <span class="row push"><button type="button" class="btn icon" title="Earlier versions" aria-label="Earlier versions" data-testid="page-versions" onclick={() => { void settle().then(() => (dialog = "versions"), () => {}); }}><History size={14} aria-hidden="true" /></button><button type="button" class="btn icon" title="Make a copy" aria-label="Make a copy" data-testid="page-copy" onclick={duplicate}><Copy size={14} aria-hidden="true" /></button>{#if !path.startsWith("Archive/")}<button type="button" class="btn icon" title="Archive" aria-label="Archive" data-testid="page-archive" onclick={archive}><Archive size={14} aria-hidden="true" /></button>{/if}<button type="button" class="btn" onclick={() => ask("move")}><Pencil size={14} aria-hidden="true" /> Move</button><button type="button" class="btn" onclick={() => ask("delete")}><Trash2 size={14} aria-hidden="true" /> Delete</button></span>
         </div>
         <div class="work" class:both={view === "split"}>
           {#if view !== "read"}<textarea class="source" data-testid="source" aria-label="Page text" bind:this={area} bind:value={draft} oninput={typed} onkeydown={keys} spellcheck="true"></textarea>{/if}
@@ -278,12 +283,13 @@
 {:else if dialog === "move"}
   <Modal title="Rename or move" onClose={() => (dialog = "")}><form class="st stack" onsubmit={(e) => { e.preventDefault(); void move(); }}><label class="field">New place<input data-autofocus bind:value={form.to} /></label><small>The page keeps its identity. Links that name it by its title keep working; links that name the old file do not.</small>{#if error}<p class="alert" role="alert">{error}</p>{/if}<div class="row"><button class="btn primary push" disabled={!form.to.trim() || form.to.trim() === path}>Move</button></div></form></Modal>
 {:else if dialog === "delete"}
-  <Modal title="Delete this page?" onClose={() => (dialog = "")}><div class="st stack"><p>{path}</p><p class="muted">It is kept in the campaign's folder and can be put back under Deleted.{#if lib.document?.backlinks.length} {lib.document.backlinks.length} other page{lib.document.backlinks.length === 1 ? " links" : "s link"} here.{/if}</p>{#if error}<p class="alert" role="alert">{error}</p>{/if}<div class="row"><button type="button" class="btn push" onclick={() => (dialog = "")}>Keep</button><button type="button" class="btn danger" onclick={remove}>Delete</button></div></div></Modal>
+  <Modal title="Delete this page?" onClose={() => (dialog = "")}><div class="st stack"><p>{path}</p><p class="muted">It is kept in the campaign's folder and can be put back under Bring back.{#if lib.document?.backlinks.length} {lib.document.backlinks.length} other page{lib.document.backlinks.length === 1 ? " links" : "s link"} here.{/if}</p>{#if error}<p class="alert" role="alert">{error}</p>{/if}<div class="row"><button type="button" class="btn push" onclick={() => (dialog = "")}>Keep</button><button type="button" class="btn danger" onclick={remove}>Delete</button></div></div></Modal>
 {:else if dialog === "template"}
   <Modal title="Use another template" onClose={() => (dialog = "")}><div class="st stack"><label class="field">Template<select bind:value={form.template}>{#each groups as g (g.label)}<optgroup label={g.label}>{#each g.templates as t (t.id)}<option value={t.id}>{t.name}</option>{/each}</optgroup>{/each}</select></label><p class="muted">Missing details and headings are added at the end. What you wrote is not changed.</p>{#if error}<p class="alert" role="alert">{error}</p>{/if}<div class="row"><button type="button" class="btn primary push" disabled={!form.template} onclick={applyTemplate}>Use it</button></div></div></Modal>
 {:else if dialog === "templates"}<TemplatesDialog {studio} onClose={() => (dialog = "")} />
 {:else if dialog === "export"}<ExportDialog {studio} {print} {scopes} name={path ? title(path) : (studio.current?.name ?? "Pages")} ready={settle} onClose={() => (dialog = "")} />
-{:else if dialog === "recovery"}<RecoveryDialog {studio} onClose={() => (dialog = "")} onRestored={(p) => void show(p)} />{/if}
+{:else if dialog === "recovery"}<RecoveryDialog {studio} ready={settle} onClose={() => (dialog = "")} onRestored={(p) => { if (doc && (!p || p === path)) void studio.do<ProjectDocument>("get_document", { path }).then((d) => { doc = d; draft = d.source; }, () => {}); else if (p.endsWith(".md")) void show(p); }} />
+{:else if dialog === "versions"}<VersionsDialog {studio} {path} title={title(path)} onClose={() => (dialog = "")} onRestored={() => void reread()} />{/if}
 
 <style>
   .none, .pad { padding: var(--space-5); }

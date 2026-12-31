@@ -7,7 +7,7 @@ export interface Scene { id: string; chapter_id: string; title: string; synopsis
 export type SceneType = "normal" | "notes" | "todo" | "unused";
 export type SceneStatus = "draft" | "revised" | "final";
 interface Projection { chapters: Chapter[]; scenes_by_chapter: Record<string, Scene[]>; beats_by_scene: Record<string, { id: string; content: string }[]> }
-export interface ChapterFile { chapter_id: string; path: string | null; by_scene: boolean; not_editable: string[] }
+export interface ChapterFile { chapter_id: string; path: string | null; by_scene: boolean; /** The chapter's own document, however its prose is kept. */ document: string | null; not_editable: string[] }
 export interface Stats { project_words: number; chapter_words: Record<string, number>; daily_goal: number; today_words: number; session_words: number; streak: number }
 /** What is being written: a whole chapter, or one scene of a chapter that keeps a file for each scene. */
 export interface Place { chapter: string; scene: string }
@@ -167,6 +167,29 @@ export class Manuscript {
   async describe(scene: string, details: { scene_type?: SceneType; scene_status?: SceneStatus }) {
     await this.studio.do("save_scene_details", { scene, details });
     await this.load();
+  }
+  /** The file that holds what is being written. */
+  readonly source = $derived(this.place?.scene ? `Manuscript/Scenes/${this.place.scene}.md` : (this.file?.path ?? null));
+  /** After an earlier version was brought back. */
+  async reread() { const p = this.place; await this.load(); if (p && this.place) { this.base = this.draft = this.html(p); this.state = "saved"; this.error = ""; this.shown++; } }
+  async duplicate() {
+    const path = this.file?.document;
+    if (!path) throw new Error("This chapter is only planned. It has no text to copy.");
+    await this.settle();
+    await this.studio.do("duplicate_document", { path });
+    await this.load();
+  }
+  async archive() {
+    const path = this.file?.document;
+    if (!path) throw new Error("This chapter is only planned. Remove it in the outline or the planning document.");
+    await this.settle();
+    const d = await this.studio.do<{ source_hash: string }>("get_document", { path });
+    const at = this.chapters.findIndex((c) => c.id === this.place?.chapter);
+    await this.studio.do("archive_document", { path, hash: d.source_hash });
+    this.place = null; this.base = this.draft = ""; this.state = "saved";
+    await this.load();
+    const next = this.chapters[at] ?? this.chapters[at - 1];
+    if (next) await this.go({ chapter: next.id, scene: this.files.find((f) => f.chapter_id === next.id)?.by_scene ? (this.scenes(next.id)[0]?.id ?? "") : "" });
   }
   async setGoal(words: number) { await this.studio.do("save_writing_goal", { words }); await this.counts(); }
   async newSession() { await this.studio.do("reset_writing_session"); await this.counts(); }

@@ -35,7 +35,7 @@ fn visit(root: &Path, dir: &Path, documents: &mut Vec<VaultDocument>, warnings: 
             if let Err(error) = visit(root, &path, documents, warnings) {
                 warnings.push(error);
             }
-        } else if kind.is_file() && path.extension().is_some_and(|e| e.eq_ignore_ascii_case("md")) {
+        } else if kind.is_file() && path.extension().is_some_and(|e| e.to_str().is_some_and(|ext| ext.eq_ignore_ascii_case("md"))) {
             let metadata = match entry.metadata() {
                 Ok(metadata) => metadata,
                 Err(error) => { warnings.push(format!("{}: {error}", path.display())); continue; }

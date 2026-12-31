@@ -1,6 +1,10 @@
 name: Codex Windows Portable
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/windows-portable.yml'
   workflow_dispatch:
 
 permissions:

@@ -413,6 +413,9 @@ try {
   }
   await app.size(1600, 900);
   await app.click(T("nav-settings"));
+  await app.click(T("settings-tab-about"));
+  await app.click(T("third-party-show"));
+  assert(/Josh Smith/.test(await app.until("the licences", `return document.querySelector('${T("third-party")}')?.textContent`)), "the licences of the software in it can be read offline");
   await app.click(T("settings-tab-dev-lab"));
   await app.click(T("dev-lab-on"));
   assert(await app.until("the Dev Lab to go away", `return !document.querySelector('${T("workspace-dev-lab")}') && document.querySelector('${T("dashboard")}') !== null`), "switched off, it leaves Codex Studio as it was");

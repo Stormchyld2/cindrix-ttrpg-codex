@@ -29,7 +29,7 @@
     "test": "npm run test --workspaces --if-present",
     "check": "npm run check:boundaries && npm run check --workspaces --if-present",
     "verify:rules": "npm run verify -w @blackbox/rules",
-    "check:boundaries": "node scripts/check-boundaries.mjs"
+    "check:boundaries": "node scripts/check-boundaries.mjs && node scripts/third-party.mjs --check"
   },
   "devDependencies": {
     "@sveltejs/vite-plugin-svelte": "6.2.4",

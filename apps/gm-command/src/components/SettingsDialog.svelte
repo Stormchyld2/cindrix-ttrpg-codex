@@ -67,6 +67,11 @@
     const url = URL.createObjectURL(new Blob([JSON.stringify({app:"blackbox-gm-command",version:2,campaign:old.campaign})], {type:"application/json"}));
     const a = document.createElement("a"); a.href=url; a.download="legacy-campaign.json"; a.click(); setTimeout(()=>URL.revokeObjectURL(url),1000);
   }
+  let notices = $state("");
+  async function showNotices() {
+    try { const r = await fetch("/THIRD-PARTY-NOTICES.txt"); if (!r.ok) throw new Error(String(r.status)); notices = await r.text(); }
+    catch (e) { notices = `The licences could not be read (${(e as Error).message}). They are in THIRD-PARTY-NOTICES.txt in the program's source.`; }
+  }
   let tab = $state<string>(untrack(() => (TABS.some((t) => t.id === initialTab) ? initialTab : "appearance")));
 
   function onTabKeydown(event: KeyboardEvent) {
@@ -263,6 +268,11 @@
           <p class="help">Codex Studio works offline and uses no AI. Rules libraries are only read, never changed.</p>
         </fieldset>
         <fieldset>
+          <legend>Software in this program</legend>
+          {#if notices}<pre class="notices no-scrollbar" data-testid="third-party">{notices}</pre>
+          {:else}<p class="help">Codex is made with the work of others, each under its own licence.</p><button type="button" class="notices-open" data-testid="third-party-show" onclick={showNotices}>Show the licences</button>{/if}
+        </fieldset>
+        <fieldset>
           <legend>Blackbox rules data</legend>
           <p class="help">
             GM Screen tables come from {reference.source.repo} at revision {reference.source.commit.slice(0, 7)}. Each column
@@ -275,6 +285,8 @@
 </Modal>
 
 <style>
+  .notices { max-height: 46vh; margin: 0; overflow: hidden auto; font: 400 var(--text-xs) / 1.5 ui-monospace, Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; scrollbar-width: none; }
+  .notices-open { padding: 6px 12px; border: 1px solid var(--color-line); border-radius: var(--radius-s); background: transparent; color: var(--color-text); cursor: pointer; }
   .backups {
     list-style: none;
     padding: 0;

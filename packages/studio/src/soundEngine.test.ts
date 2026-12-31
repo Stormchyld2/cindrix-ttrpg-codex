@@ -7,7 +7,7 @@ import {
   effectiveVolume,
   labelFromFile,
   type SoundboardLayout,
-} from "./soundboard.svelte";
+} from "./soundEngine.svelte";
 
 class FakeAudio {
   src = "";

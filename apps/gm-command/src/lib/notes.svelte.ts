@@ -2,6 +2,7 @@
  * Session notes: rich text (HTML) saved on this device as you type, so they
  * are still there next time. "Save notes" also writes them to a file.
  */
+import { scoped } from "./scope.svelte";
 import { readJson, writeJson } from "./storage";
 
 export const NOTES_KEY = "blackbox-gm-command:session-notes";
@@ -13,7 +14,7 @@ const escapeHtml = (text: string) =>
 
 /** Notes saved by Block 01 were plain text; show them as text, never as HTML. */
 export function loadNotes(): string {
-  const saved = readJson<string | { html: string }>(NOTES_KEY);
+  const saved = readJson<string | { html: string }>(scoped(NOTES_KEY));
   if (saved === null) return "";
   return typeof saved === "string" ? escapeHtml(saved) : (saved.html ?? "");
 }
@@ -25,9 +26,10 @@ class NotesStore {
   );
   savedAt = $state<Date | null>(null);
 
+  reload() { this.html = loadNotes(); this.savedAt = null; }
   set(html: string) {
     this.html = html;
-    writeJson(NOTES_KEY, { html });
+    writeJson(scoped(NOTES_KEY), { html });
   }
 
   setFontSize(size: number) {

@@ -179,6 +179,16 @@ try {
   await app.click(T("wizard-create"));
   assert(/Glass Harbour/.test(await app.until("the open campaign", `return document.querySelector('${T("open-project")}')?.textContent`)) && readdirSync(home).length > 3, `a campaign is made as a folder (${readdirSync(home).filter((n) => !n.startsWith(".")).join(", ")})`);
   await app.shot("7-campaigns");
+  await app.click(T("nav-campaign"));
+  await app.type(T("campaign-name"), "Glass Harbour at the table");
+  await app.until("the record in the folder", `return document.querySelector('.main__campaign')?.textContent.includes("at the table")`);
+  for (let i = 0; i < 50 && !/at the table/.test((() => { try { return read("Records/campaign.json"); } catch { return ""; } })()); i++) await sleep(100);
+  assert(/at the table/.test(read("Records/campaign.json")), "table records are saved in the campaign's own folder");
+  await app.click(T("nav-library"));
+  await app.click(T("library-tab-vault"));
+  await app.click(T("module:E04-MAGIC"));
+  for (let i = 0; i < 50 && !readdirSync(join(home, "Records")).includes("rules.json"); i++) await sleep(100);
+  assert(/E04-MAGIC/.test(read("Records/rules.json")), "so are its optional rules");
   await app.click(T("nav-group-writing"));
   await app.click(T("nav-world"));
   const makePage = async (title, text) => {
@@ -232,7 +242,7 @@ try {
   // The web view's own storage is lost, as after a damaged or cleared profile. The files must bring everything back.
   for (const d of [env.XDG_DATA_HOME, env.WEBVIEW2_USER_DATA_FOLDER]) for (let i = 0; ; i++) { try { rmSync(d, { recursive: true, force: true }); break; } catch (e) { if (i > 50) throw e; await sleep(200); } }
   app = await launch();
-  assert((await app.until("the campaign", `return document.querySelector('${T("dash-campaign")}')?.textContent`)) === "Glass Harbour", "the campaign comes back from its file after the program's storage was lost");
+  assert((await app.until("the campaign", `return /table/.test(document.querySelector('${T("dash-campaign")}')?.textContent) && document.querySelector('${T("dash-campaign")}').textContent`)) === "Glass Harbour at the table", "the campaign comes back from its folder after the program's storage was lost");
   assert(/brought back from its files/.test(await app.text(T("notices"))), "and a notice says so");
   await app.find(T("dash-library"));
   assert(/Glass Harbour.*pages/.test(await app.until("the campaign folder", `return document.querySelector('${T("dash-project")}')?.textContent`)), "the campaign folder is open again after a restart");

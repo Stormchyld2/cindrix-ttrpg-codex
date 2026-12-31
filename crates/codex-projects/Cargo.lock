@@ -64,6 +64,12 @@ checksum = "107d767ae7f210ff0fc54d5c3a5b82d419af40bac5d038cc0a8a85c1c9720d0c"
 
 [[package]]
 name = "base64"
+version = "0.22.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "72b3254f16251a8381aa12e40e3c4d2f0199f8c6508fbecb9d91f575e0fbb8c6"
+
+[[package]]
+name = "base64"
 version = "0.23.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "ac07cdecf99051d9a5238b80f35af32cdeba5b336e55d957b318b50137e18da5"
@@ -123,6 +129,7 @@ dependencies = [
 name = "codex-projects"
 version = "0.1.0"
 dependencies = [
+ "base64 0.22.1",
  "chrono",
  "codex-vault",
  "html-to-markdown-rs",
@@ -370,7 +377,7 @@ checksum = "03596a4f3dee51c55d2a357c887c4831fd31275bcd363a6e045ff42eab239997"
 dependencies = [
  "ahash",
  "astral-html",
- "base64",
+ "base64 0.23.1",
  "bitflags",
  "html-escape",
  "html5ever",

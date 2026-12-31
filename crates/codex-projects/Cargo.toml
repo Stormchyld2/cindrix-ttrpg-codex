@@ -16,6 +16,7 @@ zip = { version = "8", default-features = false, features = ["deflate"] }
 uuid = { version = "1", features = ["v4", "serde"] }
 chrono = { version = "0.4", features = ["serde"] }
 sha2 = "0.10"
+base64 = "0.22"
 walkdir = "2"
 tempfile = "3"
 

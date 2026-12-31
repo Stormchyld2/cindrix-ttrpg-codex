@@ -4,7 +4,7 @@
  * the built-in sounds work and the board is kept with the application's settings.
  */
 import { message, type ProjectClient } from "./client";
-import { type AudioFile, createPad, defaultLayout, SoundboardEngine, type SoundboardLayout } from "./soundboard.svelte";
+import { type AudioFile, createPad, defaultLayout, SoundboardEngine, type SoundboardLayout } from "./soundEngine.svelte";
 
 const SAVE_DELAY_MS = 400;
 export const LOOSE_KEY = "cindrix.codex:soundboard";

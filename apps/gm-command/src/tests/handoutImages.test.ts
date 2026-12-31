@@ -56,7 +56,7 @@ describe("handout images in the app", () => {
     await waitFor(() => expect(screen.getAllByTestId("handout-image")).toHaveLength(1));
     const h = campaign.value.handouts[0];
     expect(imageIds(h.images)).toHaveLength(1);
-    expect(screen.getByAltText("map.png")).toBeTruthy();
+    expect(await screen.findByAltText("map.png")).toBeTruthy();
     expect(screen.getByTestId("handout-row").textContent).toContain("1 image");
     await fireEvent.click(screen.getByLabelText("View map.png"));
     expect(screen.getByTestId("handout-image-big")).toBeTruthy();

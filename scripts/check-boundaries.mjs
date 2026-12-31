@@ -3,7 +3,7 @@
  * Dependency boundary check. Universal packages must not import game packages or generated game data.
  * Add a package to UNIVERSAL when it becomes game-neutral; the list may only grow.
  */
-import { readFileSync, readdirSync, statSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 
 const root = new URL("..", import.meta.url).pathname;
@@ -23,6 +23,13 @@ for (const pkg of UNIVERSAL) {
     const text = readFileSync(file, "utf8");
     for (const re of FORBIDDEN) if (re.test(text)) problems.push(`${relative(root, file)}: matches ${re}`);
   }
+}
+// On Windows "./sound.svelte" finds Sound.svelte before sound.svelte.ts, so the build works on Linux only.
+for (const top of ["packages", "apps"]) for (const pkg of readdirSync(join(root, top))) {
+  const src = join(root, top, pkg, "src");
+  if (!existsSync(src)) continue;
+  const names = new Map(walk(src).map((f) => [f.toLowerCase(), f]));
+  for (const [low, f] of names) if (low.endsWith(".svelte") && names.has(`${low}.ts`)) problems.push(`${relative(root, f)}: Windows cannot tell it from ${relative(root, names.get(`${low}.ts`))}`);
 }
 if (problems.length) {
   console.error("Boundary violations:\n" + problems.join("\n"));

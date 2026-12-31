@@ -10,11 +10,13 @@ interface Saved {
   /** Profile chosen for each library. */
   profiles: Record<string, string>;
   /** Choices of each campaign, by library, because the same module id may mean something else in another game. */
-  campaigns: Record<string, Record<string, Record<string, unknown>>>;
+  campaigns: Record<string, Choices>;
   session: { campaign: string; library: string; startedAt: string; values: Record<string, unknown> } | null;
 }
 export interface ContextLibrary { id: string; title: string; modules: ModuleDefinition[]; profiles: GameProfile[] }
 
+/** Values of settings, by library. */
+export type Choices = Record<string, Record<string, unknown>>;
 const empty = (): Saved => ({ version: VERSION, profiles: {}, campaigns: {}, session: null });
 const isObject = (v: unknown): v is Record<string, unknown> => !!v && typeof v === "object" && !Array.isArray(v);
 
@@ -38,6 +40,14 @@ export class WorkContext {
     } catch (e) {
       this.problem = { code: "context.unusable", severity: "warning", message: `Your saved module and profile choices could not be used: ${(e as Error).message}. They were left unchanged, and changes made now are not kept.` };
     }
+  }
+  /** Told when a campaign's own choices change, so that they can also be kept with the campaign. */
+  onChoices: ((campaign: string, choices: Choices) => void) | null = null;
+  choicesOf(campaign: string): Choices { return this.saved.campaigns[campaign] ?? {}; }
+  /** Take over the choices that came with a campaign. */
+  adopt(campaign: string, choices: unknown) {
+    if (!campaign || !isObject(choices) || !Object.values(choices).every(isObject)) return;
+    if (JSON.stringify(choices) !== JSON.stringify(this.choicesOf(campaign))) this.save({ ...this.saved, campaigns: { ...this.saved.campaigns, [campaign]: choices as Choices } });
   }
   private save(next: Saved): boolean {
     this.saved = next;
@@ -79,6 +89,7 @@ export class WorkContext {
     } else {
       const own = this.saved.campaigns[this.campaign] ?? {};
       this.save({ ...this.saved, campaigns: { ...this.saved.campaigns, [this.campaign]: { ...own, [l.id]: change(own[l.id] ?? {}) } } });
+      this.onChoices?.(this.campaign, this.choicesOf(this.campaign));
     }
   }
   startSession(now = new Date().toISOString()) {

@@ -11,7 +11,7 @@ use serde_json::{json, Value};
 use uuid::Uuid;
 
 use crate::commands::{campaign_wizard as campaign, entity_templates as templates, link_resolver as links, manuscript_ops as writing, rpg_import, soundboard, story_development as world};
-use crate::{canon_chronology, canon_continuity, canon_event, canon_store, dice_sessions, gm_screen, new_book_foundation, project_discovery, project_registry};
+use crate::{canon_chronology, canon_continuity, canon_event, canon_store, dice_sessions, gm_screen, new_book_foundation, project_discovery, project_registry, records};
 
 type Result<T> = std::result::Result<T, String>;
 
@@ -153,6 +153,10 @@ impl Projects {
             "reset_writing_session" => out(writing::reset_file_writing_session(root())),
 
             // Table
+            "load_records" => out(records::load(&folder)),
+            "save_record" => out(records::save(&folder, &arg::<String>(a, "name")?, &arg::<String>(a, "text")?, &hash()?)),
+            "list_pictures" => out(records::list_pictures(&folder)),
+            "save_picture" => out(records::save_picture(&folder, &arg::<String>(a, "id")?, &arg::<String>(a, "name")?, &arg::<String>(a, "kind")?, &arg::<String>(a, "data")?)),
             "load_gm_screen" => out(gm_screen::load_gm_screen(root())),
             "save_gm_screen" => out(gm_screen::save_gm_screen(root(), arg(a, "layout")?)),
             "list_audio" => out(soundboard::list_soundboard_audio(root())),

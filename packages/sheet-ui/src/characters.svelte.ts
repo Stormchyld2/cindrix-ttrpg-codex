@@ -272,16 +272,22 @@ export function openMarks(c: Character): SkillMark[] {
 
 export class CharacterStore {
   list = $state<Character[]>([]);
-  constructor(private readonly key: string) {
-    this.list = ((readJson<unknown[]>(key) ?? []) as unknown[]).map(normalizeCharacter);
-  }
   selectedId = $state("");
-
+  /** A key that is a function is asked each time, for a store that follows the open campaign. */
+  constructor(private readonly key: string | (() => string)) {
+    this.reload();
+  }
+  private get at() { return typeof this.key === "string" ? this.key : this.key(); }
+  /** Read the saved list again. */
+  reload() {
+    this.list = ((readJson<unknown[]>(this.at) ?? []) as unknown[]).map(normalizeCharacter);
+    this.selectedId = "";
+  }
   get selected(): Character | undefined {
     return this.list.find((c) => c.id === this.selectedId) ?? this.list[0];
   }
   private save() {
-    writeJson(this.key, this.list);
+    writeJson(this.at, this.list);
   }
   add(seed: Partial<Character> = {}): string {
     const c = blankCharacter({ name: `Character ${this.list.length + 1}`, ...seed });
@@ -551,4 +557,4 @@ export class CharacterStore {
     this.save();
   }
 }
-export const createCharacterStore = (key: string) => new CharacterStore(key);
+export const createCharacterStore = (key: string | (() => string)) => new CharacterStore(key);

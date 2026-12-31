@@ -13,6 +13,7 @@ import { COLLECTIONS, COLLECTION_BY_KEY, blankItem, normalizeItem, type Collecti
 import { isEra, type EraId } from "./era";
 import { defaultMissionSettings, emptyLedger, normalizeLedger, normalizeMail, normalizeMissionSettings, type FinanceLedger, type MailMessage, type MissionSettings } from "@blackbox/engines";
 import { reconcileMarketplaceStock, reconcileCommerceInventory, migrateLegacyInventory, type LegacyInventoryRow, applyInventoryTrade, type InventoryTrade, emptyInventory, validateInventory, applyInventoryCommand, type InventoryLedger, type InventoryCommand } from "@blackbox/engines";
+import { scoped } from "./scope.svelte";
 import { readJson, writeJson } from "./storage";
 import { planComplexityMigration, recoverConfigurationModuleEvent, scheduleConfigurationModuleEvent, type CampaignConfigurationState, type ConfigurationHistoryEntry, type ConfigurationModuleEvent } from "@blackbox/engines";
 
@@ -410,7 +411,7 @@ export function parseCampaignFile(text: string): { campaign: Campaign; images: u
 
 export const LEGACY_CAMPAIGN_KEY = CAMPAIGN_KEY + ":legacy-before-migration";
 interface LocalCampaignEnvelope { schemaVersion: number; revision: number; updatedAt: string; campaign: Campaign }
-function localRaw(): string | null { return localStorage.getItem(CAMPAIGN_KEY); }
+function localRaw(): string | null { return localStorage.getItem(scoped(CAMPAIGN_KEY)); }
 function decodeLocal(raw: string | null): { campaign: Campaign; revision: number; legacy: boolean } {
   if (raw === null) return { campaign: normalizeCampaign(null), revision: 0, legacy: false };
   const data = JSON.parse(raw);
@@ -474,12 +475,12 @@ export class CampaignStore {
     if (!this.checkExternalChange()) return false;
     try {
       if (this.legacy && this.baseline !== null) {
-        const old = localStorage.getItem(LEGACY_CAMPAIGN_KEY);
-        if (old === null) localStorage.setItem(LEGACY_CAMPAIGN_KEY, this.baseline);
-        if (localStorage.getItem(LEGACY_CAMPAIGN_KEY) !== this.baseline) throw new Error("Cannot verify the legacy migration backup.");
+        const old = localStorage.getItem(scoped(LEGACY_CAMPAIGN_KEY));
+        if (old === null) localStorage.setItem(scoped(LEGACY_CAMPAIGN_KEY), this.baseline);
+        if (localStorage.getItem(scoped(LEGACY_CAMPAIGN_KEY)) !== this.baseline) throw new Error("Cannot verify the legacy migration backup.");
       }
       const envelope: LocalCampaignEnvelope = { schemaVersion: SCHEMA_VERSION, revision: this.revision + 1, updatedAt: new Date().toISOString(), campaign: next };
-      if (!writeJson(CAMPAIGN_KEY, envelope)) throw new Error("Campaign save failed.");
+      if (!writeJson(scoped(CAMPAIGN_KEY), envelope)) throw new Error("Campaign save failed.");
       this.baseline = JSON.stringify(envelope);
       this.revision = envelope.revision;
       this.legacy = false;
@@ -782,11 +783,11 @@ export class CampaignStore {
     this.replace(null);
   }
   backups(): { at: number; name: string; campaign: Campaign }[] {
-    return readJson<{ at: number; name: string; campaign: Campaign }[]>(BACKUPS_KEY) ?? [];
+    return readJson<{ at: number; name: string; campaign: Campaign }[]>(scoped(BACKUPS_KEY)) ?? [];
   }
   backup() {
     const list = [{ at: Date.now(), name: this.value.name || "Unnamed campaign", campaign: this.value }, ...this.backups()].slice(0, BACKUPS_KEPT);
-    return writeJson(BACKUPS_KEY, list);
+    return writeJson(scoped(BACKUPS_KEY), list);
   }
   /** Restore a backup (by its timestamp). The current campaign is backed up first, so a restore can be undone. */
   restore(at: number): boolean {
@@ -879,4 +880,4 @@ export class CampaignStore {
   }
 }
 export const campaign = new CampaignStore();
-if (typeof window !== "undefined") window.addEventListener("storage", event => { if (event.key === CAMPAIGN_KEY || event.key === null) campaign.checkExternalChange(); });
+if (typeof window !== "undefined") window.addEventListener("storage", event => { if (event.key === scoped(CAMPAIGN_KEY) || event.key === null) campaign.checkExternalChange(); });

@@ -2,8 +2,8 @@
   /** Music, ambience and effects for the table. A shared tool: it plays on while other screens are used. */
   import { Modal } from "@blackbox/shared-ui";
   import { FolderInput, Music, Pencil, Plus, RefreshCw, Repeat, Square, Trash2, Wind, Zap } from "lucide-svelte";
-  import { BUILTIN_SOUNDS, CHANNELS, clampVolume, createPad, isBuiltin, labelFromFile, loopsByDefault, padsWithTag, padTags, parseTags, type SoundChannel, type SoundPad } from "./soundboard.svelte";
-  import type { SoundboardBoard } from "./soundboardBoard.svelte";
+  import { BUILTIN_SOUNDS, CHANNELS, clampVolume, createPad, isBuiltin, labelFromFile, loopsByDefault, padsWithTag, padTags, parseTags, type SoundChannel, type SoundPad } from "./soundEngine.svelte";
+  import type { SoundboardBoard } from "./soundState.svelte";
   import "./studio.css";
 
   /** `small` leaves out editing, for a pane on the GM Screen. */

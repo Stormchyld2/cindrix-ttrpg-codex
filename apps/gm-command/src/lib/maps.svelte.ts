@@ -15,6 +15,7 @@ import { imageBlob } from "./handoutImages";
 import { cast } from "./cast.svelte";
 import { isEra, type EraId } from "./era";
 import { addImage, removeImage } from "./handoutImages";
+import { scoped } from "./scope.svelte";
 import { readJson, writeJson } from "./storage";
 
 export const MAPS_KEY = "blackbox-gm-command:maps";
@@ -126,7 +127,7 @@ export function normalizeMaps(raw: unknown): MapRecord[] {
 }
 
 class MapStore {
-  list = $state<MapRecord[]>(normalizeMaps(readJson(MAPS_KEY)));
+  list = $state<MapRecord[]>(normalizeMaps(readJson(scoped(MAPS_KEY))));
   /** The map being looked at, and the maps visited on the way to it (for Back). */
   currentId = $state<string | null>(null);
   trail = $state<string[]>([]);
@@ -165,8 +166,9 @@ class MapStore {
     return this.list.map((m) => m.imageId).filter(Boolean);
   }
 
+  reload() { this.list = normalizeMaps(readJson(scoped(MAPS_KEY))); this.trail = []; this.currentId = this.roots[0]?.id ?? null; this.error = ""; }
   private save() {
-    writeJson(MAPS_KEY, { version: MAPS_VERSION, maps: this.list });
+    writeJson(scoped(MAPS_KEY), { version: MAPS_VERSION, maps: this.list });
   }
   private patch(id: string, f: (m: MapRecord) => MapRecord) {
     this.list = this.list.map((m) => (m.id === id ? f(m) : m));
@@ -316,7 +318,7 @@ class MapStore {
     }
     const raw = (data as { maps?: unknown } | null)?.maps;
     const next = normalizeMaps(raw);
-    if (!writeJson(MAPS_KEY, { version: MAPS_VERSION, maps: next })) throw new Error("Could not save imported maps.");
+    if (!writeJson(scoped(MAPS_KEY), { version: MAPS_VERSION, maps: next })) throw new Error("Could not save imported maps.");
     this.list = next;
     this.select(this.roots[0]?.id ?? null);
     return this.list.length;

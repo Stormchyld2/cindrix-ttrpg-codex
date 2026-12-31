@@ -55,7 +55,7 @@
 
   async function lists() {
     if (!studio.open) return;
-    folders = await studio.do<string[]>("get_folders").catch(() => []);
+    folders = (await studio.do<string[]>("get_folders").catch(() => [])).filter((f) => f !== "Records" && !f.startsWith("Records/")); // Table records are JSON, with their own screens.
     pictures = ((await lib.client?.attachments(studio.open.vault.id).catch(() => [])) ?? []).map((a) => a.path).filter((p) => PICTURE.test(p));
   }
 

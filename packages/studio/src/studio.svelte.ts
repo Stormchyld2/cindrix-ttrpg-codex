@@ -1,7 +1,7 @@
 /** The open project of this window, and the list of known ones. */
 import { Library, type VaultClient } from "@cindrix/library-ui";
 import { type CampaignSettings, type CampaignSummary, type KnownProject, message, type OpenProject, type ProjectClient, type Templates } from "./client";
-import { SoundboardBoard } from "./soundboardBoard.svelte";
+import { SoundboardBoard } from "./soundState.svelte";
 
 type Hook = (project: KnownProject | null) => void | Promise<void>;
 

@@ -10,7 +10,7 @@ pub const MAX_DOCUMENT_BYTES: u64 = 32 * 1024 * 1024;
 
 /// Folders that hold tool state, not content. Everything else is discovered.
 /// Folders that belong to other programs. Never read as documents, never written.
-pub const SKIPPED_FOLDERS: [&str; 4] = [".git", ".obsidian", ".trash", "node_modules"];
+pub const SKIPPED_FOLDERS: [&str; 6] = [".git", ".obsidian", ".trash", "node_modules", ".catalyst", ".lithomark"];
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]

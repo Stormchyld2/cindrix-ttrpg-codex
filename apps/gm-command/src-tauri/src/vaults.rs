@@ -80,6 +80,11 @@ impl Vaults {
         Ok(Self { service: Arc::new(VaultService::new(data, libraries, Some(Arc::new(tell)))), store, workspace: Mutex::new(workspace), notes })
     }
 
+    /// The one vault service of the application.
+    pub fn service(&self) -> Arc<VaultService> {
+        self.service.clone()
+    }
+
     fn change(&self, f: impl FnOnce(&mut Workspace)) -> Result<()> {
         let mut w = self.workspace.lock().unwrap_or_else(|e| e.into_inner());
         let before = w.clone();

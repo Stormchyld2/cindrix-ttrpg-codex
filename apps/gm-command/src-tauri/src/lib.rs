@@ -9,6 +9,7 @@
 mod cast_server;
 mod companion;
 mod dlna;
+mod projects;
 mod records;
 mod runtime;
 mod vaults;
@@ -276,7 +277,9 @@ pub fn run() -> i32 {
         .manage(Companion::default())
         .setup(move |app| {
             let handle = app.handle().clone();
-            app.manage(vaults::Vaults::new(&data, move |c| vaults::tell(&handle, c)).map_err(|e| e.message)?);
+            let open = vaults::Vaults::new(&data, move |c| vaults::tell(&handle, c)).map_err(|e| e.message)?;
+            app.manage(projects::Projects::new(&data, open.service()));
+            app.manage(open);
             let handle = app.handle().clone();
             app.manage(records::Records::new(&data, move |key, e| {
                 use tauri::Emitter;
@@ -284,7 +287,7 @@ pub fn run() -> i32 {
             }));
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![list_monitors, open_cast_window, close_cast_window, lan_cast_start, lan_cast_stop, lan_cast_show, lan_cast_blank, dlna_discover, dlna_push, dlna_stop, companion_start, companion_stop, companion_publish, companion_catalogue, companion_publish_assets, companion_take, vaults::vault_restore, vaults::vault_choose, vaults::vault_open, vaults::vault_close, vaults::vault_forget, vaults::vault_summary, vaults::vault_refresh, vaults::vault_documents, vaults::vault_attachments, vaults::vault_document, vaults::vault_source, vaults::vault_search, vaults::vault_diagnostics, vaults::vault_place, vaults::vault_picture, vaults::vault_open_file, vaults::open_address, vaults::runtime_info, vaults::runtime_ready, vaults::runtime_log, vaults::runtime_log_tail, records::records_load, records::record_put]);
+        .invoke_handler(tauri::generate_handler![list_monitors, open_cast_window, close_cast_window, lan_cast_start, lan_cast_stop, lan_cast_show, lan_cast_blank, dlna_discover, dlna_push, dlna_stop, companion_start, companion_stop, companion_publish, companion_catalogue, companion_publish_assets, companion_take, vaults::vault_restore, vaults::vault_choose, vaults::vault_open, vaults::vault_close, vaults::vault_forget, vaults::vault_summary, vaults::vault_refresh, vaults::vault_documents, vaults::vault_attachments, vaults::vault_document, vaults::vault_source, vaults::vault_search, vaults::vault_diagnostics, vaults::vault_place, vaults::vault_picture, vaults::vault_open_file, vaults::open_address, vaults::runtime_info, vaults::runtime_ready, vaults::runtime_log, vaults::runtime_log_tail, records::records_load, records::record_put, projects::project_call, projects::project_current, projects::project_open, projects::project_close, projects::project_audio, projects::project_picture, projects::project_pick]);
     let app = match builder.build(context) {
         Ok(a) => a,
         Err(e) => {

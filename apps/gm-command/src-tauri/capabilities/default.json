@@ -45,6 +45,13 @@
     "allow-runtime-log",
     "allow-runtime-log-tail",
     "allow-records-load",
-    "allow-record-put"
+    "allow-record-put",
+    "allow-project-call",
+    "allow-project-current",
+    "allow-project-open",
+    "allow-project-close",
+    "allow-project-audio",
+    "allow-project-picture",
+    "allow-project-pick"
   ]
 }

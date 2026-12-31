@@ -177,6 +177,15 @@ fn squash(s: &str) -> String {
     s.split_whitespace().collect::<Vec<_>>().join(" ")
 }
 
+/// Project documents keep their identity in a nested `catalyst` (once `lithomark`) mapping. It is the same stable id.
+fn project_identity(raw: &mut Value) {
+    let Value::Object(o) = raw else { return };
+    let id = ["catalyst", "lithomark"].iter().find_map(|k| o.get(*k)?.get("id")?.as_str()).filter(|id| meta::valid_id(id)).map(str::to_string);
+    if let (Some(id), None) = (id, o.get("id")) {
+        o.insert("id".into(), Value::String(id));
+    }
+}
+
 pub fn parse(path: &str, source: &str, mode: MetaMode) -> Document {
     let mut doc = Document { sections: vec![Section { line: 1, ..Default::default() }], ..Default::default() };
     let (front, body) = split_frontmatter(source);
@@ -192,6 +201,7 @@ pub fn parse(path: &str, source: &str, mode: MetaMode) -> Document {
             }
         }
     }
+    project_identity(&mut raw);
     let (m, d) = meta::validate(&raw, mode);
     doc.meta = m;
     if doc.has_frontmatter || mode == MetaMode::Published {
@@ -464,6 +474,14 @@ mod tests {
         assert_eq!(d.sections[1].meta.audience.as_deref(), Some("GM"));
         assert_eq!(d.sections[2].meta.status.as_deref(), Some("Superseded"));
         assert!(d.diagnostics.iter().any(|x| x.code == "meta.misplaced-section-comment"));
+    }
+
+    #[test]
+    fn a_project_document_keeps_its_nested_identity() {
+        let id = "note-0b0e0c9e-4a4b-4c9c-9a55-6f0f3f1a2b3c";
+        assert_eq!(doc(&format!("---\ncatalyst:\n  type: note\n  id: {id}\ntitle: T\n---\n")).meta.id.as_deref(), Some(id));
+        assert_eq!(doc(&format!("---\nid: own\ncatalyst:\n  id: {id}\n---\n")).meta.id.as_deref(), Some("own"));
+        assert_eq!(doc("---\ncatalyst: 3\n---\n").meta.id, None);
     }
 
     #[test]

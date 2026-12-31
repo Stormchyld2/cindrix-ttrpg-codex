@@ -1,0 +1,27 @@
+//! Project folders of Codex Studio.
+pub mod api;
+pub mod campaign_wizard;
+pub mod canon_chronology;
+pub mod canon_continuity;
+pub mod canon_contract;
+pub mod canon_event;
+pub mod canon_store;
+pub mod commands;
+pub mod copies;
+pub mod dice_sessions;
+pub mod document;
+pub mod entity_templates;
+pub mod gm_library;
+pub mod gm_screen;
+pub mod link_resolver;
+pub mod manuscript;
+pub mod models;
+pub mod new_book_foundation;
+pub mod outline;
+pub mod project_discovery;
+pub mod project_registry;
+pub mod project_root;
+pub mod soundboard;
+pub mod story_development;
+pub mod write_projection;
+pub mod writing_statistics;

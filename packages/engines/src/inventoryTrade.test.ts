@@ -1,6 +1,6 @@
 import {describe,it,expect} from "vitest";
 import {applyInventoryTrade,type InventoryTrade} from "./inventoryTrade";
-import {emptyInventory,type InventoryLot} from "./inventory";
+import {emptyInventory,type InventoryLot} from "@cindrix/core";
 import {emptyLedger,blankProfile} from "./financeLedger";
 function fixture(){
  const inventory=emptyInventory("c"),finance=emptyLedger("c");

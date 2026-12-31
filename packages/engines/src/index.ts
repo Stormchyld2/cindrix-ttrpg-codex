@@ -1,3 +1,5 @@
+// Game-neutral helpers live in @cindrix/core; re-exported so existing Blackbox consumers keep working.
+export * from "@cindrix/core";
 export * from "./checks";
 export * from "./combat";
 export * from "./initiative";
@@ -17,15 +19,10 @@ export * from "./financeLedger";
 export * from "./marketplace";
 export * from "./mailbox";
 export * from "./missions";
-export * from "./shared";
-export * from "./mail";
 export * from "./notices";
-export * from "./fog";
-export * from "./inventory";
 export * from "./inventoryDirectory";
 export * from "./inventoryTrade";
 
-export * from "./inventoryMigration";
 
 export * from "./inventoryLegacyAdapters";
 

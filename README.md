@@ -41,6 +41,10 @@ Blackbox Protocol and Avendria's Legacy are intended game-specific experiences w
 
 The imported Blackbox GM Command code provides the starting point for architecture separation. Selected components and concepts from Catalyst and Catalyst Character Builder are intended for dependency-gated integration after the relevant shared contracts and vault services are ready. Neither donor application is intended for wholesale import. Preserve source provenance and applicable third-party notices.
 
+## Cindrix Extensions
+
+Direction only: optional first-party extensions (themes, branding packs, game libraries, templates, printable packs, generators, GM widgets, development tools) that never become mandatory and never replace core features. Declarative and data-driven first; no community plugins. No extension runtime exists yet. Details: [AGENTS.md](AGENTS.md) and [docs/PARKING-LOT.md](docs/PARKING-LOT.md).
+
 ## Technology and source format
 
 Selected stack: Svelte 5, Tauri 2, TypeScript and Rust. Rules content uses Obsidian-compatible Markdown vaults with YAML metadata; JSON stores application-generated data and rebuildable indexes. **No SQL, SQLite, FTS5, SQL-backed indexes or databases.**

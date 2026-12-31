@@ -8,13 +8,31 @@
 - Do not use Codex or external coding agents without explicit owner authorization.
 - Preserve authoritative documents and decision history in full, with traceable supersession rather than silent deletion or summary replacement.
 
-## Paper-first boundary
+## Paper first. Digital by choice. Never digital by necessity.
 
-- Cindrix TTRPG Foundation remains the mechanical authority for universal rules; game-specific tabletop repositories are authoritative for their additions/overrides.
+Owner-approved permanent development requirements (2026-12-24). They are not recommendations.
+
+Cindrix Games develops complete paper-first tabletop roleplaying games. Codex provides optional digital assistance, development tools and administrative conveniences and never becomes a prerequisite for play.
+
+1. **Tabletop authority.** Approved tabletop rules and mechanics are authoritative. Software conforms to them.
+2. **Complete paper playability.** Every gameplay mechanic must be executable with physical dice, printed materials, character sheets and ordinary tabletop supplies.
+3. **Optional automation.** Software may automate calculation, resource tracking, inventory, recordkeeping and other administration.
+4. **Mechanical parity.** A digital implementation must produce outcomes consistent with its authoritative tabletop equivalent.
+5. **Offline independence.** Normal operation needs no internet, compulsory account, subscription or external service.
+6. **GM authority.** Software assists the GM. It must not replace their judgment, restrict their discretion or prevent authorized manual adjudication.
+7. **Printable alternatives.** Essential records, character sheets, reference material and campaign resources need practical printable equivalents.
+8. **Development independence.** Software architecture, technical limits and implementation convenience never dictate tabletop mechanical design.
+9. **Minimal bookkeeping.** Automation is never a reason to add complexity or mandatory bookkeeping to the tabletop rules.
+10. **Equal playability.** Paper-only, digitally assisted and extensively digitally managed campaigns are equally valid ways to play.
+
+Existing compatible guardrails stay in force and are restated here so the two lists read together:
+
+- Cindrix TTRPG Foundation remains the mechanical authority for universal rules; game-specific tabletop repositories are authoritative for their additions and overrides. Codex adapts to them.
 - The Codex is an optional software companion. No tabletop mechanic may require it to play.
-- The Foundation is the primary project; Codex work must be resumable in small verified packages.
-- Development of the Codex must not delay or dictate tabletop Foundation E-series work.
-- The original Blackbox GM Command source repository must remain untouched unless separately approved.
+- Development of the Codex must not delay or dictate tabletop Foundation work. The Foundation is the primary project.
+- The original Blackbox GM Command source repository, the Catalyst repositories and the Foundation repository must remain untouched unless separately approved.
+
+Reconciliation of wording: the earlier phrase "the Codex is an optional software companion" and guardrail 2 above say the same thing in different words; where they could differ, the stricter reading applies. The earlier "paper-first boundary" heading is replaced by this section; its content is preserved above.
 
 ## Approved application scope
 
@@ -29,6 +47,24 @@ Updated 2026-12-24 by owner approval (see the last section of docs/design/APPROV
 - No arbitrary run-time execution of downloaded scripts or untrusted plug-ins.
 - Theater of the mind: no mandatory tactical grid or virtual tabletop.
 - The original Blackbox source is a donor: never modify it, and never treat its mechanics or branding as universal.
+
+## Application architecture
+
+Codex is one universal application with modular internal workspaces: GM Toolkit, Game Builder Toolkit, Worldbuilding Wiki, Universal Character Studio, Rules Library, and shared campaign and reference infrastructure. Game-specific branding, themes, terminology, rules, profiles, templates and authorized mechanical adapters configure it; there is no separate code base per game.
+
+Shared entities (an NPC, location, faction, character) are authoritative records referenced by every workspace, never copied and maintained twice. The detailed Game Builder Toolkit specification is not yet approved: this section sets direction only and authorizes no additional features.
+
+## Cindrix Extensions (owner-approved direction, 2026-12-25)
+
+Codex supports a first-party extension ecosystem, working name **Cindrix Extensions**: optional enhancements made and maintained by Cindrix Games. Community plugins, third-party marketplaces and unrestricted executable extensions are outside the approved scope.
+
+Categories (architectural direction only, not authorization to build each): themes and appearance packs; game branding packs; game libraries and content packages; document and character-sheet templates; printable reference packs; procedural generators; specialized GM utilities and widgets; specialized game development tools.
+
+Rules: prefer declarative, data-driven extensions over code; stable versioned interfaces; functional extensions use restricted, permission-based interfaces with enforceable isolation; the approved compiled mechanical adapters are unchanged; access to files, campaign records, GM-classified information, network services and authoritative content is restricted; offline install, compatibility validation and per-extension configuration; automatic updates off by default; disabling or removing an extension never silently destroys user information; extensions use the shared storage, search, document and character infrastructure and add no competing systems; no extension is mandatory for core functionality or paper play.
+
+Core stays core: GM Toolkit, Game Builder Toolkit, Worldbuilding Wiki, Character Studio, Rules Library, Campaign Manager, GM Screen and shared printing. Extensions enhance these and never replace them.
+
+Current obligation: keep themes, branding, templates and game packages configurable rather than hardcoded. Deferred until shared infrastructure is stable: plugin execution environment, permission enforcement, extension manager, SDK, independent distribution. See [PARKING-LOT.md](docs/PARKING-LOT.md).
 
 ## Architectural constraints
 

@@ -5,6 +5,7 @@
   import { library, people, records, studio } from "../lib/context";
   import { maps } from "../lib/maps.svelte";
   import { nav } from "../lib/nav.svelte";
+  import { printSheet } from "../lib/printSheet";
   import { scope } from "../lib/scope.svelte";
 
   const c = $derived(campaign.value);
@@ -13,6 +14,20 @@
   let error = $state("");
   const counts = $derived([["Session log", c.sessions.length, "sessions"], ["Party", c.pcs.length, "party"], ["NPCs", c.npcs.length, "npcs"], ["Locations", c.locations.length, "locations"], ["Factions", c.factions.length, "factions"], ["Handouts", c.handouts.length, "handouts"]] as [string, number, string][]);
   function section(id: string) { nav.campaignSection = id; nav.go("campaign"); }
+  let packing = $state(""), packNote = $state("");
+  /** The campaign on paper: the pages of the folder, in the order of the table, through the system's print window. */
+  async function pack(mode: "complete" | "updates", forPlayers: boolean) {
+    packing = mode; error = ""; packNote = "";
+    try {
+      const plan = await studio.do<{ pages: string[]; note: string }>("prepare_package", { mode, forPlayers });
+      const title = `${c.name || "Campaign"}: ${mode === "complete" ? "complete campaign" : "updates"}${forPlayers ? " (players)" : ""}`;
+      const printed = await studio.do<{ html: string; left_out: string[] }>("get_print", { options: { format: "html", name: "Campaign package", title, pages: plan.pages, forPlayers } });
+      printSheet(title, printed.html);
+      await studio.do("mark_package_printed");
+      packNote = `${plan.note} ${plan.pages.length} pages.${printed.left_out.length ? ` Left out: ${printed.left_out.join("; ")}.` : ""}`;
+    } catch (e) { error = message(e); }
+    packing = "";
+  }
   async function take() { working = true; error = ""; try { await records.takeLoose(); } catch (e) { error = message(e); } working = false; }
 </script>
 
@@ -25,6 +40,11 @@
       <button type="button" onclick={() => nav.go("characters")}><strong>{characters.list.length + people.list.length}</strong><span>Character sheets</span></button>
       <button type="button" class="screen" onclick={() => nav.go("gm-screen")}><span>GM Screen</span></button>
     </div>
+    {#if scope.project}<div class="row" data-testid="print-package"><strong>On paper</strong>
+      <button type="button" class="btn" disabled={!!packing} data-testid="print-complete" onclick={() => pack("complete", false)}>Print Complete Campaign</button>
+      <button type="button" class="btn" disabled={!!packing} data-testid="print-updates" onclick={() => pack("updates", false)}>Print Campaign Updates</button>
+      <button type="button" class="btn" disabled={!!packing} data-testid="print-players" onclick={() => pack("complete", true)}>Players' copy</button>
+      {#if packNote}<small role="status" data-testid="print-note">{packNote}</small>{/if}</div>{/if}
     {#if loose}<div class="row" data-testid="loose-records"><p>Records of <strong>{loose.name}</strong> are kept outside any folder{loose.what ? `: ${loose.what}` : ""}.</p><button type="button" class="btn" disabled={working} data-testid="take-loose" onclick={take}>{working ? "Copying…" : "Copy them into this campaign"}</button></div>{/if}
     {#if records.problem}<p class="alert" role="alert">Not saved to the folder: {records.problem}</p>{/if}
     {#if error}<p class="alert" role="alert">{error}</p>{/if}

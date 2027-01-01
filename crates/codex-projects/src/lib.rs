@@ -3,6 +3,7 @@ pub mod api;
 pub mod archive;
 pub mod arrange;
 pub mod backup;
+pub mod campaign_package;
 pub mod campaign_wizard;
 pub mod character_documents;
 pub mod canon_chronology;

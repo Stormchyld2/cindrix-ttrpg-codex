@@ -243,6 +243,9 @@ impl Projects {
             "promote_game_doc" => out(crate::game_builder::promote(&folder, &path()?, &arg::<String>(a, "to")?, &hash()?)),
             "rename_game_doc" => out(crate::game_builder::rename(&folder, &path()?, &arg::<String>(a, "to")?)),
             "remove_game_doc" => out(crate::game_builder::remove(&folder, &path()?, &hash()?)),
+            // The campaign on paper
+            "prepare_package" => out(crate::campaign_package::prepare(&folder, &arg::<String>(a, "mode")?, arg::<Option<bool>>(a, "forPlayers")?.unwrap_or(false))),
+            "mark_package_printed" => out(crate::campaign_package::mark_printed(&folder)),
             "load_characters" => out(crate::character_documents::list(&folder)),
             "save_character" => out(crate::character_documents::save(&folder, arg(a, "input")?)),
             "remove_character" => out(crate::character_documents::remove(&folder, &arg::<String>(a, "path")?, &hash()?)),

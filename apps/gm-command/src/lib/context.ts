@@ -27,6 +27,7 @@ export const records = new ProjectRecords(studio.client,
 context.onChoices = (id, libraries) => { if (scope.project && id === campaign.value.id) writeJson(scoped(RULES_KEY), { version: 1, libraries }); };
 studio.beforeLeaving(() => sessionLog.flush());
 studio.beforeLeaving(() => records.flush());
+studio.beforeLeaving(() => people.flush());
 studio.onOpened((p) => records.open(p));
 /** Whether an optional part of the library is in use. A library without such a part puts nothing in the way. */
 const inUse = (what: RegExp) => { const m = library.vault?.library?.modules.filter((x) => what.test(x.title)) ?? []; return !m.length || m.some((x) => context.modules?.includes(x.id)); };
@@ -36,6 +37,17 @@ export const people = new CharacterStudio({
   library: () => { const v = library.vault; return v ? { id: v.id, title: v.title, version: v.library?.declaredVersion ?? v.revision?.slice(0, 8) ?? "" } : null; },
   campaign: () => { const v = studio.documents.vault; return studio.open && v ? { id: v.id, name: studio.current?.name ?? "" } : null; },
   uses: () => ({ species: inUse(/species/i), classes: inUse(/\bclass(es)?\b/i) }),
+  files: () => {
+    const project = scope.project, client = studio.client;
+    if (!project || !client) return null;
+    return {
+      load: () => client.in(project, "load_characters"),
+      save: (input) => client.in(project, "save_character", { input }),
+      remove: async (path, hash) => { await client.in(project, "remove_character", { path, hash }); },
+      legacy: () => client.in(project, "load_legacy_people"),
+      retire: () => client.in(project, "retire_legacy_people"),
+    };
+  },
   read: () => readJson(scoped(PEOPLE_KEY)),
   write: (list) => writeJson(scoped(PEOPLE_KEY), list),
   loadOptions: () => studio.do("load_options"),

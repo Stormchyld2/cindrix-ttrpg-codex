@@ -5,7 +5,7 @@ import { people } from "./context";
 
 /** What the party list and the tracker need from a finished sheet. Null when the rules or the character are not there. */
 export function fromSheet(id: string) {
-  const c = people.list.find((x) => x.id === id);
+  const c = people.get(id);
   if (!c || !people.system) return null;
   const w = work(people.system, c, people.host.uses());
   const attribute = (k: string) => w.attributes.find((a) => a.id === k)?.effective ?? 0;
@@ -17,7 +17,7 @@ export function fromSheet(id: string) {
 }
 /** Put every player character in the party list, or bring its numbers up to date there. Returns how many there are. */
 export function bringParty(): number {
-  const players = people.list.filter((c) => c.kind === "player" && c.finished);
+  const players = people.list.filter((c) => c.kind === "player" && c.finished && people.member(c.id));
   for (const c of players) {
     const row = fromSheet(c.id)?.row;
     if (!row) continue;

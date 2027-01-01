@@ -218,6 +218,11 @@ impl Projects {
             "reset_writing_session" => out(writing::reset_file_writing_session(root())),
 
             // Table
+            "load_characters" => out(crate::character_documents::list(&folder)),
+            "save_character" => out(crate::character_documents::save(&folder, arg(a, "input")?)),
+            "remove_character" => out(crate::character_documents::remove(&folder, &arg::<String>(a, "path")?, &hash()?)),
+            "load_legacy_people" => out(crate::character_documents::legacy_people(&folder)),
+            "retire_legacy_people" => out(crate::character_documents::retire_legacy_people(&folder)),
             "load_records" => out(records::load(&folder)),
             "save_record" => out(records::save(&folder, &arg::<String>(a, "name")?, &arg::<String>(a, "text")?, &hash()?)),
             "load_options" => out(records::load_options(&folder)),

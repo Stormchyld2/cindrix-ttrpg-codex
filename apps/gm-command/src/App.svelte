@@ -45,7 +45,7 @@
   $effect(() => {
     void library.vault;
     void studio.documents.vault;
-    untrack(() => void people.refresh());
+    untrack(() => { void people.refresh(); void people.reload(); });
   });
 
   function onKeydown(event: KeyboardEvent) {

@@ -12,7 +12,7 @@
   const filler = $derived(people.ready ? {
     people: people.list.map((c) => ({ id: c.id, name: c.name })),
     fill(html: string, id: string) {
-      const c = people.list.find((x) => x.id === id);
+      const c = people.get(id);
       return c ? fillSheet(html, people.system!, c, work(people.system!, c, people.host.uses()), campaign.value.name) : { html, left: [], filled: 0 };
     },
   } : undefined);

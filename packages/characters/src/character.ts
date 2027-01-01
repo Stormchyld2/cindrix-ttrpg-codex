@@ -68,9 +68,12 @@ export interface Character {
 }
 
 export const newId = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
+/** The identity of a character document: the prefix and the UUID the document service requires. */
+export const documentId = () => `chr-${globalThis.crypto?.randomUUID?.() ?? "00000000-0000-4000-8000-" + Date.now().toString(16).padStart(12, "0").slice(-12)}`;
+export const isDocumentId = (id: string) => /^chr-[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(id);
 export function blank(s: System, kind: Kind = "player"): Character {
   return {
-    version: VERSION, id: newId(), name: "", player: "", kind, record: isRecord(kind) ? noCreature() : null, concept: "", backgrounds: [], replaced: null, species: null, method: "points",
+    version: VERSION, id: documentId(), name: "", player: "", kind, record: isRecord(kind) ? noCreature() : null, concept: "", backgrounds: [], replaced: null, species: null, method: "points",
     scores: Object.fromEntries(s.attributes.map((a) => [a.id, s.start])), dice: [], age: 0, trade: null, modifiers: {}, personal: {}, competencies: {},
     languages: [], advantage: "", qualifications: "", dossier: {}, funds: "", items: [], abilities: "", exceptions: [], finished: isRecord(kind) ? new Date().toISOString() : "", training: [], advances: [], marks: {},
     now: { health: null, stamina: null, stress: 0, conditions: "", notes: "" }, rules: "", changed: "",

@@ -37,7 +37,7 @@ export function everyone(): Person[] {
     const max = w?.derived.find((d) => /health/i.test(d.name))?.value, of = (k: string) => w?.attributes.find((a) => a.id === k)?.effective ?? 0;
     const stamina = w?.derived.find((d) => /stamina/i.test(d.name))?.value;
     return {
-      key: `person:${c.id}`, name: c.name || "Unnamed", kind: KIND.get(c.kind) ?? "", party: c.kind === "player" && !!c.finished,
+      key: `person:${c.id}`, name: c.name || "Unnamed", kind: KIND.get(c.kind) ?? "", party: c.kind === "player" && people.member(c.id),
       health: max === undefined ? null : { now: Math.min(c.now.health ?? max, max), max }, conditions: c.now.conditions,
       facts: [
         ...(stamina === undefined ? [] : [`Stamina ${Math.min(c.now.stamina ?? stamina, stamina)}/${stamina}`]), ...(c.now.stress ? [`Stress ${c.now.stress}`] : []),
@@ -68,9 +68,9 @@ export function setPerson(key: string, patch: { health?: number; conditions?: st
   const [kind, id] = [key.slice(0, key.indexOf(":")), key.slice(key.indexOf(":") + 1)];
   const row = (rowId: string) => campaign.edit("pcs", rowId, { ...(patch.health === undefined ? {} : { hp: patch.health }), ...(patch.conditions === undefined ? {} : { conditions: patch.conditions }) });
   if (kind === "person") {
-    const c = people.list.find((x) => x.id === id);
+    const c = people.get(id);
     if (!c) return false;
-    people.change(id, { now: { ...c.now, ...(patch.health === undefined ? {} : { health: patch.health }), ...(patch.conditions === undefined ? {} : { conditions: patch.conditions }) } });
+    people.change(c.id, { now: { ...c.now, ...(patch.health === undefined ? {} : { health: patch.health }), ...(patch.conditions === undefined ? {} : { conditions: patch.conditions }) } });
     // The party list shows the same person.
     const shown = campaign.value.pcs.find((p) => p.personId === id);
     if (shown) row(shown.id);

@@ -22,7 +22,7 @@ export const RULES_KEY = "cindrix.codex:campaign-rules";
 export const PEOPLE_KEY = "cindrix.codex:people";
 /** Accounts, debts and markets of a campaign that does not play Blackbox. */
 export const ECONOMY_KEY = "cindrix.codex:economy";
-export const RECORD_KEYS = { campaign: CAMPAIGN_KEY, maps: MAPS_KEY, notes: NOTES_KEY, characters: CHARACTERS_KEY, people: PEOPLE_KEY, economy: ECONOMY_KEY, rules: RULES_KEY } as const;
+export const RECORD_KEYS = { campaign: CAMPAIGN_KEY, maps: MAPS_KEY, notes: NOTES_KEY, characters: CHARACTERS_KEY, economy: ECONOMY_KEY, rules: RULES_KEY } as const;
 type Name = keyof typeof RECORD_KEYS;
 const NAMES = Object.keys(RECORD_KEYS) as Name[];
 export const WAITING_KEY = "cindrix.codex:records-waiting";

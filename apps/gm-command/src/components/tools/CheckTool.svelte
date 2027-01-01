@@ -11,7 +11,7 @@
 
   const rules = $derived(onFoundation());
   let who = $state(""), what = $state("");
-  const person = $derived(people.list.find((c) => c.id === who));
+  const person = $derived(people.get(who));
   const worked = $derived(person && people.system ? work(people.system, person, people.host.uses()) : null);
   const base = $derived(worked ? (worked.skills.find((x) => `s:${x.skill.name}` === what)?.total ?? worked.attributes.find((a) => `a:${a.id}` === what)?.effective) : undefined);
 

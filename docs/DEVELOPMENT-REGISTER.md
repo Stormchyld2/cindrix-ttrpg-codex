@@ -139,10 +139,10 @@ Status words used from here on: **implemented**, **compiled**, **unit tested**, 
 
 **Limits**
 
-- Pictures (handouts, map images) and full campaign backups are still kept only in the program's own storage (IndexedDB). Campaign text is safe in files; pictures are not yet.
+- Resolved since: pictures of a campaign are files in its folder, and a whole campaign is backed up to one zip file. The older complete backups of the table records (Settings, Backup) still live in the program's own storage.
 - Five modules have no known place, because the Foundation's table names them without a link to one place: F16-MOD, SUP2B-TECH, SUP4A-RECREATION, SUP4A-RESERVE, SUP4A-EXERTION. They can be switched, but search cannot leave out their rules.
 - Presets, and modules used at a player's or the GM's choice, are not modelled.
-- Characters, Character Creator, Printable Forms, Finance and Marketplace still follow Blackbox's rules, and say so in the footer. The resource tier and "Campaign rules and complexity" on the campaign page are Blackbox's too and are not marked yet.
+- Finance and Marketplace still follow Blackbox's rules, and say so in the footer. Resolved since: characters, the creator, forms and campaign records follow the open library, and Blackbox's resource tier and complexity show only in Blackbox campaigns.
 - Storage keys, export file names and the player apps keep older names so that saved work and files stay readable.
 
 **Windows, commit `a372d5c`.** Vault tests with the real Foundation passed. Build passed. The real program started, closed, noticed a forced end and refused an unusable data folder (11 checks). The use test did not run: the test driver was not ready when it was first asked. The test now waits for it.
@@ -179,3 +179,30 @@ Known:
 
 - A pane's own window shares the main window's origin. On Windows a program command sent from it is answered, on Linux it is refused. It was first tested as if it were a boundary; it is not one, because such a window can always reach the one that opened it. What is tested now is what protects it: no code but the program's can run in it, and it cannot be sent to an address.
 - The example campaign is written for the fifth edition of another game and says so. Its numbers are not Cindrix rules.
+
+### Increment: Blackbox's tools for every game
+
+| What | Status |
+|---|---|
+| Characters are made, kept and worked out by the rules of the open library, read from its own tables | unit tested on the real Foundation's tables; verified in a built application (Linux) |
+| Every inherited mechanic compared with the Foundation: [Mechanic audit](analysis/MECHANIC-AUDIT.md). Nothing universal is missing; four of Blackbox's rules contradict the Foundation and stay Blackbox's | done by reading, at `405ca007` |
+| Campaign records without Blackbox's rules in other campaigns. Markets use the Foundation's own conditions | unit tested; verified in a built application (Linux) |
+| The Foundation's 135 printable sheets, blank or filled from a character: [Forms coverage](analysis/FORMS-COVERAGE.md) | integration tested on the real Foundation; verified in a built application (Linux) |
+| Maps of a kind, tied to pages of the world and to adventures | unit tested; verified in a built application (Linux) |
+| Notes without frontmatter open in World Builder | unit tested; verified in a built application (Linux) |
+| Backup of a whole campaign in one zip file, and back | unit tested; verified in a built application (Linux) |
+| The GM Screen on paper with a preview; saved screens renamed, copied, exported and imported | unit tested; printing set-up verified in a built application (Linux). The system's print window is not tested |
+
+None of this is owner accepted yet.
+
+**Open owner decisions**
+
+- Where Finance and Marketplace belong. They still follow Blackbox's rules.
+- Final brand mark. The present one is a placeholder.
+
+**Known limits**
+
+- The Dev Lab's AI has been tried with a stand-in server only, never with a real model.
+- Compared with the approved design there is no light mode and no choice of start screen (the directive fixes the Dashboard), and presets for the GM Screen come from the library's own reference sheets only.
+- Taking a picture off a map or handout leaves its file in the campaign folder.
+- Snapshots inside a campaign hold text only. The zip backup holds everything.

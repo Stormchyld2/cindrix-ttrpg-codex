@@ -119,6 +119,8 @@ export class Board {
   }
   /** Nothing saved and nothing changed: the start arrangement can still follow the library that opens. */
   get untouched() { return this.loaded && !this.changed && !this.names.length; }
+  /** What is loaded belongs to the campaign that is open now. */
+  get current() { return this.loaded && this.place === (this.studio.open?.id ?? ""); }
   restart() { this.layout = this.start(); }
 
   private set(layout: Layout) {
@@ -171,6 +173,33 @@ export class Board {
     this.save();
   }
   reset() { this.set({ ...this.start(), ...(this.layout.print ? { print: this.layout.print } : {}) }); }
+  private free(name: string) { const n = name.trim().slice(0, 56) || "Screen"; let out = n; for (let i = 2; this.names.includes(out); i++) out = `${n} ${i}`; return out; }
+  rename(from: string, to: string) {
+    const n = to.trim().slice(0, 60);
+    if (!n || n === from || !this.names.includes(from) || this.names.includes(n)) return false;
+    this.file = { ...this.file, layouts: Object.fromEntries(Object.entries(this.file.layouts).map(([k, v]) => [k === from ? n : k, v])), active_layout: this.active === from ? n : this.active };
+    this.active = this.file.active_layout; this.names = Object.keys(this.file.layouts);
+    this.save();
+    return true;
+  }
+  private keepAs(name: string, layout: Record<string, unknown>) {
+    const n = this.free(name);
+    this.file = { ...this.file, layouts: { ...this.file.layouts, [n]: layout } };
+    this.names = Object.keys(this.file.layouts);
+    this.save();
+    return n;
+  }
+  copy(name: string) { const l = this.file.layouts[name]; return l ? this.keepAs(name, l) : ""; }
+  /** A saved screen as a file for another campaign or computer. It holds places and sizes, never a rule's text. */
+  share(name: string) { return JSON.stringify({ format: "cindrix-gm-screen-layout", version: 1, name, layout: this.file.layouts[name] }, null, 2); }
+  /** Take such a file in under a free name. What is on the screen stays. */
+  receive(text: string): string {
+    let f: { format?: unknown; name?: unknown; layout?: unknown } | null = null;
+    try { f = JSON.parse(text); } catch { /* said below */ }
+    const layout = f?.format === "cindrix-gm-screen-layout" ? readLayout(f.layout) : null;
+    if (!layout) throw new Error("This file is not a saved GM Screen.");
+    return this.keepAs(typeof f!.name === "string" ? f!.name : "Screen", layout);
+  }
   /** How the screen goes on paper is part of the arrangement, so a saved screen brings its own. */
   arrangePrint(print: object) { this.set({ ...this.layout, print }); }
 

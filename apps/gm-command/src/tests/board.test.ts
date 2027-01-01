@@ -33,6 +33,23 @@ describe("the arrangement", () => {
     again.use("Combat"); expect([again.changed, titles(again)]).toEqual([false, ["A,B", "C"]]);
     again.forget("Combat"); expect(again.names).toEqual([]); expect(titles(again)).toEqual(["A,B", "C"]);
   });
+  it("renames, copies and passes on a saved screen with its print settings", async () => {
+    localStorage.removeItem(BOARD_KEY);
+    const b = new Board(none, three); await b.load();
+    b.arrangePrint({ paper: "a4" }); b.keep("Combat"); b.keep("Travel");
+    expect([b.rename("Combat", "Travel"), b.rename("Combat", " "), b.rename("Travel", "Road")]).toEqual([false, false, true]);
+    expect([b.active, b.names]).toEqual(["Road", ["Combat", "Road"]]);
+    expect(b.copy("Combat")).toBe("Combat 2");
+    const file = b.share("Combat");
+    expect(b.receive(file)).toBe("Combat 3");
+    expect(() => b.receive("{}")).toThrow("not a saved GM Screen");
+    b.use("Combat 3");
+    expect([titles(b), b.layout.print]).toEqual([["A,B", "C"], { paper: "a4" }]);
+    await b.flush();
+    const again = new Board(none, three); await again.load();
+    expect(again.names).toEqual(["Combat", "Road", "Combat 2", "Combat 3"]);
+    localStorage.removeItem(BOARD_KEY);
+  });
   it("reads Catalyst's screen, and refuses to write over a file it could not read", async () => {
     expect(readLayout({ panels: [{ id: "soundboard", visible: true, pad_tag: "Combat" }, { id: "dice", visible: true }, { id: "rolls", visible: true }] })!.columns[0].panes.map((p) => [p.kind, p.of])).toEqual([["sounds", "Combat"], ["rolls", undefined]]);
     const call = vi.fn(async (_p: string, op: string) => { if (op === "load_gm_screen") throw new Error("broken"); });

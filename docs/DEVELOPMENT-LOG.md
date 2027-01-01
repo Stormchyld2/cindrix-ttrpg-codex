@@ -69,3 +69,18 @@ Campaigns that name no game no longer show Blackbox's resource tier, complexity 
 | Built program, debug, Linux | `scripts/e2e.mjs` | passed. A character was written into the Foundation's five-page sheet, and no page overflowed |
 
 The system's print window itself is not driven by any test.
+
+## 2027-01-01: maps, notes from other programs, backup, printing the GM Screen, saved screens
+
+| What | Checks run | Result |
+|---|---|---|
+| Maps have a kind, a page of the world and an adventure. Pins open world pages. Eras only in Blackbox campaigns | `vitest`; `scripts/e2e.mjs` | passed |
+| A Markdown note without frontmatter is readable in World Builder. Writing in it adds an identity and leaves the rest as it is, byte for byte | `cargo test` in `crates/codex-projects` (493 tests); `scripts/e2e.mjs` | passed. Found by the e2e run: such a note could not be opened at all |
+| A campaign folder in one zip, read back after it is made. Opened again beside the original, 173 files the same | `cargo test`; `scripts/e2e.mjs` | passed. Found by the unit test: `campaign.yaml` repeats the project's id, so a copy with a new id was refused |
+| GM Screen on paper: Letter, A4 or own size, 1 to 4 columns. Every letter of the panes is on the pages, in three set-ups | `scripts/e2e.mjs`; page counts compared with a PDF made by Chromium for five set-ups | passed |
+| The Foundation's five-page character sheet gives a PDF of five pages | Chromium | passed |
+| Saved screens: rename, copy, export, import, delete | `vitest` | passed |
+
+Spelling tolerance and aliases in the search of the library were already there and tested.
+
+Not driven by any test: the system's own print window and file choosers.

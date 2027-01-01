@@ -8,6 +8,7 @@
   import { ArrowLeft, ArrowRight } from "lucide-svelte";
   import { devLab } from "../lib/context";
   import { nav } from "../lib/nav.svelte";
+  import SavedScreens from "./SavedScreens.svelte";
   import DiagnosticsTab from "./DiagnosticsTab.svelte";
   import { status } from "../lib/status.svelte";
   import { ACCENTS, Modal } from "@blackbox/shared-ui";
@@ -19,6 +20,8 @@
 
   let { onClose, initialTab = "appearance" }: { onClose: () => void; initialTab?: string } = $props();
   const s = $derived(settings.value);
+  /** Its columns and its rules data mean something only in a campaign that plays it. */
+  const blackbox = $derived(campaign.value.game === "blackbox");
 
   const TABS = [
     { id: "appearance", label: "Appearance" },
@@ -161,8 +164,9 @@
           </div>
         </fieldset>
 
-        <fieldset>
-          <legend>Columns</legend>
+        <SavedScreens />
+        {#if blackbox}<fieldset>
+          <legend>Blackbox columns</legend>
           <p class="help">Show, hide and reorder the reference columns. Saved on this device.</p>
           <ol class="layout">
             {#each s.panels as slot, i (slot.id)}
@@ -204,7 +208,7 @@
             Show the Check panel
           </label>
           <div><button type="button" class="link" onclick={() => settings.resetLayout()}>Reset columns to the default order</button></div>
-        </fieldset>
+        </fieldset>{/if}
       {:else if tab === "dev-lab"}
         <fieldset>
           <legend>Dev Lab</legend>
@@ -238,7 +242,12 @@
         </fieldset>
       {:else if tab === "backup"}
         <fieldset>
-          <legend>Campaign backups</legend>
+          <legend>The whole campaign</legend>
+          <p class="help">Campaigns, Back up puts everything in a campaign's folder into one zip file, wherever you choose. Open backup brings one back beside what you have.</p>
+          <button type="button" data-testid="backup-folder-open" onclick={() => { onClose(); nav.workspace = "codex-studio"; nav.go("campaigns"); }}>Go to Campaigns</button>
+        </fieldset>
+        <fieldset>
+          <legend>Table records</legend>
           {#each campaign.backups() as old (old.at)}<button type="button" onclick={() => exportLegacy(old.at)}>Export legacy record-only backup: {old.name}</button>{/each}
           <p class="help">
             Complete backups include maps and images (up to {BACKUPS_KEPT}, subject to size). Older record-only backups remain available as legacy exports.
@@ -272,13 +281,13 @@
           {#if notices}<pre class="notices no-scrollbar" data-testid="third-party">{notices}</pre>
           {:else}<p class="help">Codex is made with the work of others, each under its own licence.</p><button type="button" class="notices-open" data-testid="third-party-show" onclick={showNotices}>Show the licences</button>{/if}
         </fieldset>
-        <fieldset>
+        {#if blackbox}<fieldset>
           <legend>Blackbox rules data</legend>
           <p class="help">
             GM Screen tables come from {reference.source.repo} at revision {reference.source.commit.slice(0, 7)}. Each column
             links to its source document. Numbers the rules mark provisional stay provisional until playtested.
           </p>
-        </fieldset>
+        </fieldset>{/if}
       {/if}
     </div>
   </div>

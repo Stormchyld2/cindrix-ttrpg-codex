@@ -9,7 +9,7 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 use codex_vault::store::{Kind, Store};
-use devlab_contracts::{Issue, Note, RuleBook};
+use devlab_contracts::{Authority, Issue, Note, RuleBook};
 use devlab_intelligence::{LocalServer, Provider};
 use devlab_knowledge::{Options, Vault};
 use devlab_mechanics::formula::{Formula, Lookup, Val};
@@ -173,12 +173,14 @@ impl Lab {
         let v = self.vault()?;
         let engine = Engine::new(v.book.clone(), Dice::seeded(0));
         let sections = integrity::rule_sections(&engine);
-        let issues: Vec<Issue> = [v.problems.clone(), integrity::check(&engine)].concat();
+        let issues = classified(&v, &engine);
         let mut kinds: Vec<(String, usize)> = vec![];
+        let mut notices: Vec<(String, usize)> = vec![];
         for i in &issues {
-            match kinds.iter_mut().find(|k| k.0 == i.kind) {
+            let list = if NOTICES.contains(&i.kind.as_str()) { &mut notices } else { &mut kinds };
+            match list.iter_mut().find(|k| k.0 == i.kind) {
                 Some(k) => k.1 += 1,
-                None => kinds.push((i.kind.clone(), 1)),
+                None => list.push((i.kind.clone(), 1)),
             }
         }
         let mut available: Vec<&String> = v.book.notes.iter().filter_map(|n| n.module.as_ref()).collect();
@@ -193,7 +195,7 @@ impl Lab {
             json!({"root": codex_vault::paths::display(&v.root), "notes": v.book.notes.len(), "fingerprint": v.fingerprint, "revision": v.revision,
             "modules": v.modules, "available": available, "authority": v.authority, "standing": standing, "sections": sections.len(),
             "playable": sections.iter().filter(|s| !s.mapped_by.is_empty()).count(), "limits": integrity::coverage_limits(&engine),
-            "issues": kinds, "mechanics": engine.mechanics().count(), "material": self.material()}),
+            "issues": kinds, "notices": notices, "mechanics": engine.mechanics().count(), "material": self.material()}),
         )
     }
 
@@ -343,7 +345,7 @@ impl Lab {
             "issues" => {
                 let v = self.vault()?;
                 let engine = Engine::new(v.book.clone(), Dice::seeded(0));
-                out([v.problems.clone(), integrity::check(&engine)].concat())
+                out(classified(&v, &engine))
             }
             "sections" => {
                 let engine = Engine::new(self.book()?, Dice::seeded(0));
@@ -518,4 +520,27 @@ impl Lab {
             Err("That run is no longer there.".into())
         }
     }
+}
+
+/// Kinds that are information, not defects of the rules in force: a link that stays in the history of the Foundation, a link in a
+/// document that owns no rules, and a mechanic the Foundation states that the engine does not run yet. They are listed, never hidden.
+const NOTICES: &[&str] = &["historical reference", "link in reference material", "unsupported mechanic"];
+
+/// Every finding of the vault and the integrity check, each with the kind that says what it is. A link that does not resolve in an
+/// archived or superseded document is a historical reference; in a document that owns no rules it is a link in reference material;
+/// only in a document in force is it a broken link of the rules.
+fn classified(v: &Vault, engine: &Engine) -> Vec<Issue> {
+    let mut all = [v.problems.clone(), integrity::check(engine)].concat();
+    for i in &mut all {
+        if i.kind != "broken link" {
+            continue;
+        }
+        let Some(note) = v.book.notes.iter().find(|n| n.path == i.location) else { continue };
+        match note.authority {
+            Authority::Archived | Authority::Superseded => i.kind = "historical reference".into(),
+            Authority::Reference | Authority::Proposed => i.kind = "link in reference material".into(),
+            _ => {}
+        }
+    }
+    all
 }

@@ -319,11 +319,18 @@ impl Classifier {
         let headings = anchors(&lines);
         let found = headings.iter().filter(|h| index.contains_key(&h.3)).count();
         if found < index.len() {
+            let mut lost: Vec<&str> = index
+                .keys()
+                .map(|k| k.as_str())
+                .filter(|k| !headings.iter().any(|h| h.3 == *k))
+                .collect();
+            lost.sort();
             let why = format!(
-                "{} of {} sections listed in {} were not found",
+                "{} of {} sections listed in {} were not found (the file's headings may have been renamed since the index was written): {}",
                 index.len() - found,
                 index.len(),
-                self.index
+                self.index,
+                lost.join(", ")
             );
             problems.push(issue("section index mismatch", path, why));
         }

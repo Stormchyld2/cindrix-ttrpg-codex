@@ -131,3 +131,20 @@ test("without a campaign folder the characters stay with the program", async () 
   expect(kept).toHaveLength(1);
   expect(studio.stored).toBe("program");
 });
+
+test("leaving a field after the file was edited elsewhere writes nothing and reports no conflict", async () => {
+  const { docs, files } = folder([placeholder("Kael", KAEL)]);
+  const studio = new CharacterStudio(host(files));
+  await studio.refresh(); await studio.reload();
+  studio.openId = KAEL;
+  studio.change(KAEL, { age: 27 });
+  await studio.flush();
+  const f = docs.get("Characters/Player Characters/Kael.md")!;
+  docs.set(f.path, { ...f, hash: "h77", body: f.body.replace("A scout", "A scout and a smuggler") });
+  studio.touched(); // A field was left: nothing was changed.
+  await studio.flush();
+  expect(studio.conflicts[KAEL]).toBeUndefined();
+  expect(docs.get(f.path)!.hash).toBe("h77");
+  await studio.reload();
+  expect(studio.get(KAEL)!.concept).toBe("A scout and a smuggler");
+});

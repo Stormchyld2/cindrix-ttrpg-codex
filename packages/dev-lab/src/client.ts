@@ -5,7 +5,7 @@ import { listen } from "@tauri-apps/api/event";
 export type Json = string | number | boolean | null | Json[] | { [k: string]: Json };
 export interface AiSettings { enabled: boolean; url: string; model: string; allow_remote: boolean }
 export interface LabSettings { enabled: boolean; ai: AiSettings }
-export interface Overview { root: string; notes: number; fingerprint: string; revision: string | null; modules: string[]; available: string[]; authority: string; standing: [string, number][]; sections: number; playable: number; limits: string[]; issues: [string, number][]; mechanics: number; material: string }
+export interface Overview { root: string; notes: number; fingerprint: string; revision: string | null; modules: string[]; available: string[]; authority: string; standing: [string, number][]; sections: number; playable: number; limits: string[]; issues: [string, number][]; notices?: [string, number][]; mechanics: number; material: string }
 export interface Issue { kind: string; location: string; detail: string }
 export interface RuleSection { path: string; section: string; line: number; authority: string; by: string[] }
 export interface BrokenLink { source: string; source_authority: string; line: number; link: string; class: string; candidates: string[] }

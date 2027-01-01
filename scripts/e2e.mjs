@@ -477,7 +477,7 @@ try {
     await app.click(T("complete-sheet"));
     await app.click(T("step-attributes"));
     await app.type(T("c-age"), "27");
-    for (let i = 0; i < 60 && !/27/.test(readFileSync(kael, "utf8")); i++) await sleep(100);
+    for (let i = 0; i < 60 && !/Age at the start: 27/.test(readFileSync(kael, "utf8")); i++) await sleep(100);
     const after = readFileSync(kael, "utf8");
     assert(/Secret: Kael is a spy/.test(after) && /Owes the ferryman/.test(after) && /chr-5b0e1f0a-6c1d-4a51-9a3e-2f4c1b7d9e10/.test(after) && /status: incomplete/.test(after), "completing the sheet updates the same document and keeps its manual content and identity");
     assert(files(dir).filter((f) => /Kael/.test(f) && f.endsWith(".md")).length === 1, "no duplicate record is made");

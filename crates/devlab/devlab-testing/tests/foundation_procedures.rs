@@ -361,7 +361,7 @@ fn procedures_without_a_definition_are_reported() {
         .iter()
         .zip(&found)
     {
-        assert_eq!(kind, "missing executable definition");
+        assert_eq!(kind, "unsupported mechanic");
         assert!(
             detail.contains(name) && detail.contains("Resolution.md"),
             "{detail}"

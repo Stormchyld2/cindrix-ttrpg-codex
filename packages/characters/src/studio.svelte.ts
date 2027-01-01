@@ -101,7 +101,7 @@ export class CharacterStudio {
         if (held && this.dirty.has(f.id)) { next.push(held); if (was && was.hash !== f.hash) this.conflicts[f.id] = "This character was changed in its file while it was being changed here."; continue; }
         if (held && was && was.hash === f.hash) { next.push(held); continue; }
         this.files.set(f.id, f);
-        const c = fromDocument(f); this.settle(c); next.push(c);
+        const c = fromDocument(f); this.settle(c); next.push(c); this.seen.set(c.id, this.fingerprint(c));
         const old = f.metadata.legacy_ids; if (Array.isArray(old)) for (const o of old) if (typeof o === "string") this.aliases.set(o, f.id);
       }
       // A character that has no file any more (moved or deleted outside) is not kept, unless it has unsaved changes.
@@ -197,11 +197,15 @@ export class CharacterStudio {
     if (!files || !c || !this.dirty.has(id)) return;
     const prior = this.files.get(id) ?? null, snap = $state.snapshot(c) as Character;
     const d = toDocument(snap, this.system ? work(this.system, snap, this.host.uses()) : null, prior);
+    // Nothing to write: a field was left, or an edit put the same text back. The file is not touched, so a change made
+    // to it elsewhere cannot be mistaken for ours.
+    if (prior && d.body === prior.body && d.title === prior.title && Object.entries(d.metadata).every(([k, v]) => JSON.stringify(prior.metadata[k] ?? null) === JSON.stringify(v ?? null))) { this.dirty.delete(id); return; }
     try {
       const saved = await files.save({ path: prior?.path, folder: folderOf(snap.kind), id: prior ? undefined : snap.id, title: d.title, metadata: { ...d.metadata, ...(prior ? {} : snap.kind === "player" ? { campaign_member: true } : {}) }, body: d.body, hash: prior?.hash ?? "" });
       this.files.set(id, { path: saved.path, id: saved.id, title: d.title, metadata: { ...(prior?.metadata ?? {}), ...d.metadata }, body: d.body, hash: saved.hash });
       // Changed again while it was being written: it stays waiting.
       if (JSON.stringify($state.snapshot(this.list.find((x) => x.id === id))) === JSON.stringify(snap)) this.dirty.delete(id);
+      this.seen.set(id, this.fingerprint(snap));
       delete this.conflicts[id];
       this.problem = "";
     } catch (e) {
@@ -230,7 +234,15 @@ export class CharacterStudio {
     this.touch(c.id);
   }
   /** Save after the open character was changed in place. */
-  touched() { if (this.current) this.change(this.current.id, {}); }
+  touched() {
+    const c = this.current;
+    if (!c) return;
+    // Leaving a field that was not changed is not a change: the file is not written, so what was done to it elsewhere is not in the way.
+    if (this.files.has(c.id) && this.fingerprint(c) === this.seen.get(c.id)) return;
+    this.change(c.id, {});
+  }
+  private seen = new Map<string, string>();
+  private fingerprint(c: Character): string { return JSON.stringify({ ...($state.snapshot(c) as Character), changed: "" }); }
   /** Whether the character is in the party, and the way to put it in or take it out without deleting anything. */
   async setMember(id: string, member: boolean) {
     const files = this.host.files?.(), f = this.files.get(id);

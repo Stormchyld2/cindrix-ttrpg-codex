@@ -228,6 +228,10 @@ pub struct Expected {
     pub triggers: Vec<String>,
     /// Where the source material states the rule.
     pub source: String,
+    /// `unsupported` says the source states the rule, and that the engine has no executable definition of it on purpose
+    /// (it is not a defect; it is on the coverage list). Without it, a rule with no definition is reported as missing.
+    #[serde(default)]
+    pub status: Option<String>,
 }
 
 #[derive(Debug, Clone)]

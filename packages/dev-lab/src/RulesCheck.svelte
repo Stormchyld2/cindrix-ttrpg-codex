@@ -36,7 +36,7 @@
 <div class="grid">
   <section class="card stack"><h2>In force</h2><p><strong class="big">{o.sections.toLocaleString()}</strong> sections of rules</p><p class="muted">{o.standing.map(([k, n]) => `${n} ${k}`).join(", ")} of {o.notes} documents</p></section>
   <section class="card stack"><h2>Can be run</h2><p><strong class="big">{o.playable.toLocaleString()}</strong> of {o.sections.toLocaleString()} sections</p><p class="muted">The others can be read and searched, but no test covers them.</p></section>
-  <section class="card stack"><h2>Problems</h2><p><strong class="big" data-testid="lab-problems">{o.issues.reduce((a, [, n]) => a + n, 0).toLocaleString()}</strong> found by reading</p><p class="muted">{o.issues.map(([k, n]) => `${n} ${k}`).join(", ") || "None"}</p></section>
+  <section class="card stack"><h2>Problems</h2><p><strong class="big" data-testid="lab-problems">{o.issues.reduce((a, [, n]) => a + n, 0).toLocaleString()}</strong> found by reading</p><p class="muted">{o.issues.map(([k, n]) => `${n} ${k}`).join(", ") || "None"}</p>{#if o.notices?.length}<p class="muted" data-testid="lab-notices"><strong>{o.notices.reduce((a, [, n]) => a + n, 0)}</strong> notices that are not defects of the rules in force: {o.notices.map(([k, n]) => `${n} ${k}`).join(", ")}. They stay in the list below.</p>{/if}</section>
 </div>
 {#if o.available.length}<section class="card stack"><h2>Optional modules</h2><div class="chips">{#each o.available as m (m)}<label class="chip"><input type="checkbox" checked={o.modules.includes(m)} disabled={lab.busy} onchange={(e) => modules(m, e.currentTarget.checked)} />{m}</label>{/each}</div><small>For tests only. A campaign's own choices do not change.</small></section>{/if}
 <details class="card"><summary>What these tests cannot show</summary><ul class="plain">{#each o.limits as l (l)}<li>{l}</li>{/each}</ul></details>
@@ -48,7 +48,7 @@
   </div>
   {#if error}<p class="alert" role="alert">{error}</p>{/if}
   {#if tab === "issues"}
-    <select bind:value={kind} aria-label="Kind of problem"><option value="">All kinds</option>{#each o.issues as [k, n] (k)}<option value={k}>{k} ({n})</option>{/each}</select>
+    <select bind:value={kind} aria-label="Kind of problem"><option value="">All kinds</option>{#each [...o.issues, ...(o.notices ?? [])] as [k, n] (k)}<option value={k}>{k} ({n})</option>{/each}</select>
     <table><thead><tr><th>Problem</th><th>Where</th><th>Detail</th></tr></thead><tbody>{#each shownIssues.slice(0, most) as i, n (n)}<tr><td>{i.kind}</td><td>{@render file(i.location)}</td><td>{i.detail}</td></tr>{/each}</tbody></table>{@render more(shownIssues.length)}
   {:else if tab === "sections"}
     <table><thead><tr><th>Section</th><th>Document</th><th>Standing</th><th>Tested by</th></tr></thead><tbody>{#each shownSections.slice(0, most) as s, n (n)}<tr><td>{s.section}</td><td>{@render file(s.path)}</td><td>{s.authority}</td><td>{s.by.join(", ") || "Nothing"}</td></tr>{/each}</tbody></table>{@render more(shownSections.length)}

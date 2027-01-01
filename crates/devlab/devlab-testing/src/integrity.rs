@@ -408,6 +408,13 @@ impl Checker<'_> {
                                 n.title, n.kind, e.source
                             ),
                         ),
+                        Err(_) if e.status.as_deref() == Some("unsupported") => self.add(
+                            "unsupported mechanic",
+                            format!(
+                                "{} is stated by the Foundation ({}) and has no executable definition yet, so it is listed on the coverage report and not run",
+                                e.rule, e.source
+                            ),
+                        ),
                         Err((_, why)) => self.add(
                             "missing executable definition",
                             format!("{why} ({})", e.source),

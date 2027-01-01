@@ -17,6 +17,7 @@
   import SectionBody from "./SectionBody.svelte";
 
   const c = $derived(campaign.value);
+  const blackbox = $derived(c.game === "blackbox");
   let message = $state("");
   let fileInput = $state<HTMLInputElement>();
 
@@ -26,7 +27,7 @@
     const url = URL.createObjectURL(new Blob([maps.embed(campaign.toJson(await exportImages([...campaign.handoutImageIds(), ...maps.imageIds(), ...mailImageIds()])))], { type: "application/json" }));
     const a = document.createElement("a");
     a.href = url;
-    a.download = `${slug()}.blackbox-campaign.json`;
+    a.download = `${slug()}.${blackbox ? "blackbox" : "codex"}-campaign.json`;
     document.body.appendChild(a);
     a.click();
     a.remove();
@@ -134,17 +135,18 @@
           <label>Location<input value={c.location} oninput={(e) => campaign.update({ location: e.currentTarget.value })} /></label>
         </div>
         <label>Premise<textarea rows="4" value={c.premise} oninput={(e) => campaign.update({ premise: e.currentTarget.value })}></textarea></label>
-        <label>Resource tier (F07.8)
+        {#if blackbox}<label>Resource tier (F07.8)
           <select data-testid="campaign-tier" value={c.resourceTier} onchange={(e) => campaign.update({ resourceTier: TIERS.find((t) => t === e.currentTarget.value) ?? "ordinary" })}>
             {#each TIERS as t (t)}<option value={t}>{TIER_LABEL[t]}</option>{/each}
           </select>
-        </label>
-        <label>Optional rules in play<textarea rows="3" value={c.optionalRules} oninput={(e) => campaign.update({ optionalRules: e.currentTarget.value })}></textarea></label>
+        </label>{/if}
+        <label>{blackbox ? "Optional rules in play" : "House rules and what the table agreed"}<textarea rows="3" value={c.optionalRules} oninput={(e) => campaign.update({ optionalRules: e.currentTarget.value })}></textarea></label>
+        {#if !blackbox}<p class="cv__hint">Optional parts of the rules are switched on in the <button type="button" class="cv__link" data-testid="to-modules" onclick={() => nav.go("library")}>Rules Library</button>, and kept with this campaign.</p>{:else}
         <CampaignRulesCard />
         <div class="row">
           <button type="button" data-testid="campaign-share" onclick={shareFile}><Share2 size={16} aria-hidden="true" /> Save campaign file for players</button>
           <span class="cv__hint">Era, resource tier, optional rules and switches, and starting standing only. Players import it in the Character Creator.</span>
-        </div>
+        </div>{/if}
       </section>
 
       <section class="card" aria-labelledby="cv-prep">
@@ -171,6 +173,7 @@
     margin: 0 auto;
     padding: var(--space-4);
   }
+  .cv__link { display: inline; padding: 0; border: 0; background: none; color: var(--accent); font: inherit; text-decoration: underline; cursor: pointer; }
   .cv__split { display: flex; flex: 1; gap: var(--space-5); min-height: 0; }
   .cv__tabs { display: grid; flex: 0 0 176px; align-content: start; gap: var(--space-4); overflow: hidden auto; }
   .cv__panel { flex: 1; min-width: 0; overflow: hidden auto; }

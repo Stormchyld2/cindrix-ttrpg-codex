@@ -11,7 +11,7 @@ import { Trial } from "./setup.svelte";
 const mechanics: Mechanics = { others: [], sheets: [{ id: "lead", title: "Lead", values: { base: 60, won: false } }, { id: "rival", title: "Rival", values: { base: 40, won: false } }], mechanics: [
   { id: "check", title: "Check", authority: "active", needs_target: false, params: [{ name: "difficulty", default: "standard", choices: ["easy", "standard", "hard"] }], triggers: [], sources: [], text: null, stopped: null },
   { id: "contest", title: "Contest", authority: "active", needs_target: true, params: [], triggers: [], sources: [], text: null, stopped: null }] };
-const session: Session = { run: "r", scenario: "s", title: "Race", scene: "A door.", player: "Lead", seed: 1, gm: "written rules only (no AI)", ai: false, turn: 0, most_turns: 9, lines: [], sheets: {}, ending: null, stopped: null, busy: false, script_left: 2 };
+const session: Session = { run: "r", scenario: "s", title: "Race", scene: "A door.", player: "Lead", seed: 1, gm: "written rules only (no AI)", ai: false, turn: 0, most_turns: 9, lines: [], sheets: {}, ending: null, stopped: null, busy: false, script_left: 2, change: 0 };
 let calls: [string, Record<string, unknown>][], tell: (s: Session) => void, answers: Record<string, unknown>;
 const client: LabClient = {
   async call<T>(op: string, args: object = {}) { calls.push([op, JSON.parse(JSON.stringify(args))]); const a = answers[op]; if (a instanceof Error) throw a; return (typeof a === "function" ? a(args) : a) as T; },
@@ -38,7 +38,8 @@ describe("a session", () => {
     tell({ ...session, run: "old", turn: 7 });
     expect(lab.session!.turn).toBe(0);
     // The turn is finished before the call that began it has answered.
-    answers.act = () => { tell({ ...session, turn: 1, lines: [{ turn: 1, kind: "player", text: "I run." }] }); return { ...session, busy: true }; };
+    const played = { ...session, turn: 1, lines: [{ turn: 1, kind: "player" as const, text: "I run." }] };
+    answers.act = () => { tell({ ...played, change: 3 }); return { ...played, busy: true, change: 2 }; };
     await lab.play("act", { text: "I run." });
     expect([lab.session!.turn, lab.session!.busy]).toEqual([1, false]);
   });

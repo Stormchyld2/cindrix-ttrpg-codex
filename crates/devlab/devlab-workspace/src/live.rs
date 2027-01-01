@@ -62,6 +62,8 @@ pub struct View {
     pub busy: bool,
     /// Turns the scenario's own script still has.
     pub script_left: usize,
+    /// Goes up with every change, so that of two copies the newer one is known.
+    pub change: u64,
 }
 
 enum Do {
@@ -153,6 +155,7 @@ impl Live {
         self.jobs.send(job).map_err(|_| "The session has ended.".to_string())?;
         v.busy = true;
         v.stopped = None;
+        v.change += 1;
         Ok(())
     }
 
@@ -247,6 +250,7 @@ fn work(b: Begin, todo: &Receiver<Do>, ready: &Ready, (pause, gone): &(Arc<Atomi
         stopped: None,
         busy: false,
         script_left: script.len() - next,
+        change: 0,
     }));
     let checks = integrity::check(&Engine::new(vault.book.clone(), Dice::seeded(0)));
     let save = || folder.borrow().write("lab_report.md", &report::render(&events.borrow(), &checks, &vault.problems)).err();
@@ -257,6 +261,7 @@ fn work(b: Begin, todo: &Receiver<Do>, ready: &Ready, (pause, gone): &(Arc<Atomi
     let show = |change: &dyn Fn(&mut View)| {
         let mut v = lock(&view);
         change(&mut v);
+        v.change += 1;
         let copy = v.clone();
         drop(v);
         if !gone.load(SeqCst) {

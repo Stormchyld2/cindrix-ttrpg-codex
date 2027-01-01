@@ -21,6 +21,7 @@
     "@blackbox/synchronization": "*",
     "@blackbox/sheet-ui": "*",
     "@cindrix/characters": "*",
+    "@cindrix/mechanics": "*",
     "@cindrix/contracts": "*",
     "@cindrix/library-ui": "*",
     "@cindrix/services": "*",

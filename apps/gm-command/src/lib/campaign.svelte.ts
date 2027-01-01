@@ -9,7 +9,7 @@ import type { CampaignFile } from "@blackbox/sheet-ui";
 import { F28_CONFIGURATION_OPTIONS, F28_MANIFEST_VERSION, assertOptionalRuleSwitchesAllowed, isSupportedF28ManifestVersion, parseOptionalRuleSwitches, resolveComplexityConfiguration, validateOptionalRuleManifestDependencies, type ComplexityPresetId, type OptionalRuleSwitches } from "@blackbox/rules";
 import { imageIds } from "./handoutImages";
 import { STANDING_MAX, STANDING_MIN, STANDING_START, STANDING_STEPS, isValidStanding, moveStanding, type StandingTier } from "@blackbox/engines";
-import { COLLECTIONS, COLLECTION_BY_KEY, blankItem, normalizeItem, type CollectionKey, type Item } from "./collections";
+import { COLLECTIONS, COLLECTION_BY_KEY, blankItem, specFor, normalizeItem, type CollectionKey, type Item } from "./collections";
 import { isEra, type EraId } from "./era";
 import { defaultMissionSettings, emptyLedger, normalizeLedger, normalizeMail, normalizeMissionSettings, type FinanceLedger, type MailMessage, type MissionSettings } from "@blackbox/engines";
 import { reconcileMarketplaceStock, reconcileCommerceInventory, migrateLegacyInventory, type LegacyInventoryRow, applyInventoryTrade, type InventoryTrade, emptyInventory, validateInventory, applyInventoryCommand, type InventoryLedger, type InventoryCommand } from "@blackbox/engines";
@@ -596,7 +596,7 @@ export class CampaignStore {
 
   // ---- generic collections --------------------------------------------------
   add(key: CollectionKey, seed: Partial<Item> = {}): string {
-    const spec = COLLECTION_BY_KEY[key];
+    const spec = specFor(key, this.value.game);
     const n = this.value[key].length + 1;
     const defaults: Partial<Item> =
       key === "sessions" ? { title: `Session ${n}`, date: new Date().toISOString().slice(0, 10) } : {};

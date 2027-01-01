@@ -29,6 +29,7 @@
   import { reference } from "@blackbox/rules";
   import { campaign, type Combatant } from "../lib/campaign.svelte";
   import { characters } from "../lib/characters.svelte";
+  import { fromSheet } from "../lib/party";
 
   let { compact = false }: { compact?: boolean } = $props();
 
@@ -48,7 +49,9 @@
   type Row = Combatant & { score: number | null };
   const rowsOf = (list: Combatant[], quick: boolean): Row[] => list.map((c) => ({ ...c, score: scoreFor({ d20: c.d20, initiative: c.initiative, quick }) }));
   const order = $derived(orderEncounter(rowsOf(enc?.combatants ?? [], enc?.quick ?? false)));
-  const surprise = $derived(surpriseActive(enc?.combatants ?? []));
+  /** The special surprise procedure, Delay and Ready are only proposed in the Foundation (F11 4.2, 4.3). Blackbox plays with them. */
+  const proposed = $derived(campaign.value.game === "blackbox");
+  const surprise = $derived(proposed && surpriseActive(enc?.combatants ?? []));
   const started = $derived(!!enc && (enc.round > 1 || enc.turnId !== ""));
   const budget = (c: Combatant) => actionBudget({ surprised: c.surprised, round: enc?.round ?? 1, surpriseActive: surprise, unable: c.unable });
   const im = (c: Combatant) => initiativeModifier(c.initiative);
@@ -103,7 +106,7 @@
     for (const pc of campaign.value.pcs) {
       // A PC added from a character sheet brings its real DEX, PER and Initiative.
       const sheet = characters.list.find((x) => x.partyId === pc.id);
-      const a = sheet?.attributes;
+      const a = sheet?.attributes ?? fromSheet(String(pc.personId ?? ""))?.attributes;
       addCombatant({
         name: String(pc.name), kind: "pc", hp: Number(pc.hp), maxHp: Number(pc.maxHp),
         ...(a ? { dex: a.DEX, per: a.PER, initiative: initiativeFor(a.DEX, a.PER) } : {}),
@@ -308,10 +311,10 @@
               <span class="tag" data-testid="no-actions">{c.unable ? "Unable to act" : "No main, move or reaction this round"}</span>
             {/if}
             <label class="check"><input type="checkbox" checked={c.aware} onchange={(e) => patch(c, { aware: e.currentTarget.checked })} /> Aware</label>
-            <label class="check"><input type="checkbox" data-testid="surprised-check" checked={c.surprised} onchange={(e) => patch(c, { surprised: e.currentTarget.checked })} /> Surprised</label>
+            {#if proposed}<label class="check"><input type="checkbox" data-testid="surprised-check" checked={c.surprised} onchange={(e) => patch(c, { surprised: e.currentTarget.checked })} /> Surprised</label>{/if}
             <label class="check"><input type="checkbox" checked={c.unable} onchange={(e) => patch(c, { unable: e.currentTarget.checked })} /> Unable to act</label>
           </div>
-          <div class="comb__used" role="group" aria-label="Delay and ready">
+          {#if proposed}<div class="comb__used" role="group" aria-label="Delay and ready">
             {#if enc.turnId === c.id}
               <button type="button" data-testid="delay" disabled={c.main || c.move} title="Only before using any action (F11 4.3)" onclick={() => delay(c)}>Delay</button>
             {/if}
@@ -325,7 +328,7 @@
               <input aria-label="Readied trigger and response" placeholder="Ready: trigger → response" value={draftFor(c.id).text} oninput={(e) => (draftFor(c.id).text = e.currentTarget.value)} />
               <button type="button" data-testid="ready" disabled={c.main} title="Spends the main action (F11 4.3)" onclick={() => { ready(c, draftFor(c.id).text); draftFor(c.id).text = ""; }}>Ready</button>
             {/if}
-          </div>
+          </div>{/if}
           <input class="comb__note" aria-label="Condition and resources" placeholder="Condition, resources, intent" value={c.note} oninput={(e) => patch(c, { note: e.currentTarget.value })} />
           <details class="dmg">
             <summary>Damage (one D20, F12)</summary>
@@ -421,17 +424,21 @@
   .comb__grid,
   .dmg__grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(128px, 1fr));
     gap: 6px;
     align-items: end;
   }
+  .comb__grid label:has(button) { grid-column: span 2; }
   .comb__initrow {
     display: flex;
     align-items: center;
     gap: 4px;
   }
   .comb__initrow input {
-    width: 100%;
+    flex: 1 1 52px;
+    width: 52px;
+    min-width: 52px;
+    padding-inline: 6px 2px;
   }
   .comb__used {
     display: flex;

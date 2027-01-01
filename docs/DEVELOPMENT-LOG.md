@@ -54,3 +54,7 @@ Measured on the real Foundation (707 documents, 200 other files), release build,
 | `@cindrix/mechanics`, `@blackbox/engines` | `vitest`, type check | 3 and 347 passed, 0 errors |
 | Codex app | whole suite in two halves; type check | 330 passed; 0 errors |
 | Built program, debug, Linux, real Foundation | `scripts/e2e.mjs` | passed. A background of the campaign's own was written, a character made from it, finished, checked with a roll made at the table, and found in the campaign folder |
+
+**Fault found by the built program, now fixed and covered by a test:** in Dev Lab a playtest could stay on "Playing…" for good. An answer copied just before a turn ended could reach the screen after the news that it had ended. Every state of a session now has a number, and an older one never replaces a newer one.
+
+Campaigns that name no game no longer show Blackbox's resource tier, complexity card, sample jobs, payments into an account or scarcity table. Until now Blackbox's sample jobs were added to them without being asked for. Jobs already added stay in the list and can be removed.

@@ -449,6 +449,16 @@ try {
   let saved = "";
   for (let i = 0; i < 50 && !saved; i++) { await sleep(100); saved = files(home).find((f) => f.endsWith(".json") && readFileSync(f, "utf8").includes("Mara Quill")) ?? ""; }
   assert(saved, `the character is kept in the campaign folder (${saved.slice(home.length + 1)})`);
+  await app.click(T("nav-campaign"));
+  await app.click(T("section-party"));
+  await app.click(T("bring-party"));
+  assert(/Mara Quill/.test(await app.text(T("collection-pcs"))) && /HP 12\/12/.test(await app.text(T("collection-pcs"))), "the party list takes the character with its health");
+  await app.shot("12-party");
+  await app.click(T("section-encounters"));
+  await app.click(T("add-encounter"));
+  await app.click(T("add-party"));
+  assert((await app.js(`return document.querySelector('${T("initiative-input")}').value`)) === "51", "the encounter tracker takes its Initiative from the sheet");
+  await app.shot("12-encounter");
 
   await app.click(T("nav-group-table"));
   await app.click(T("nav-soundboard"));

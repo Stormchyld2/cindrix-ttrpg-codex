@@ -6,7 +6,7 @@
 
 - No universal mechanic was found that the Foundation does not already hold. There is nothing to submit as a new rule.
 - Three procedures work in the Blackbox screens although the Foundation still marks them Proposed (section 3). Their approval is the owner's decision.
-- Two inherited rules contradict the Foundation (section 4). The universal screens use the Foundation's version.
+- Four inherited rules contradict the Foundation (section 4). The universal screens use the Foundation's version.
 - What games must supply is listed in section 5. The Foundation leaves it open on purpose.
 
 ## 2. Already covered by the Foundation, with the same numbers
@@ -26,7 +26,7 @@
 | Standing -10 to +10, clocks | `engines/standing.ts` | Social Interaction, Factions and Followers | campaign records |
 | Unwell -10, Ill -20 | `engines/conditions.ts` | Disease | Blackbox sheet |
 | Resolve and Team Resolve | `engines/resolve.ts` | Optional Rules F28A: approved as an option, off unless a table chooses it | Blackbox sheet |
-| Market state factors, resale, barter as an agreed exchange | `engines/inventoryTrade.ts`, `financeLedger.ts` | Economics and Trade | Finance and Marketplace |
+| Resale, barter as an agreed exchange | `engines/inventoryTrade.ts`, `financeLedger.ts` | Economics and Trade | Finance and Marketplace |
 
 ## 3. In the Foundation, but still Proposed
 
@@ -36,7 +36,7 @@ The Foundation holds each text in full, so there is nothing to add to it. It cal
 |---|---|---|---|
 | Surprise round | A participant unaware at the start, after opposed Stealth and Search where it is in doubt, has no main action, movement or reaction in round 1. It has no effect if all or none are surprised. | Time and Actions 4.2. The rule in force instead: nobody reacts to an attack they have not noticed, with no lost turn | `initiative.ts` `surpriseActive`, `actionBudget` |
 | Delay | Before acting, a participant may wait and act straight after another's turn. That place in the order is kept. | Time and Actions 4.3 | `initiative.ts` `orderEncounter` |
-| Aging review | After ten full in-world years, a character aged 50 or more may move a few points from the physical to the other attributes. | Attributes F07A 2.3 | `resolve.ts` |
+| Aging review | After ten full in-world years, a character aged 50 or more may move a few points from the physical to the other attributes. | Character Creation F07A 2.3 | `resolve.ts` |
 | Purchase financing | 10% down, debt payments to 25% of income, 10% flat charge, suspension and default after missed payments. The direction is approved. The numbers are not. | Economics and Trade F18B | `financing.ts` |
 | Parcel shipping, tax defaults | Weight classes, packing allowance, sample 6% tax | Economics and Trade: "proposed fictional defaults" | `marketplace.ts` |
 
@@ -45,6 +45,7 @@ The Foundation holds each text in full, so there is nothing to add to it. It cal
 | Inherited | Foundation | What Codex does |
 |---|---|---|
 | Extended progress of 4, 3, 2 or 1 by degree, one size of project | Universal Progress Tracking (CF-052): 1, 1, 2 and 2, with sizes 4, 6, 8 and 12 | `@cindrix/mechanics` has the Foundation's. Blackbox keeps its own in `engines/progress.ts` |
+| Scarcity of Plentiful, Short, Scarce and Unavailable, at ×1, ×2 to 5 and ×5 to 20 | Six states from Surplus ×0.75 to Critical ×2.00, only for a market declared disrupted (F18C) | Campaigns for other games use the Foundation's. Blackbox keeps its own |
 | Animal Husbandry, Forensics and Leadership under other attributes | PER, PER and WIL (CF-308) | read from the Skills table |
 | Complexity 6 training hours as first published | corrected (CF-310) | read from the Advancement table |
 
@@ -53,6 +54,8 @@ The Foundation holds each text in full, so there is nothing to add to it. It cal
 These belong to Blackbox or to a campaign: 352 occupations with their allocations and kits; competency budgets of 10, 15 and 20; starting funds; dollars, retailers and catalogues; the three eras and what services exist in each; Signal Lost and Dead Zone competencies; pregenerated characters; missions; Cindrix Financial and Cindrix Market.
 
 The Foundation gives the method and leaves the content of occupations, classes, species, competency points and funds to each game. In Codex a game library or a campaign supplies them as Markdown tables (`Rules/Character Options.md`).
+
+The twelve NPC archetypes and three tiers are the Foundation's own (Game Master, NPCs), so every campaign has them. Blackbox's sample jobs, resource tier and payment into an account appear only in Blackbox campaigns.
 
 ## 6. Software convenience, not a rule
 

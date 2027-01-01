@@ -26,6 +26,7 @@ import {
   type Intensity,
   type Outcome,
 } from "@blackbox/engines";
+import { MARKET_STATES } from "@cindrix/mechanics";
 import { reference } from "@blackbox/rules";
 
 export type Value = string | number | boolean;
@@ -92,6 +93,7 @@ export const TIERS: string[] = tierRows.map((r) => r[0]);
 
 const scarcityRows = sectionOf("economy", "scarcity").tables[0].rows; // [Market scarcity, price guidance, availability]
 const SCARCITY = scarcityRows.map((r) => r[0]);
+const STATES = MARKET_STATES.map((m) => m.state);
 
 export const INJURIES: InjurySeverity[] = ["none", "minor", "moderate", "severe", "critical"];  // same scale as the sheet package
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
@@ -195,6 +197,7 @@ export const COLLECTIONS: CollectionSpec[] = [
       { key: "majorResponse", label: "Character response", type: "text", wide: true },
       { key: "majorSupport", label: "Support / review (in-world date)", type: "text", wide: true },
       { key: "notes", label: "Notes", type: "long", wide: true },
+      { key: "personId", label: "Character", type: "text", hidden: true },
     ],
     summary: (i) => str(i.name) || "Unnamed character",
     actions: [
@@ -378,7 +381,7 @@ export const COLLECTIONS: CollectionSpec[] = [
       { key: "tender", label: "Accepted tender", type: "text" },
       { key: "item", label: "Item", type: "text" },
       { key: "stock", label: "Stock", type: "text" },
-      { key: "scarcity", label: "Scarcity", type: "select", options: SCARCITY.map((v) => ({ value: v, label: v })), default: SCARCITY[0] },
+      { key: "scarcity", label: "Scarcity", type: "select", options: opts([...new Set([...SCARCITY, ...STATES])]), default: SCARCITY[0] },
       { key: "quote", label: "Quote", type: "text" },
       { key: "access", label: "Access", type: "text" },
       { key: "counterparty", label: "Counterparty", type: "text" },
@@ -432,6 +435,25 @@ export const COLLECTIONS: CollectionSpec[] = [
 ];
 
 export const COLLECTION_BY_KEY = Object.fromEntries(COLLECTIONS.map((c) => [c.key, c])) as Record<CollectionKey, CollectionSpec>;
+
+const universal: Partial<Record<CollectionKey, CollectionSpec>> = {
+  markets: {
+    ...COLLECTION_BY_KEY.markets,
+    fields: COLLECTION_BY_KEY.markets.fields.map((f) => (f.key === "scarcity" ? { ...f, label: "Market state", options: opts(STATES), default: "Normal" } : f.key === "date" ? { ...f, label: "Date" } : f)),
+    hints: (i) => {
+      const m = MARKET_STATES.find((x) => x.state === str(i.scarcity));
+      return m ? [`${m.state}: ${m.factor === null ? "no ordinary purchase" : `price ×${m.factor.toFixed(2)}`}. Only for a market you have declared disrupted, and only for this kind of goods (F18C).`] : [];
+    },
+  },
+  missions: {
+    ...COLLECTION_BY_KEY.missions,
+    empty: "No jobs yet.",
+    // Paying into an account belongs to a game's own economy.
+    fields: COLLECTION_BY_KEY.missions.fields.map((f) => (f.key === "payAmount" || f.key === "payAccount" ? { ...f, hidden: true } : f.key === "pay" ? { ...f, label: "Pay" } : f)),
+  },
+};
+/** The list as a campaign shows it: one that names no game sees the Foundation's terms, not Blackbox's. */
+export const specFor = (key: CollectionKey, game: string): CollectionSpec => (game === "blackbox" ? undefined : universal[key]) ?? COLLECTION_BY_KEY[key];
 
 export function blankItem(spec: CollectionSpec, id: string, seed: Partial<Item> = {}): Item {
   const item: Item = { id };

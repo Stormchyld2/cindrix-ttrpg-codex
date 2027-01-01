@@ -8,10 +8,10 @@
   import { Plus, Trash2, Printer } from "lucide-svelte";
   import { campaign } from "../lib/campaign.svelte";
   import HandoutImages from "./HandoutImages.svelte";
-  import { COLLECTION_BY_KEY, type CollectionKey, type Field, type Item } from "../lib/collections";
+  import { specFor, type CollectionKey, type Field, type Item } from "../lib/collections";
 
   let { collection, compact = false }: { collection: CollectionKey; compact?: boolean } = $props();
-  const spec = $derived(COLLECTION_BY_KEY[collection]);
+  const spec = $derived(specFor(collection, campaign.value.game));
   const items = $derived(campaign.value[collection] as Item[]);
   let filter = $state("");
   let printError = $state("");

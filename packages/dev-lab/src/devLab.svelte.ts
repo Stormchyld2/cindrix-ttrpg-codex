@@ -23,7 +23,7 @@ export class DevLab {
     return (this.ready ??= (async () => {
       if (!this.client) return;
       try {
-        await this.client.onSession((s) => { if (!this.session || s.run === this.session.run) this.session = s; });
+        await this.client.onSession((s) => { if (!this.session || s.run === this.session.run) this.take(s); });
         this.settings = await this.client.call<LabSettings>("settings");
       } catch (e) { this.error = message(e); }
     })());
@@ -50,10 +50,13 @@ export class DevLab {
     } catch (e) { this.error = message(e); }
     this.busy = false;
   }
+  /** An answer and the news of the same turn can come in either order. The newer one stays. */
+  private take(s: Session) {
+    if (this.session?.run !== s.run || s.change >= this.session.change) this.session = s;
+  }
   async play(op: "start" | "resume" | "act" | "auto" | "pause", args: object = {}) {
-    // The answer can come after the first news of the turn it starts, which must not be put back.
-    if (op === "start" || op === "resume") { this.session = null; this.session = await this.do<Session>(op, args); return; }
+    if (op === "start" || op === "resume") this.session = null;
     const s = await this.do<Session>(op, args);
-    if (this.session && s.lines.length >= this.session.lines.length && (s.busy || !this.session.busy)) this.session = { ...s, busy: s.busy };
+    if (op === "start" || op === "resume" || this.session) this.take(s);
   }
 }

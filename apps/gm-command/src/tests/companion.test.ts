@@ -68,7 +68,7 @@ const click = (sel: string) => (document.querySelector(sel) as HTMLElement).clic
 
 beforeEach(async () => {
   settings.update({ era: "core" });
-  campaign.replace(null);
+  campaign.replace(null); campaign.update({ game: "blackbox" });
   A = campaign.add("pcs", { name: "Ana Reyes" }) as unknown as string;
   B = campaign.add("pcs", { name: "Ben Okoye" }) as unknown as string;
   A = campaign.value.pcs[0].id; B = campaign.value.pcs[1].id;

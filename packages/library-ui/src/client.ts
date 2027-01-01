@@ -36,11 +36,13 @@ export interface Summary {
   digest: string;
   revision?: string;
 }
-export interface DocumentItem { id: string; path: string; title: string; class: Classification; tags?: string[] }
+export interface DocumentItem { id: string; path: string; title: string; class: Classification; tags?: string[]; /** "type" or "type/subtype" of a campaign page. */ kind?: string }
 /** A table of the vault, with where it is and how it stands. */
 /** A sheet for printing: a finished page of the library (`page`), or a document or section written as a form. */
 export interface Form { group: string; note: string; title: string; path: string; anchor: string; page: boolean }
 export interface FoundTable { path: string; document: string; anchor: string; section: string; line: number; headers: string[]; rows: string[][]; class: Classification }
+/** One table in a list, without its text. `nth` is its place among the tables of the rendered page. `roll` is there only when the table says how it is rolled. */
+export interface TableItem { path: string; document: string; anchor: string; section: string; trail: string[]; nth: number; line: number; headers: string[]; rows: number; roll?: { count: number; sides: number; rows: [number, number][] }; class: Classification }
 export interface SectionItem { id: string; anchor: string; title: string; level: number; line: number; class: Classification }
 export interface Backlink { id: string; path: string; title: string; anchor: string; section: string; line: number; toAnchor?: string; class: Classification }
 export interface DocumentView {
@@ -85,6 +87,8 @@ export interface VaultClient {
   formPage(vault: string, path: string): Promise<string>;
   /** Rule tables, found by the headings of their first columns. */
   tables(vault: string, headers: string[][]): Promise<FoundTable[]>;
+  /** Every table in force, without its text. */
+  tableList(vault: string): Promise<TableItem[]>;
   /** Files that are not documents: pictures, sounds and the rest. */
   attachments(vault: string): Promise<{ path: string; bytes: number }[]>;
   document(vault: string, key: string): Promise<DocumentView>;
@@ -114,6 +118,7 @@ export function desktopClient(): VaultClient | null {
     forms: (vault) => invoke("vault_forms", { vault }),
     formPage: (vault, path) => invoke("vault_form_page", { vault, path }),
     tables: (vault, headers) => invoke("vault_tables", { vault, headers }),
+    tableList: (vault) => invoke("vault_table_list", { vault }),
     attachments: (vault) => invoke("vault_attachments", { vault }),
     document: (vault, key) => invoke("vault_document", { vault, key }),
     search: (vault, query) => invoke("vault_search", { vault, query }),

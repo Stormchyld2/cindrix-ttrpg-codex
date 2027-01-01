@@ -110,6 +110,23 @@ fn rule_tables_are_found_by_their_headings_and_never_in_the_archive() {
 }
 
 #[test]
+fn every_table_in_force_is_listed_and_only_a_whole_die_is_a_roll() {
+    let w = World::new(&[
+        ("MARK.md", MARK),
+        ("Rules/Chance.md", "# Chance\n\n## Weather\n\n### Coast\n\n| D6 | Sky |\n|---|---|\n| 1\u{2013}3 | Fog |\n| 4-5 | Rain |\n| 6 | Clear |\n\n## Checks\n\n| D100 result | Outcome |\n|---|---|\n| 1 | Best |\n| up to T | Good |\n\n| 2D6 | Mood |\n|---|---|\n| 2-7 | Calm |\n| 8-12 | Angry |\n\n| D6 | Gap |\n|---|---|\n| 1-2 | A |\n| 4-6 | B |\n"),
+        ("Old/Chance.md", "| D6 | Sky |\n|---|---|\n| 1-6 | Old |\n"),
+        ("Place.md", "---\ncatalyst:\n  type: note\n  id: note-1\nsubtype: encounter\n---\n# Ford\n"),
+    ]);
+    let s = w.service();
+    let (sum, _) = s.open(w.vault.path(), Access::ReadOnly).unwrap();
+    let t = s.table_list(&sum.id).unwrap();
+    assert_eq!(t.iter().map(|t| (t.path.as_str(), t.anchor.as_str(), t.nth, t.rows, t.roll.as_ref().map(|r| (r.count, r.sides)))).collect::<Vec<_>>(), [("Rules/Chance.md", "coast", 0, 3, Some((1, 6))), ("Rules/Chance.md", "checks", 1, 2, None), ("Rules/Chance.md", "checks", 2, 2, Some((2, 6))), ("Rules/Chance.md", "checks", 3, 2, None)]);
+    assert_eq!(t[0].roll.as_ref().unwrap().rows, [(1, 3), (4, 5), (6, 6)]);
+    assert_eq!(t[0].trail, ["Chance", "Weather"]);
+    assert_eq!(s.documents(&sum.id).unwrap().iter().find(|d| d.path == "Place.md").unwrap().kind.as_deref(), Some("note/encounter"));
+}
+
+#[test]
 fn sheets_for_printing_come_whole_and_never_from_the_archive() {
     let w = World::new(&[
         ("MARK.md", MARK),

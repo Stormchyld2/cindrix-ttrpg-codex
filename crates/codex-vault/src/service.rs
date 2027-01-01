@@ -41,6 +41,71 @@ pub struct FoundTable {
     pub rows: Vec<Vec<String>>,
     pub class: Classification,
 }
+/// "type" or "type/subtype" of a campaign page, from its frontmatter.
+fn page_kind(extra: &serde_json::Map<String, serde_json::Value>) -> Option<String> {
+    let of = |m: &serde_json::Map<String, serde_json::Value>, k: &str| m.get(k).and_then(|v| v.as_str()).map(str::to_string);
+    let base = ["catalyst", "lithomark"].iter().find_map(|k| of(extra.get(*k)?.as_object()?, "type"));
+    match (base, of(extra, "subtype")) {
+        (Some(b), Some(s)) => Some(format!("{b}/{s}")),
+        (b, s) => b.or(s),
+    }
+}
+/// One table of the vault as a list shows it: where it is and what it is called, without its text.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TableItem {
+    pub path: String,
+    pub document: String,
+    pub anchor: String,
+    pub section: String,
+    /// The headings above it, from the top.
+    pub trail: Vec<String>,
+    /// Which table of its document this is, from 0. Its place in the rendered page.
+    pub nth: usize,
+    pub line: usize,
+    pub headers: Vec<String>,
+    pub rows: usize,
+    /// What to roll on it, when the table itself says so. Null for a table that is only read.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub roll: Option<TableRoll>,
+    pub class: Classification,
+}
+/// Dice named by the first heading, and the results each row answers to.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct TableRoll {
+    pub count: u32,
+    pub sides: u32,
+    pub rows: Vec<(u32, u32)>,
+}
+/// A table says how it is rolled when its first heading is a die and its rows answer every result of that die, in order and once.
+/// Anything less is a table to read: a die that is named for another reason never becomes a procedure.
+fn table_roll(t: &crate::document::Table) -> Option<TableRoll> {
+    let head = t.headers.first()?.trim().to_ascii_lowercase();
+    let cut = head.find('d')?;
+    let count: u32 = if cut == 0 { 1 } else { head[..cut].parse().ok()? };
+    let digits: String = head[cut + 1..].chars().take_while(char::is_ascii_digit).collect();
+    let sides: u32 = digits.parse().ok()?;
+    if count == 0 || count > 20 || !(2..=1000).contains(&sides) || head[cut + 1 + digits.len()..].starts_with(|c: char| c.is_alphanumeric()) {
+        return None;
+    }
+    let most = count * sides;
+    let number = |s: &str| s.trim().parse::<u32>().ok().map(|n| if n == 0 && s.trim().len() > 1 { most } else { n });
+    let mut next = count;
+    let mut rows = Vec::new();
+    for r in &t.rows {
+        let cell = r.cells.first()?.replace(['\u{2013}', '\u{2014}', '\u{2212}'], "-");
+        let (lo, hi) = match cell.split_once('-') {
+            Some((a, b)) => (number(a)?, number(b)?),
+            None => number(&cell).map(|n| (n, n))?,
+        };
+        if lo != next || hi < lo {
+            return None;
+        }
+        next = hi + 1;
+        rows.push((lo, hi));
+    }
+    (next == most + 1).then_some(TableRoll { count, sides, rows })
+}
 #[derive(Debug, Clone, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Summary {
@@ -114,6 +179,9 @@ pub struct DocumentItem {
     pub class: Classification,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub tags: Vec<String>,
+    /// What a campaign page says it is: "location", "note/encounter".
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub kind: Option<String>,
 }
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -494,7 +562,7 @@ impl VaultService {
 
     pub fn documents(&self, id: &str) -> Result<Vec<DocumentItem>> {
         let ix = self.current(&*self.get(id)?).index;
-        Ok(ix.entries.iter().enumerate().map(|(i, e)| DocumentItem { id: ix.ids[i].clone(), path: e.file.path.clone(), title: e.doc.title.clone(), class: ix.classes[i].0.clone(), tags: e.doc.tags.clone() }).collect())
+        Ok(ix.entries.iter().enumerate().map(|(i, e)| DocumentItem { id: ix.ids[i].clone(), path: e.file.path.clone(), title: e.doc.title.clone(), class: ix.classes[i].0.clone(), tags: e.doc.tags.clone(), kind: page_kind(&e.doc.meta.extra) }).collect())
     }
 
     /// Every table in force, or in a document nothing classifies, whose first columns carry one of these sets of headings, in vault order. This is how a
@@ -511,6 +579,29 @@ impl VaultService {
                 }
                 let section = &e.doc.sections[t.section];
                 out.push(FoundTable { path: e.file.path.clone(), document: e.doc.title.clone(), anchor: section.slug.clone(), section: section.title.clone(), line: t.line, headers: t.headers.clone(), rows: t.rows.iter().map(|r| r.cells.clone()).collect(), class: class.clone() });
+            }
+        }
+        Ok(out)
+    }
+
+    /// Every table in force, or in a document nothing classifies, in vault order.
+    pub fn table_list(&self, id: &str) -> Result<Vec<TableItem>> {
+        let ix = &self.current(&*self.get(id)?).index;
+        let mut out = Vec::new();
+        for (i, e) in ix.entries.iter().enumerate() {
+            for (nth, t) in e.doc.tables.iter().enumerate() {
+                let class = ix.classes[i].1.get(t.section).unwrap_or(&ix.classes[i].0);
+                if !(class.standing.in_force() || class.standing == Standing::Unclassified) {
+                    continue;
+                }
+                let section = &e.doc.sections[t.section];
+                let mut trail = Vec::new();
+                let mut up = section.parent;
+                while let Some(p) = up {
+                    trail.insert(0, e.doc.sections[p].title.clone());
+                    up = e.doc.sections[p].parent;
+                }
+                out.push(TableItem { path: e.file.path.clone(), document: e.doc.title.clone(), anchor: section.slug.clone(), section: section.title.clone(), trail, nth, line: t.line, headers: t.headers.clone(), rows: t.rows.len(), roll: table_roll(t), class: class.clone() });
             }
         }
         Ok(out)

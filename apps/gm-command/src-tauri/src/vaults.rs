@@ -5,7 +5,7 @@ use codex_vault::authority::{Access, LibraryDefinition};
 use codex_vault::error::{Diagnostic, VaultError};
 use codex_vault::scan::FileEntry;
 use codex_vault::search::{Query, Results};
-use codex_vault::service::{Changes, DocumentItem, DocumentView, FoundTable, Summary, VaultService};
+use codex_vault::service::{Changes, DocumentItem, DocumentView, FoundTable, Summary, TableItem, VaultService};
 use codex_vault::store::{Kind, Store};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
@@ -193,6 +193,11 @@ pub async fn vault_refresh(app: AppHandle, vault: String, rebuild: bool) -> Resu
 #[tauri::command]
 pub async fn vault_tables(app: AppHandle, vault: String, headers: Vec<Vec<String>>) -> Result<Vec<FoundTable>> {
     work(app, move |v| v.service.tables(&vault, &headers)).await
+}
+/// Every table in force, without its text.
+#[tauri::command]
+pub async fn vault_table_list(app: AppHandle, vault: String) -> Result<Vec<TableItem>> {
+    work(app, move |v| v.service.table_list(&vault)).await
 }
 /// The library's sheets for printing.
 #[tauri::command]

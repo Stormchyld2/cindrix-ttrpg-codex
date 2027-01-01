@@ -12,6 +12,8 @@
 
 The [consolidated owner directive of 2026-12-31](docs/decisions/2026-12-31-consolidated-owner-directive.md) is in force and wins over conflicting text below. In short: one application, **Cindrix Codex**, with two workspaces. **Codex Studio** opens by default and is AI-free. **Dev Lab** holds the analysis, simulation and AI tools and can be switched off without affecting Codex Studio.
 
+The [GM Screen directive of 2027-01-01](docs/decisions/2027-01-01-gm-screen-directive.md) governs the GM Screen and wins over earlier GM Screen decisions. Its design is in [GM-SCREEN.md](docs/design/GM-SCREEN.md).
+
 ## Paper first. Digital by choice. Never digital by necessity.
 
 Owner-approved permanent development requirements (2026-12-24). They are not recommendations.

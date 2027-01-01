@@ -204,3 +204,31 @@ fn words_inside_the_real_foundations_files_are_found() {
     // Joined letters in the PDF are found as they are typed.
     assert!(s.search_files(&id, "mass conflict clash", 20, false).unwrap().hits.iter().any(|h| h.path.ends_with(".pdf")));
 }
+
+/// The Tables pane finds a table in the rendered page by its number, so both must count the same way.
+#[test]
+fn every_table_of_the_real_foundation_is_listed_with_its_place_in_the_page() {
+    let Some(dir) = foundation() else { return };
+    let data = tempfile::tempdir().unwrap();
+    let s = VaultService::new(data.path(), vec![library()], None);
+    let (sum, _) = s.open(&dir, Access::ReadOnly).unwrap();
+    let t = Instant::now();
+    let all = s.table_list(&sum.id).unwrap();
+    let rolls: Vec<_> = all.iter().filter(|t| t.roll.is_some()).collect();
+    println!("{} tables in {:?}, {} of them rolled:", all.len(), t.elapsed(), rolls.len());
+    rolls.iter().for_each(|t| println!("  {} {}: {} ({:?})", t.headers[0], t.path, t.section, t.roll.as_ref().unwrap().rows.len()));
+    assert!(all.len() > 500 && rolls.len() > 10);
+    assert!(all.iter().all(|t| t.class.standing.in_force() || t.class.standing == Standing::Unclassified));
+    let mut paths: Vec<_> = all.iter().map(|t| &t.path).collect();
+    paths.dedup();
+    for p in paths {
+        let html = s.document(&sum.id, p).unwrap().html;
+        let own = html.split("<table").count() - 1;
+        let (last, heads) = all.iter().filter(|t| &t.path == p).map(|t| (t.nth, t.headers.len())).max().unwrap();
+        assert!(last < own, "{p}: table {last} of {own}");
+        if !html.contains("cx-embed") {
+            let th = html.split("<table").nth(last + 1).unwrap().split("</thead>").next().unwrap().matches("<th").count() - 1;
+            assert_eq!(th, heads, "{p}: table {last}");
+        }
+    }
+}

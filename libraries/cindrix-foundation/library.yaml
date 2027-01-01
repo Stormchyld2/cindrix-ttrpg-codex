@@ -92,3 +92,76 @@ screen:
   - { title: Actions, path: Rules and Mechanics/Time and Actions.md, anchor: 4-quick-reference }
   - { title: "Injury, dying and recovery", path: Rules and Mechanics/Injuries and Recovery.md, anchor: gm-03--injury-dying-and-recovery-reference }
   - { title: Stress and pressure, path: Rules and Mechanics/Psychology.md, anchor: gm-04--psychology-stress-resilience-and-major-events }
+
+# The Foundation's own printable sheets, and the blank forms written in its documents. "pages" are the starts of paths.
+forms:
+  - title: Character sheet
+    note: The universal five-page sheet, US Letter. Print it at 100%.
+    pages:
+      - Characters/Character Sheets/Printable Forms/character-sheet-complete
+      - Characters/Character Sheets/Printable Forms/page-
+  - title: Making a character
+    note: Used once, when the character is made.
+    pages: [Characters/Character Sheets/Printable Forms/Creation Worksheet/]
+  - title: Supporting records
+    pages: [Characters/Character Sheets/Printable Forms/Supporting Records/]
+  - title: Module sheets
+    note: Only with the optional modules your campaign uses, and only for characters who need them.
+    pages: [Characters/Character Sheets/Printable Forms/Module Sheets/]
+  - title: Gamemaster worksheets
+    pages: [Game Master/GM Tools and Tables/Toolkit/worksheets/]
+    sections:
+      - { title: Session Zero worksheet, path: Game Master/Campaign Management.md, anchor: printable-worksheet--one-page-layout-source }
+      - { title: First-session checklist, path: Game Master/Campaign Management.md, anchor: gm-14--first-session-checklist }
+      - { title: Campaign and session records, path: Game Master/Campaign Management.md, anchor: worksheets-printable-layout-sources }
+      - { title: Activity and downtime worksheet, path: Game Master/Game Master Rules.md, anchor: reusable-activity-and-downtime-worksheet-f10a-f19d }
+      - { title: Settlement sheet, path: Game Master/Game Master Rules.md, anchor: settlement-sheet-blank-template }
+      - { title: Regional starting card, path: Game Master/Game Master Rules.md, anchor: regional-starting-card-optional-blank-template }
+      - { title: Route worksheet, path: Rules and Mechanics/Travel and Environment.md, anchor: route-worksheet }
+      - { title: Disrupted market worksheet, path: Rules and Mechanics/Economics and Trade.md, anchor: 5-gm-worksheet }
+      - { title: Resource availability tables, path: Rules and Mechanics/Resource Availability Reference Tables.md, anchor: blank-reusable-templates }
+      - { title: Farm household seasons, path: Rules and Mechanics/Agriculture.md, anchor: 16a-seasonal-worksheet-for-the-ten-step-household-cycle }
+  - title: Gamemaster reference sheets
+    note: For a screen or a binder. Where a sheet and a rule differ, the rule governs.
+    pages: [Game Master/GM Tools and Tables/Toolkit/inserts/core-]
+  - title: Reference sheets for optional modules
+    note: Each names the module it needs. Leave out the sheets of modules your campaign does not use.
+    pages: [Game Master/GM Tools and Tables/Toolkit/inserts/opt-]
+  - title: For players
+    sections:
+      - { title: Point-of-use cards, path: Player Resources/Player Reference Material/Point of Use/Point-of-Use Cards.md }
+  - title: Record templates
+    note: The fields of each record, to copy or fill in by hand.
+    sections:
+      - { title: NPC statistics, path: Templates/NPC-STATISTICS-RECORD.md }
+      - { title: Creature or adversary, path: Templates/CREATURE-ADVERSARY-RECORD.md }
+      - { title: Mount or companion, path: Templates/COMPANION.md }
+      - { title: Encounter, path: Templates/ENCOUNTER.md }
+      - { title: Location, path: Templates/LOCATION.md }
+      - { title: Campaign arc, path: Templates/ARC-RECORD.md }
+      - { title: Campaign calendar, path: Templates/CAMPAIGN-CALENDAR-CONFIGURATION.md }
+      - { title: Equipment statistics, path: Templates/EQUIPMENT-STATISTICS-RECORD.md }
+      - { title: Advanced item, path: Templates/ADVANCED-ITEM.md }
+      - { title: Crafting recipe, path: Templates/CRAFTING-RECIPE.md }
+      - { title: Research, path: Templates/RESEARCH-RECORD.md }
+      - { title: Hazard, path: Templates/HAZARD-RECORD.md }
+      - { title: Environment profile, path: Templates/ENVIRONMENT-PROFILE.md }
+      - { title: Membership, path: Templates/MEMBERSHIP-RECORD.md }
+      - { title: Connection, path: Templates/CONNECTION-RECORD.md }
+      - { title: Dispute, path: Templates/DISPUTE-RECORD.md }
+      - { title: Contest, path: Templates/CONTEST-RECORD.md }
+      - { title: Enterprise, path: Templates/ENTERPRISE-RECORD.md }
+      - { title: Husbandry, path: Templates/HUSBANDRY-RECORD.md }
+      - { title: Communication channel, path: Templates/CHANNEL-RECORD.md }
+      - { title: Utility network, path: Templates/NETWORK-RECORD.md }
+      - { title: Vehicle, path: Templates/VEHICLE-RECORD.md }
+      - { title: Vessel section, path: Templates/VESSEL-SECTION.md }
+      - { title: Force, path: Templates/FORCE-RECORD.md }
+      - { title: Battle or siege, path: Templates/BATTLE-RECORD.md }
+      - { title: Spell and ability card, path: Templates/SPELL-AND-ABILITY-CARD.md }
+      - { title: Device, path: Templates/DEVICE.md }
+      - { title: Augmentation, path: Templates/AUGMENTATION.md }
+      - { title: Virtual scene, path: Templates/SCENE-CONTRACT.md }
+      - { title: Entity contract, path: Templates/ENTITY-CONTRACT.md }
+      - { title: Transformation form, path: Templates/FORM-RECORD.md }
+      - { title: Species profile, path: Templates/SPECIES-MECHANICAL-PROFILE.md }

@@ -110,6 +110,30 @@ fn rule_tables_are_found_by_their_headings_and_never_in_the_archive() {
 }
 
 #[test]
+fn sheets_for_printing_come_whole_and_never_from_the_archive() {
+    let w = World::new(&[
+        ("MARK.md", MARK),
+        ("Rules/Camp.md", "# Camp\n\n## Blank card\n\n| Who | Watch |\n|---|---|\n| | |\n"),
+        ("Rules/Forms/b.html", "<html><head><title>Two &amp; two</title><link rel='stylesheet' href=\"../base.css\"><link rel=icon href=x></head><body>B</body></html>"),
+        ("Rules/base.css", "@import url(\"more.css\"); @import 'https://example.com/x.css'; p { color: red } </style><script>"),
+        ("Rules/more.css", "@import \"base.css\"; i { top: 0 }"),
+        ("Rules/Forms/a.html", "<p>no title</p>"),
+        ("Rules/Notes/c.html", "<p>not a form</p>"),
+        ("Old/Forms/old.html", "<title>Old</title>"),
+    ]);
+    let s = w.service();
+    let (sum, _) = s.open(w.vault.path(), Access::ReadOnly).unwrap();
+    let names = |f: Vec<codex_vault::forms::Form>| f.into_iter().map(|f| (f.group, f.title)).collect::<Vec<_>>();
+    assert_eq!(names(s.forms(&sum.id).unwrap()), [("Forms".into(), "a".into()), ("Forms".into(), "Two & two".to_string())]);
+    let page = s.form_page(&sum.id, "Rules/Forms/b.html").unwrap();
+    assert!(page.contains("color: red") && page.contains("top: 0"), "{page}");
+    assert!(!page.contains("<link") && !page.contains("@import") && page.matches("</style>").count() == 1, "{page}");
+    for bad in ["Old/Forms/old.html", "Rules/base.css", "../x.html", "Rules/Camp.md"] {
+        assert!(s.form_page(&sum.id, bad).is_err(), "{bad}");
+    }
+}
+
+#[test]
 fn search_handles_typos_phrases_identifiers_folders_and_nothing() {
     let w = World::new(&[
         ("R/Healing.md", "# Healing\n\n## Stamina recovery\n\nRest restores stamina. See CF-319.\n\n| Wound | Time |\n|---|---|\n| Fracture | six weeks |\n"),

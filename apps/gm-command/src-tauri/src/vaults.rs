@@ -194,6 +194,15 @@ pub async fn vault_refresh(app: AppHandle, vault: String, rebuild: bool) -> Resu
 pub async fn vault_tables(app: AppHandle, vault: String, headers: Vec<Vec<String>>) -> Result<Vec<FoundTable>> {
     work(app, move |v| v.service.tables(&vault, &headers)).await
 }
+/// The library's sheets for printing.
+#[tauri::command]
+pub async fn vault_forms(app: AppHandle, vault: String) -> Result<Vec<codex_vault::forms::Form>> {
+    work(app, move |v| v.service.forms(&vault)).await
+}
+#[tauri::command]
+pub async fn vault_form_page(app: AppHandle, vault: String, path: String) -> Result<String> {
+    work(app, move |v| v.service.form_page(&vault, &path)).await
+}
 #[tauri::command]
 pub async fn vault_documents(app: AppHandle, vault: String) -> Result<Vec<DocumentItem>> {
     work(app, move |v| v.service.documents(&vault)).await

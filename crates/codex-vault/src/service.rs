@@ -3,6 +3,7 @@
 use crate::authority::{Access, Classification, LibraryDefinition, Module, Profile, Standing, DEFINITION_FILE};
 use crate::document;
 use crate::error::{Diagnostic, Result, Severity, VaultError};
+use crate::forms;
 use crate::identity::{hash, IdentityRegistry};
 use crate::index::{Entry, LinkStatus, Resolved, VaultIndex};
 use crate::meta::{DocumentMeta, MetaMode};
@@ -510,6 +511,19 @@ impl VaultService {
             }
         }
         Ok(out)
+    }
+
+    /// The sheets for printing, in the library's order.
+    pub fn forms(&self, id: &str) -> Result<Vec<forms::Form>> {
+        let v = self.get(id)?;
+        let c = self.current(&v);
+        Ok(forms::list(&v.root, &c.index, c.library.as_deref()))
+    }
+    /// One finished sheet as a page that needs no other file.
+    pub fn form_page(&self, id: &str, path: &str) -> Result<String> {
+        let v = self.get(id)?;
+        let c = self.current(&v);
+        forms::page(&v.root, &c.index, c.library.as_deref(), path)
     }
 
     /// Files that are not documents, for browsing and linking.

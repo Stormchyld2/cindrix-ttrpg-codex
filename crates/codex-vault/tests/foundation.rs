@@ -162,3 +162,28 @@ fn the_character_tables_of_the_real_foundation_are_found() {
         std::fs::write(out, serde_json::to_vec(&t).unwrap()).unwrap();
     }
 }
+
+/// The library definition names sheets by place. All of them must be there, and every sheet the Foundation made must be named.
+#[test]
+fn every_sheet_of_the_real_foundation_is_in_the_forms_library() {
+    let Some(dir) = foundation() else { return };
+    let data = tempfile::tempdir().unwrap();
+    let s = VaultService::new(data.path(), vec![library()], None);
+    let (sum, _) = s.open(&dir, Access::ReadOnly).unwrap();
+    let forms = s.forms(&sum.id).unwrap();
+    for g in library().forms {
+        for x in g.sections {
+            assert!(forms.iter().any(|f| f.path == x.path && f.anchor == x.anchor), "no section {} # {}", x.path, x.anchor);
+        }
+        for p in g.pages {
+            assert!(forms.iter().any(|f| f.path.starts_with(&p)), "no page {p}");
+        }
+    }
+    let made: Vec<String> = s.attachments(&sum.id).unwrap().into_iter().map(|a| a.path).filter(|p| p.ends_with(".html") && !p.starts_with("Archive/") && !p.starts_with("Validation/")).collect();
+    for p in &made {
+        assert!(forms.iter().any(|f| f.path == *p), "{p} is not in the library of forms");
+        let page = s.form_page(&sum.id, p).unwrap();
+        assert!(page.contains("@page") && !page.contains("<link") && !page.contains("<script"), "{p}");
+    }
+    println!("{} sheets, {} of them finished pages", forms.len(), made.len());
+}

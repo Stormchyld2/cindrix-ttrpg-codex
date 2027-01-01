@@ -58,3 +58,14 @@ Measured on the real Foundation (707 documents, 200 other files), release build,
 **Fault found by the built program, now fixed and covered by a test:** in Dev Lab a playtest could stay on "Playing…" for good. An answer copied just before a turn ended could reach the screen after the news that it had ended. Every state of a session now has a number, and an older one never replaces a newer one.
 
 Campaigns that name no game no longer show Blackbox's resource tier, complexity card, sample jobs, payments into an account or scarcity table. Until now Blackbox's sample jobs were added to them without being asked for. Jobs already added stay in the list and can be removed.
+
+## 2027-01-01: printable forms from the Foundation
+
+| What | Checks run | Result |
+|---|---|---|
+| Sheets of a library, real Foundation, Linux | `cargo test` in `crates/codex-vault` | 61 passed. All 92 finished pages and 43 document forms are in the library |
+| Filling a sheet | `vitest` in `packages/characters` | passed |
+| Codex app | whole suite in two halves | 331 passed, 1 failed: it expected Blackbox's sheets in every campaign. Corrected; that file re-run, 3 passed |
+| Built program, debug, Linux | `scripts/e2e.mjs` | passed. A character was written into the Foundation's five-page sheet, and no page overflowed |
+
+The system's print window itself is not driven by any test.

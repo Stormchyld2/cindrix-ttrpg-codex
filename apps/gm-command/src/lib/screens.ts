@@ -11,7 +11,7 @@ import MakerView from "../components/MakerView.svelte";
 import PeopleView from "../components/PeopleView.svelte";
 import Dashboard from "../components/Dashboard.svelte";
 import FinanceView from "../components/FinanceView.svelte";
-import FormsView from "../components/FormsView.svelte";
+import SheetsView from "../components/SheetsView.svelte";
 import GmScreen from "../components/GmScreen.svelte";
 import MapsView from "../components/MapsView.svelte";
 import MarketView from "../components/MarketView.svelte";
@@ -50,7 +50,7 @@ const screens = [
   studio({ id: "writing", group: "writing", label: "Writing", icon: PenLine, view: WritingView, order: 28, capability: "worldbuilding-wiki" }),
   studio({ id: "characters", group: "characters", label: "Characters", icon: Users, view: PeopleView, order: 30, capability: "character-studio", rules: "library" }),
   studio({ id: "creator", group: "characters", label: "Character Creator", icon: UserPlus, view: MakerView, order: 31, capability: "character-studio", rules: "library" }),
-  studio({ id: "forms", group: "characters", label: "Printable Forms", icon: FileText, view: FormsView, order: 32, capability: "print-export", ...blackbox }),
+  studio({ id: "forms", group: "characters", label: "Printable Forms", icon: FileText, view: SheetsView, order: 32, capability: "print-export" }),
   studio({ id: "soundboard", group: "table", label: "Soundboard", icon: Music, view: SoundboardView, order: 50, capability: "gm-screen" }),
   // Their final place is an open owner decision: docs/DEVELOPMENT-REGISTER.md.
   studio({ id: "finance", group: "economy", label: "Finance", icon: Landmark, view: FinanceView, order: 40, capability: "finance-inventory", ...blackbox }),

@@ -33,6 +33,8 @@
     "allow-vault-refresh",
     "allow-vault-documents",
     "allow-vault-tables",
+    "allow-vault-forms",
+    "allow-vault-form-page",
     "allow-vault-attachments",
     "allow-vault-document",
     "allow-vault-source",

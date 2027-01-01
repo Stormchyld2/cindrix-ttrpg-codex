@@ -38,6 +38,8 @@ export interface Summary {
 }
 export interface DocumentItem { id: string; path: string; title: string; class: Classification; tags?: string[] }
 /** A table of the vault, with where it is and how it stands. */
+/** A sheet for printing: a finished page of the library (`page`), or a document or section written as a form. */
+export interface Form { group: string; note: string; title: string; path: string; anchor: string; page: boolean }
 export interface FoundTable { path: string; document: string; anchor: string; section: string; line: number; headers: string[]; rows: string[][]; class: Classification }
 export interface SectionItem { id: string; anchor: string; title: string; level: number; line: number; class: Classification }
 export interface Backlink { id: string; path: string; title: string; anchor: string; section: string; line: number; toAnchor?: string; class: Classification }
@@ -74,6 +76,10 @@ export interface VaultClient {
   summary(vault: string): Promise<Summary>;
   refresh(vault: string, rebuild: boolean): Promise<Changes>;
   documents(vault: string): Promise<DocumentItem[]>;
+  /** The sheets for printing, in the library's order. */
+  forms(vault: string): Promise<Form[]>;
+  /** One finished sheet as a page that needs no other file. */
+  formPage(vault: string, path: string): Promise<string>;
   /** Rule tables, found by the headings of their first columns. */
   tables(vault: string, headers: string[][]): Promise<FoundTable[]>;
   /** Files that are not documents: pictures, sounds and the rest. */
@@ -101,6 +107,8 @@ export function desktopClient(): VaultClient | null {
     summary: (vault) => invoke("vault_summary", { vault }),
     refresh: (vault, rebuild) => invoke("vault_refresh", { vault, rebuild }),
     documents: (vault) => invoke("vault_documents", { vault }),
+    forms: (vault) => invoke("vault_forms", { vault }),
+    formPage: (vault, path) => invoke("vault_form_page", { vault, path }),
     tables: (vault, headers) => invoke("vault_tables", { vault, headers }),
     attachments: (vault) => invoke("vault_attachments", { vault }),
     document: (vault, key) => invoke("vault_document", { vault, key }),

@@ -460,6 +460,25 @@ try {
   assert((await app.js(`return document.querySelector('${T("initiative-input")}').value`)) === "51", "the encounter tracker takes its Initiative from the sheet");
   await app.shot("12-encounter");
 
+  console.log("Printable forms");
+  await app.click(T("nav-forms"));
+  const listed = await app.until("the sheets", `return document.querySelectorAll('${T("form-item")}').length`);
+  assert(listed === 135, `every sheet of the Foundation is listed (${listed})`);
+  const inFrame = (js) => `const d = document.querySelector('${T("forms-frame")}')?.contentDocument; if (!d?.body) return null; ${js}`;
+  await app.until("five pages", inFrame(`return d.querySelectorAll(".page").length === 5`));
+  await app.js(`const e = document.querySelector('${T("forms-person")}'); e.value = [...e.options].find((o) => o.text === "Mara Quill").value; e.dispatchEvent(new Event("change", { bubbles: true }))`);
+  const written = await app.until("the filled sheet", inFrame(`const t = [...d.querySelectorAll("td")].find((e) => e.textContent === "Medicine")?.parentElement; return d.querySelectorAll(".ink").length > 50 && [...t.children].map((e) => e.textContent).join("|")`));
+  assert(written === "Medicine|INT|26|30|20||76||", `the character is written into the Foundation's own sheet (${written})`);
+  await sleep(300);
+  await app.shot("13-form");
+  assert(await app.js(inFrame(`return [...d.querySelectorAll(".page")].every((p) => p.scrollHeight <= p.clientHeight + 1)`)), "and every page still holds what is on it");
+  for (const [n, title] of [["module", "Magic"], ["section", "Session Zero worksheet"], ["insert", "Combat Sequence"]]) {
+    await app.js(`[...document.querySelectorAll('${T("form-item")}')].find((e) => e.textContent.toLowerCase().includes(arguments[0].toLowerCase())).click()`, title);
+    await app.until(title, inFrame(`return d.body.textContent.trim().length > 200 && document.querySelector('${T("forms-page")} h2').textContent.toLowerCase().includes("${title.toLowerCase()}")`));
+    await sleep(400);
+    await app.shot(`13-form-${n}`);
+  }
+
   await app.click(T("nav-group-table"));
   await app.click(T("nav-soundboard"));
   await app.click(T("pad"));
@@ -467,7 +486,7 @@ try {
   await app.shot("10-soundboard");
   assert(!(await app.js(`return document.querySelector('${T("soundboard")} [role="alert"]')?.textContent`)), "a sound plays");
   await app.click(T("stop-all"));
-  for (const id of ["campaigns", "world", "adventures", "campaign-notes", "writing", "characters", "creator", "soundboard"]) {
+  for (const id of ["campaigns", "world", "adventures", "campaign-notes", "writing", "characters", "creator", "forms", "soundboard"]) {
     await app.size(1024, 640);
     await app.click(T(`nav-${id}`)); await sleep(300);
     const wide = await app.js(`const out = []; for (const e of document.querySelectorAll('.main__view *')) if (!/INPUT|TEXTAREA|SELECT/.test(e.tagName) && e.scrollWidth > e.clientWidth + 1 && e.clientWidth && !["hidden", "clip"].includes(getComputedStyle(e).overflowX) && getComputedStyle(e).display !== "inline") out.push(e.tagName + "." + e.className + " " + e.scrollWidth + ">" + e.clientWidth); return out.slice(0, 5)`);

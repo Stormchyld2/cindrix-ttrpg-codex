@@ -91,6 +91,23 @@ pub struct LibraryDefinition {
     /// Sections worth having open at the table. Places only: the text always comes from the library itself.
     #[serde(default)]
     pub screen: Vec<ScreenPart>,
+    /// The library's sheets for printing. Places only, as above.
+    #[serde(default)]
+    pub forms: Vec<FormGroup>,
+}
+/// Sheets that belong together.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct FormGroup {
+    pub title: String,
+    #[serde(default)]
+    pub note: String,
+    /// Finished pages: every `.html` file whose path starts with one of these.
+    #[serde(default)]
+    pub pages: Vec<String>,
+    /// Forms written in Markdown: a document, or one section of it.
+    #[serde(default)]
+    pub sections: Vec<ScreenPart>,
 }
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]

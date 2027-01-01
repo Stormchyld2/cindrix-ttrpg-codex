@@ -142,10 +142,12 @@
     if (next) await show(next);
   }
 
-  // A link followed in the reader opens that page here too.
+  // A link followed in the reader opens that page here too. The same page read again is no such step: after a save it
+  // comes in late, and would take the view back from a page that is just being opened.
+  let reader = "";
   $effect(() => {
-    const d = lib.document;
-    untrack(() => { if (d && (doc || bare) && d.vault === studio.open?.vault.id && d.path !== path) void show(d.path); });
+    const d = lib.document, at = d ? `${d.vault}:${d.path}` : "";
+    untrack(() => { if (at === reader) return; reader = at; if (d && (doc || bare) && d.vault === studio.open?.vault.id && d.path !== path) void show(d.path); });
   });
   // The file changed on disk: take it, unless something is waiting to be saved.
   $effect(() => {

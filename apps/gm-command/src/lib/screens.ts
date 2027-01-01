@@ -10,11 +10,11 @@ import CampaignView from "../components/CampaignView.svelte";
 import MakerView from "../components/MakerView.svelte";
 import PeopleView from "../components/PeopleView.svelte";
 import Dashboard from "../components/Dashboard.svelte";
-import FinanceView from "../components/FinanceView.svelte";
+import AccountsView from "../components/AccountsView.svelte";
 import SheetsView from "../components/SheetsView.svelte";
 import GmScreen from "../components/GmScreen.svelte";
 import MapsView from "../components/MapsView.svelte";
-import MarketView from "../components/MarketView.svelte";
+import ShopView from "../components/ShopView.svelte";
 import RulesLibrary from "../components/RulesLibrary.svelte";
 import SoundboardView from "../components/SoundboardView.svelte";
 import WorldView from "../components/WorldView.svelte";
@@ -35,7 +35,6 @@ export const GROUPS = [
   { id: "lab-play", label: "Playtesting" },
 ] as const;
 
-const blackbox = { adapter: "blackbox" } as const;
 const studio = (s: Omit<Screen, "workspace" | "icon" | "view"> & { icon: unknown; view: unknown }) => ({ ...s, workspace: "codex-studio" }) as unknown as Screen<Component>;
 const screens = [
   studio({ id: "dashboard", label: "Dashboard", icon: LayoutDashboard, view: Dashboard, order: 0, capability: "dashboard" }),
@@ -53,8 +52,8 @@ const screens = [
   studio({ id: "forms", group: "characters", label: "Printable Forms", icon: FileText, view: SheetsView, order: 32, capability: "print-export" }),
   studio({ id: "soundboard", group: "table", label: "Soundboard", icon: Music, view: SoundboardView, order: 50, capability: "gm-screen" }),
   // Their final place is an open owner decision: docs/DEVELOPMENT-REGISTER.md.
-  studio({ id: "finance", group: "economy", label: "Finance", icon: Landmark, view: FinanceView, order: 40, capability: "finance-inventory", ...blackbox }),
-  studio({ id: "market", group: "economy", label: "Marketplace", icon: ShoppingCart, view: MarketView, order: 41, capability: "finance-inventory", ...blackbox }),
+  studio({ id: "finance", group: "economy", label: "Finance", icon: Landmark, view: AccountsView, order: 40, capability: "finance-inventory", rules: "library" }),
+  studio({ id: "market", group: "economy", label: "Marketplace", icon: ShoppingCart, view: ShopView, order: 41, capability: "finance-inventory", rules: "library" }),
 ];
 const lab = (id: string, group: string | undefined, label: string, icon: unknown, order: number) => ({ id, group, label, icon, order, view: LabView, workspace: "dev-lab" }) as unknown as Screen<Component>;
 screens.push(

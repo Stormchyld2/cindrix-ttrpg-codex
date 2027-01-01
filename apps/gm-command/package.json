@@ -23,6 +23,7 @@
     "@cindrix/characters": "*",
     "@cindrix/mechanics": "*",
     "@cindrix/contracts": "*",
+    "@cindrix/economy": "*",
     "@cindrix/library-ui": "*",
     "@cindrix/services": "*",
     "@cindrix/dev-lab": "*",

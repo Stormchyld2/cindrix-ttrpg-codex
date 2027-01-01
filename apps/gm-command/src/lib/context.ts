@@ -4,10 +4,11 @@ import { desktopClient, Library } from "@cindrix/library-ui";
 import { DevLab, labClient } from "@cindrix/dev-lab";
 import { projectClient, Studio } from "@cindrix/studio";
 import { CharacterStudio } from "@cindrix/characters";
+import { EconomyStudio } from "@cindrix/economy";
 import { campaign } from "./campaign.svelte";
 import { scope, scoped } from "./scope.svelte";
 import { readJson, writeJson } from "./storage";
-import { PEOPLE_KEY, ProjectRecords, RULES_KEY } from "./projectRecords.svelte";
+import { ECONOMY_KEY, PEOPLE_KEY, ProjectRecords, RULES_KEY } from "./projectRecords.svelte";
 import { diceTray } from "@blackbox/dice-tray";
 import { Board, startLayout } from "./board.svelte";
 import type { Component } from "svelte";
@@ -20,7 +21,7 @@ export const library = new Library(desktopClient(), () => context.modules);
 export const studio = new Studio(projectClient(), desktopClient());
 /** The open campaign's sessions, NPCs, maps, notes and characters, kept in its folder. */
 export const records = new ProjectRecords(studio.client,
-  () => { people.reload(); if (scope.project) context.adopt(campaign.value.id, readJson<{ libraries?: unknown }>(scoped(RULES_KEY))?.libraries); },
+  () => { people.reload(); economy.reload(); if (scope.project) context.adopt(campaign.value.id, readJson<{ libraries?: unknown }>(scoped(RULES_KEY))?.libraries); },
   () => context.onChoices!(campaign.value.id, context.choicesOf(campaign.value.id)));
 context.onChoices = (id, libraries) => { if (scope.project && id === campaign.value.id) writeJson(scoped(RULES_KEY), { version: 1, libraries }); };
 studio.beforeLeaving(() => records.flush());
@@ -37,6 +38,16 @@ export const people = new CharacterStudio({
   write: (list) => writeJson(scoped(PEOPLE_KEY), list),
   loadOptions: () => studio.do("load_options"),
   saveOptions: async (text, hash) => { const h = await studio.do<string>("save_options", { text, hash }); await studio.documents.refresh(); return h; },
+});
+/** Accounts and markets. What a character carries stays on the character's sheet, and is changed there. */
+export const economy = new EconomyStudio({
+  vaults: library.client,
+  library: () => (library.vault ? { id: library.vault.id } : null),
+  read: () => readJson(scoped(ECONOMY_KEY)),
+  write: (e) => writeJson(scoped(ECONOMY_KEY), e),
+  people: () => people.list,
+  carry: (id, changes) => people.carry(id, changes),
+  today: () => campaign.value.calendar?.date || "",
 });
 /** The other workspace. It knows this one only through what its view passes in, and can be switched off. */
 export const devLab = new DevLab(labClient());

@@ -10,6 +10,7 @@
     "apps/blackbox-os",
     "apps/blackbox-os-android",
     "packages/characters",
+    "packages/economy",
     "packages/contracts",
     "packages/core",
     "packages/creator-ui",

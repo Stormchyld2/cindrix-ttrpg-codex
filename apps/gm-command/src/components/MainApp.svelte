@@ -11,8 +11,8 @@
 
   const screen = $derived(extensions.screens.get(nav.view) ?? extensions.screens.get("dashboard")!);
   const c = $derived(campaign.value);
-  /** These two follow the open library, except in a campaign of a game with its own adapter. */
-  const adapter = $derived(screen.adapter ?? (c.game && (screen.id === "characters" || screen.id === "creator") ? c.game : ""));
+  /** These follow the open library, except in a campaign of a game with its own adapter. */
+  const adapter = $derived(screen.adapter ?? (c.game && ["characters", "creator", "finance", "market"].includes(screen.id) ? c.game : ""));
 </script>
 
 <div class="main" data-testid="main-app" style:--main-bg="url({background})">

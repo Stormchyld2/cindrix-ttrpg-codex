@@ -142,7 +142,7 @@ Status words used from here on: **implemented**, **compiled**, **unit tested**, 
 - Resolved since: pictures of a campaign are files in its folder, and a whole campaign is backed up to one zip file. The older complete backups of the table records (Settings, Backup) still live in the program's own storage.
 - Five modules have no known place, because the Foundation's table names them without a link to one place: F16-MOD, SUP2B-TECH, SUP4A-RECREATION, SUP4A-RESERVE, SUP4A-EXERTION. They can be switched, but search cannot leave out their rules.
 - Presets, and modules used at a player's or the GM's choice, are not modelled.
-- Finance and Marketplace still follow Blackbox's rules, and say so in the footer. Resolved since: characters, the creator, forms and campaign records follow the open library, and Blackbox's resource tier and complexity show only in Blackbox campaigns.
+- Resolved since: Finance and Marketplace work for any game (`packages/economy`): currencies the gamemaster names, barter, debts, a means rating without amounts, regular income and expenses, and markets. Only Blackbox campaigns keep Blackbox's own. Also resolved: characters, the creator, forms and campaign records follow the open library, and Blackbox's resource tier and complexity show only in Blackbox campaigns.
 - Storage keys, export file names and the player apps keep older names so that saved work and files stay readable.
 
 **Windows, commit `a372d5c`.** Vault tests with the real Foundation passed. Build passed. The real program started, closed, noticed a forced end and refused an unusable data folder (11 checks). The use test did not run: the test driver was not ready when it was first asked. The test now waits for it.
@@ -197,7 +197,7 @@ None of this is owner accepted yet.
 
 **Open owner decisions**
 
-- Where Finance and Marketplace belong. They still follow Blackbox's rules.
+- Where Finance and Marketplace belong. Until decided they stay in the category Economy.
 - Final brand mark. The present one is a placeholder.
 
 **Known limits**

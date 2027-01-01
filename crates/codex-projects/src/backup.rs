@@ -162,7 +162,8 @@ mod tests {
         let but = |v: Vec<(String, Vec<u8>)>| v.into_iter().filter(|f| f.0 != "project.yaml" && f.0 != "campaign.yaml").collect::<Vec<_>>();
         assert_eq!(but(all(&home)), but(all(&root)));
         assert!(p.call_in(copy["id"].as_str().unwrap(), "get_campaign_summary", &Value::Null).is_ok());
-        assert_eq!(p.root(&id).unwrap(), root, "the original is still the original");
+        // Windows may write the same folder in a short and a long form.
+        assert_eq!(p.root(&id).unwrap().canonicalize().unwrap(), root.canonicalize().unwrap(), "the original is still the original");
 
         // With the original gone it is that campaign again, to the letter.
         let before = all(&root);

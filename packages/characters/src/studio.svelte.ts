@@ -1,6 +1,6 @@
 /** The characters of the open campaign and the rules they are made by. */
 import type { VaultClient } from "@cindrix/library-ui";
-import { blank, type Character, normalize, type Uses, work } from "./character";
+import { blank, type Character, newId, normalize, type Uses, work } from "./character";
 import { type Options, optionsOf, optionsPage } from "./options";
 import { readSystem, type System, WANTED } from "./system";
 
@@ -70,6 +70,19 @@ export class CharacterStudio {
     this.list = [...this.list, c];
     this.openId = c.id; this.editing = true;
     this.save();
+  }
+  /** Put goods on a character's list, or take them off. Nothing is taken that is not there. */
+  carry(id: string, changes: { name: string; by: number; kg: number }[]) {
+    const c = this.list.find((x) => x.id === id);
+    if (!c) throw new Error("The character is no longer here.");
+    const items = ($state.snapshot(c.items) as Character["items"]).map((i) => ({ ...i })), same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
+    for (const x of changes) {
+      if (x.by > 0) { const was = items.find((i) => same(i.name, x.name) && !i.owner); if (was) was.quantity += x.by; else items.push({ id: newId(), name: x.name, quantity: x.by, kg: x.kg, owner: "", note: "" }); continue; }
+      let left = -x.by;
+      for (const i of items) if (left && same(i.name, x.name)) { const n = Math.min(left, i.quantity); i.quantity -= n; left -= n; }
+      if (left) throw new Error(`${c.name || "The character"} does not have enough ${x.name}.`);
+    }
+    this.change(id, { items: items.filter((i) => i.quantity > 0 || c.items.some((o) => o.id === i.id && !o.quantity)) });
   }
   copy(id: string) {
     const c = this.list.find((x) => x.id === id);

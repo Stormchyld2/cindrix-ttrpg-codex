@@ -84,3 +84,14 @@ The system's print window itself is not driven by any test.
 Spelling tolerance and aliases in the search of the library were already there and tested.
 
 Not driven by any test: the system's own print window and file choosers.
+
+## 2027-01-01: finance and marketplace for any game
+
+| What | Checks run | Result |
+|---|---|---|
+| Economy rules: amounts in named kinds, exchanges that can be taken back, debts, periods, quotes by supply state, buying and selling | `vitest` in `packages/economy` | 11 passed |
+| Built program, debug, Linux: an own currency, refusals, 136 goods from the Foundation's tables, a shortage price, goods on the character's sheet, taking a purchase back | `scripts/e2e.mjs` | passed, three runs in a row |
+| World Builder went back to the page before when that page's file was read again while a new page opened | `scripts/e2e.mjs`, which failed once in this way | corrected: only a step to another page is followed. Three runs passed since |
+| Backup on Windows | Windows run of `a9b493a` | the test failed: it compared a short folder name with the long form of the same folder. Only the test was wrong; corrected |
+
+From the Foundation: supply states and their factors, the 75% a disrupted market pays, and the means rating of 0 to 6. Its purchase limits are only proposed, so they are not used. There is no exchange rate between kinds of payment, because no rule gives one.

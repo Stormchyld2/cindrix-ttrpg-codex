@@ -42,7 +42,11 @@ describe("navigation", () => {
     for (const id of ["dashboard", "library", "campaign", "maps"]) { nav.go(id); await Promise.resolve(); expect(screen.getByTestId("main-status").textContent).not.toContain("Blackbox"); }
     await fireEvent.click(screen.getByTestId("nav-group-economy"));
     await fireEvent.click(screen.getByTestId("nav-finance"));
+    expect(screen.getByTestId("main-status").textContent).not.toContain("Blackbox rules");
+    expect(screen.getByTestId("accounts")).toBeTruthy();
+    campaign.update({ game: "blackbox" }); await Promise.resolve();
     expect(screen.getByTestId("main-status").textContent).toContain("Blackbox rules");
+    expect(screen.queryByTestId("accounts")).toBeNull();
   });
 });
 

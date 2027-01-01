@@ -580,6 +580,19 @@ try {
     assert(!cut.length, `nothing is cut off sideways in the GM Screen at ${w} ${cut.join(" | ")}`);
     await app.shot(`11-gm-screen-${w}`);
   }
+  // On paper: every word of the panes, on pages that hold what is on them.
+  const words = `const words = (e) => { const c = e.cloneNode(true); for (const t of c.querySelectorAll("thead, .top, .foot, button, .cx-badge")) t.remove(); return c.textContent.replace(/\\s+/g, "").length; };`;
+  const onScreen = await app.js(`${words} return [...document.querySelectorAll('[data-pane] .reader .body')].reduce((n, e) => n + words(e), 0)`);
+  await app.click(T("board-print"));
+  for (const [paper, cols, direction] of [["letter", "2", "tall"], ["a4", "3", "wide"], ["letter", "1", "tall"]]) {
+    for (const [id, v] of [["print-paper", paper], ["print-columns", cols], ["print-direction", direction]]) await app.js(`const e = document.querySelector('[data-testid="${id}"]'); e.value = arguments[0]; e.dispatchEvent(new Event("change", { bubbles: true }))`, v);
+    await sleep(700);
+    const r = await app.until("the pages", `${words} const d = document.querySelector('${T("print-frame")}')?.contentDocument; const p = d && [...d.querySelectorAll(".page")]; if (!p?.length || !/page/.test(document.querySelector('${T("print-pages")}')?.textContent)) return null;
+      return { pages: p.length, size: [p[0].offsetWidth, p[0].offsetHeight], words: p.reduce((n, e) => n + words(e), 0), over: [...d.querySelectorAll(".col")].filter((c) => c.scrollHeight > c.clientHeight + 1 || c.scrollWidth > c.clientWidth + 1).length, said: !!document.querySelector('${T("print-cut")}'), long: document.querySelector('${T("print-long")}')?.textContent }`);
+    await app.shot(`16-print-${paper}-${cols}`);
+    assert(r.words === onScreen && (r.over === 0) === !r.said, `the GM Screen on ${paper} ${direction}, ${cols} columns: ${r.pages} pages of ${r.size.join(" by ")}, ${r.words} of ${onScreen} letters, ${r.over} columns cut off${r.long ? `. ${r.long}` : ""}`);
+  }
+  await app.js(`document.querySelector('[role="dialog"] [aria-label="Close"], dialog [aria-label="Close"]').click()`);
   const main = await call("GET", `${app.session}/window`);
   await app.click(`${T("pane-rules")} ${T("pane-undock")}`);
   let other;

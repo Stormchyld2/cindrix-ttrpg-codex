@@ -170,7 +170,9 @@ export class Board {
     this.active = this.file.active_layout; this.names = Object.keys(layouts); this.changed = true;
     this.save();
   }
-  reset() { this.set(this.start()); }
+  reset() { this.set({ ...this.start(), ...(this.layout.print ? { print: this.layout.print } : {}) }); }
+  /** How the screen goes on paper is part of the arrangement, so a saved screen brings its own. */
+  arrangePrint(print: object) { this.set({ ...this.layout, print }); }
 
   // Panes.
   private at(id: string): [number, number] | null {

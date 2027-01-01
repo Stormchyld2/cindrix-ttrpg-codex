@@ -8,10 +8,11 @@
   import { fullscreen } from "../lib/fullscreen.svelte";
   import { nav } from "../lib/nav.svelte";
   import { openPaneWindow, type PaneWindow } from "../lib/paneWindow";
-  import { printSheet } from "../lib/printSheet";
+  import type { Part } from "../lib/screenPrint";
   import { ui } from "../lib/ui.svelte";
   import AddPane from "./AddPane.svelte";
   import BoardPane from "./BoardPane.svelte";
+  import ScreenPrint from "./ScreenPrint.svelte";
   import "@cindrix/studio/studio.css";
 
   let { onReference }: { onReference?: () => void } = $props();
@@ -19,6 +20,8 @@
   let name = $state("");
   let naming = $state(false);
   let note = $state("");
+  let printing = $state.raw<Part[] | null>(null);
+  const edition = $derived(library.vault?.library ? [library.vault.library.title, library.vault.library.foundationVersion ?? library.vault.library.declaredVersion].filter(Boolean).join(" ") : "");
   let root = $state<HTMLElement>();
   let windows = $state.raw<Record<string, PaneWindow>>({});
   const columns = $derived(board.layout.columns);
@@ -86,17 +89,18 @@
   async function leave() { await fullscreen.exit(); nav.go("campaign"); }
   function print() {
     // What the panes show now: the same text, in the same order.
-    const parts = columns.flatMap((c) => c.panes).filter((p) => seen(p) && !p.folded && (p.kind === "rules" || p.kind === "page")).flatMap((p) => {
+    const parts: Part[] = columns.flatMap((c) => c.panes).filter((p) => seen(p) && !p.folded && (p.kind === "rules" || p.kind === "page")).flatMap((p) => {
       const body = root?.querySelector(`[data-pane="${p.id}"] .reader .body`);
       if (!body) return [];
       const copy = body.cloneNode(true) as HTMLElement;
       copy.querySelectorAll("[id]").forEach((n) => n.removeAttribute("id"));
+      copy.querySelectorAll(".cx-badge").forEach((n) => n.remove());
       copy.querySelectorAll(".stacked").forEach((n) => n.classList.remove("stacked"));
-      const h = document.createElement("h2"); h.textContent = p.title;
-      return [`<section>${h.outerHTML}${copy.innerHTML}</section>`];
+      return [{ title: p.title, html: copy.innerHTML, source: p.path ?? "" }];
     });
     if (!parts.length) { note = "There are no open rules or pages to print."; return; }
-    printSheet("GM Screen", parts.join(""));
+    note = "";
+    printing = parts;
   }
 </script>
 
@@ -123,7 +127,7 @@
       <button type="button" class="btn icon" title="Maps" aria-label="Maps" onclick={() => ui.openMaps()}><MapIcon size={16} aria-hidden="true" /></button>
       <button type="button" class="btn icon" title="Cast to a second display" aria-label="Cast" onclick={() => ui.openCast()}><MonitorPlay size={16} aria-hidden="true" /></button>
       <button type="button" class="btn icon" title="Dice tray" aria-label="Dice tray" onclick={() => ui.openDice()}><Dices size={16} aria-hidden="true" /></button>
-      <button type="button" class="btn icon" title="Print the open rules" aria-label="Print the open rules" onclick={print}><Printer size={16} aria-hidden="true" /></button>
+      <button type="button" class="btn icon" title="Print the open rules" aria-label="Print the open rules" data-testid="board-print" onclick={print}><Printer size={16} aria-hidden="true" /></button>
     {/if}
     <button type="button" class="btn" aria-pressed={board.forPlayers} data-testid="board-players" onclick={() => { board.forPlayers = !board.forPlayers; }}>{#if board.forPlayers}<EyeOff size={15} aria-hidden="true" /> Back to the GM's view{:else}<Eye size={15} aria-hidden="true" /> Players' view{/if}</button>
     <button type="button" class="btn icon" aria-pressed={fullscreen.active} aria-label={fullscreen.active ? "Exit fullscreen" : "Fullscreen"} title={fullscreen.active ? "Exit fullscreen" : "Fullscreen"} onclick={() => fullscreen.toggle()}>{#if fullscreen.active}<Minimize size={16} aria-hidden="true" />{:else}<Maximize size={16} aria-hidden="true" />{/if}</button>
@@ -149,6 +153,7 @@
     {/each}
   </main>
 </div>
+{#if printing}<ScreenPrint parts={printing} head={campaign.value.name || "GM Screen"} version={edition} onClose={() => (printing = null)} />{/if}
 {#if adding}<AddPane onClose={() => (adding = false)} />{/if}
 
 <style>

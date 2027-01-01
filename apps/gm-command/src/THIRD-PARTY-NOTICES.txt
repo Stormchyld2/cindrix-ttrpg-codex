@@ -1,7 +1,7 @@
 THIRD-PARTY NOTICES
 
 Cindrix Codex includes the software and material below, each under its own licence.
-Dependencies f3a5263984ffbd3989b565e0
+Dependencies 17e17071eea8c7a58c0af2b4
 
 ==============================================================================
 TAKEN INTO THIS PROGRAM

@@ -29,11 +29,16 @@
   // What was shown last, once the tables are known.
   let from = "";
   $effect(() => {
-    const mark = `${library.vault?.id ?? ""} ${studio.open?.id ?? ""}`, list = all;
+    const mark = library.vault?.id ?? "", list = all;
     if (!list.length) return;
     untrack(() => {
       const c = tables.choice(id);
-      if (mark !== from) { from = mark; category = c && (folders.includes(c.category) || c.category === ROLLS) ? c.category : ""; key = (c && tables.again(c)?.key) || ""; }
+      if (mark !== from) {
+        const back = c ? tables.again(c) : null;
+        // The tables of one source can be known before the other's: wait for the one that was shown.
+        if (c && !back && tables.loading) return;
+        from = mark; category = c && (folders.includes(c.category) || c.category === ROLLS) ? c.category : ""; key = back?.key ?? "";
+      }
       // The file changed: the same table may have another number now.
       else if (key && c) key = tables.again(c)?.key ?? "";
     });

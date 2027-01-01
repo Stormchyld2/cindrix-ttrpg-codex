@@ -107,3 +107,20 @@ Windows run of `546a310` (Finance and Marketplace, corrected backup test): passe
 | Who may see a page | `vitest` in `packages/studio`; `cargo test --lib export` | passed |
 | Codex app | whole suite in two halves | 335 passed |
 | Built program, debug, Linux, with the new steps and the second game | `scripts/e2e.mjs` | passed. Found by it: the new search command had no permission in the program, and two copies of the quick build table in the Foundation stopped the creature screen. Both corrected |
+
+## 2027-01-01: GM Screen restoration and redesign
+
+Directive: [GM Screen directive](decisions/2027-01-01-gm-screen-directive.md). Design: [GM Screen design](design/GM-SCREEN.md).
+
+| What | Checks run | Result |
+|---|---|---|
+| Vault service lists every table in force; a change found while reading a document is now reported to every listener | `cargo test` in `crates/codex-vault` with the real Foundation | 42 unit, 5, 19 passed (a new test covers the report). The real Foundation has 1,098 tables in force, 973 with optional modules off |
+| Codex app, the new clock, trackers, fight and tool logic and every suite that the new default screen changed | `vitest` in `apps/gm-command` | 359 passed in 29 files |
+| Other packages | `vitest` in characters, library-ui, shared-ui and the boundary and third-party checks | 16, 10 and 3 passed; both checks passed |
+| Type checks | `svelte-check` | 0 errors |
+| Built program, debug, Linux, real Foundation: four columns, tray, highlight, tables and rolls, party and order by pointer and by finger, health written to the record, encounter, log, floating tools, countdowns in separate time domains, the game's own calendar, arranging, restart | `scripts/e2e.mjs` | passed |
+| Built program, a second game (`lantern-roads`): its rules in the tray, a rule and a table written into its file while the program runs | `scripts/e2e.mjs` | passed |
+
+**Faults found by using the program, now fixed:** a table added to a file was not heard by the Tables pane (a reading of a changed file took the change in without telling anyone); the open table was forgotten after a restart when one source of tables loaded before the other; the Maps list cut off sideways in a floating tool; the log lost its writing line after a pane was resized; names broke badly in a narrow Party pane.
+
+Not tested: a real touch screen (pointer events of type touch are used), the system's print window and file choosers, Dev Lab with a real model.

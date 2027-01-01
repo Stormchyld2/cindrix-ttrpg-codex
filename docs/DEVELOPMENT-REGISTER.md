@@ -180,6 +180,25 @@ Known:
 - A pane's own window shares the main window's origin. On Windows a program command sent from it is answered, on Linux it is refused. It was first tested as if it were a boundary; it is not one, because such a window can always reach the one that opened it. What is tested now is what protects it: no code but the program's can run in it, and it cannot be sent to an address.
 - The example campaign is written for the fifth edition of another game and says so. Its numbers are not Cindrix rules.
 
+### Increment: GM Screen restoration and redesign (2027-01-01)
+
+Directive: [decisions/2027-01-01-gm-screen-directive.md](decisions/2027-01-01-gm-screen-directive.md). Design and restoration audit: [design/GM-SCREEN.md](design/GM-SCREEN.md). Evidence: [Development Log](DEVELOPMENT-LOG.md).
+
+| Requirement | Status |
+|---|---|
+| Four default columns between toolbar and compact footer | implemented; verified in a built application (Linux, 1024 to 1920 px) |
+| Mechanical Reference Tray, read from the vault service, blue highlight for 3 s, places kept across restarts | implemented; verified in a built application |
+| Party & Initiative from the character records, order by the GM, no mandatory turn | unit tested; verified with pointer and finger |
+| Encounters, Adventure Progression, Session Log (typewriter following, return button) | unit tested; verified in a built application |
+| Tables: every table in force, roll only where the table says how | integration tested on the real Foundation; verified in a built application |
+| Floating tools (Check, Damage, Resources, NPC, Location, Maps, Notes, Cast, Sounds, Calendar, Countdowns) | verified in a built application, five at once |
+| Campaign clock, countdowns in separate time domains, session timer, real clock | unit tested; verified in a built application including a restart |
+| Layout customization, named layouts, undock, print, players' view | earlier features kept; verified again |
+| Works with another game's library and with changes to source files while running | verified in a built application (`lantern-roads`) |
+| Windows | not yet run for this increment |
+
+Open: where Clues, Objectives & Secrets belongs (built as a tab of Adventure Progression); Finance and Marketplace navigation; Game Builder specification; final brand mark.
+
 ### Increment: Blackbox's tools for every game
 
 | What | Status |

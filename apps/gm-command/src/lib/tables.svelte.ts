@@ -36,8 +36,11 @@ export interface Choice { category: string; path: string; anchor: string; nth: n
 class Tables {
   private found = $state.raw<{ library: Table[]; campaign: Table[] }>({ library: [], campaign: [] });
   problem = $state("");
+  /** A source is being asked for its tables. */
+  loading = $state(false);
   /** In use: without optional parts that are off and, in the players' view, without what is for the GM. */
   readonly list = $derived([...this.found.library, ...this.found.campaign].filter((t) => inUse(t, context.modules) && (!board.forPlayers || t.class.audience === "Shared" || t.class.audience === "Player")));
+  private pending = 0;
   private read: Record<Source, string> = { library: "", campaign: "" };
   /** Ask again after the files changed. */
   async refresh(source: Source) {
@@ -45,13 +48,15 @@ class Tables {
     if (mark === this.read[source]) return;
     this.read[source] = mark;
     if (!v) { this.found = { ...this.found, [source]: [] }; return; }
+    this.pending++; this.loading = true;
     try {
       const list = named(await from.client!.tableList(v.id), source);
       if (this.read[source] === mark) { this.found = { ...this.found, [source]: list }; this.problem = ""; }
     } catch (e) { this.problem = String((e as { message?: unknown })?.message ?? e); this.read[source] = ""; }
+    finally { this.loading = --this.pending > 0; }
   }
   // What each pane last showed, for each library.
-  private place(pane: string) { return `${library.vault?.library?.id ?? library.vault?.id ?? ""}/${studio.open?.id ?? ""}/${pane}`; }
+  private place(pane: string) { return `${library.vault?.library?.id ?? library.vault?.id ?? ""}/${pane}`; }
   choice(pane: string): Choice | null { return readJson<Record<string, Choice>>(KEY)?.[this.place(pane)] ?? null; }
   keep(pane: string, c: Choice) { const k = this.place(pane), all = Object.entries(readJson<Record<string, Choice>>(KEY) ?? {}).filter(([x]) => x !== k).slice(-99); writeJson(KEY, { ...Object.fromEntries(all), [k]: c }); }
   /** The same table after its file changed: by its heading and columns, and by its number only when nothing else can tell. */

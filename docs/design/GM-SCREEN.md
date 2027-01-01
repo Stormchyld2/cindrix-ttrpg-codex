@@ -45,7 +45,7 @@ The text is the campaign's own session record ("What happened"), the same one th
 
 ## 7. Tables
 
-Every table in force in the open library, found by the vault service. Categories are the library's own folders and documents. The table shown is the one in the rendered page, whole. A table that is too wide for the column becomes one block for each row, and can be opened large in a floating window.
+Every table in force in the open library, found by the vault service. Categories are the library's own folders and documents. The table shown is the one in the rendered page, whole. A table wider than the column is shown so that nothing is cut off sideways (checked on six of the widest tables of the Foundation), and can be opened large in a floating window.
 
 **When a table is rolled.** Its first heading must name a die and its rows must answer every result of that die once and in order. Only then is there a Roll button, and the result is highlighted. Any other table is for reading. A table that mentions a die for another reason never becomes a procedure.
 
@@ -90,6 +90,8 @@ The original is `Stormchyld2/Blackbox-GM-Command` (read only). "Earlier Codex sc
 | Panes, undocking, named layouts, players' view | Added by Codex | Kept |
 | Era selector | Removed by the owner on 2026-12-31 | Stays removed |
 | Blackbox's fixed reference columns | Present for Blackbox campaigns | Kept, in the Layouts menu |
+
+Also restored in this increment: the older encounter tracker (Campaign, Encounters) now shows the same order and the same health as the Party & Initiative pane, and its round advance also moves the round-based countdowns.
 
 ## 11. Superseded decisions
 

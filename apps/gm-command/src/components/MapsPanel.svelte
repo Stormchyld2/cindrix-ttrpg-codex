@@ -425,13 +425,16 @@
   .mp { display: grid; grid-template-columns: 210px minmax(0, 1fr); gap: var(--space-3); align-items: start; }
   .mp--compact { grid-template-columns: 160px minmax(0, 1fr); }
   @media (max-width: 760px) { .mp { grid-template-columns: 1fr; } }
-  .ml { display: grid; gap: 8px; }
+  .ml { display: grid; gap: 8px; min-width: 0; grid-template-columns: minmax(0, 1fr); }
+  .ml :global(input:not([type="checkbox"])), .ml :global(select) { min-width: 0; max-width: 100%; box-sizing: border-box; }
+  .ml :global(.ml__era) { flex-wrap: wrap; }
   .ml ul { margin: 0; padding: 0; list-style: none; }
-  .ml__list { display: grid; gap: 2px; }
+  .ml__list { display: grid; gap: 2px; min-width: 0; overflow: hidden; }
+  .ml__item { box-sizing: border-box; min-width: 0; }
   .ml__item { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 6px; padding: 6px 8px; border: 1px solid transparent; border-radius: var(--radius-s); background: transparent; color: var(--color-text); font-size: var(--text-sm); text-align: left; cursor: pointer; }
   .ml__item:hover { background: var(--color-panel-raised); }
   .ml__item--on { border-color: var(--accent); background: var(--accent-soft); }
-  .ml__name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ml__name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .ml__badge { flex: none; padding: 0 6px; border: 1px solid var(--color-line); border-radius: 999px; color: var(--color-text-muted); font-size: var(--text-xs); }
   .ml__badge--on { color: var(--color-text); border-color: var(--accent); }
   .ml__search, .ml select, .mw__head select, .tagin { padding: 5px 8px; border: 1px solid var(--color-line); border-radius: var(--radius-s); background: var(--color-bg); color: var(--color-text); font-size: var(--text-sm); }

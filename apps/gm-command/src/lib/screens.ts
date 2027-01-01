@@ -1,6 +1,6 @@
 /** Every screen of the application, registered in one place. The navigation, the title bar and the Dashboard read this. */
 import type { Screen } from "@cindrix/services";
-import { Blocks, BookOpen, BookOpenCheck, BrainCircuit, ChartLine, FileCheck2, FlaskConical, History, MessageCircleQuestion, Swords, ClipboardList, Compass, FileText, FolderKanban, Globe2, Landmark, LayoutDashboard, Map as MapIcon, MonitorCog, Music, NotebookText, PenLine, ShoppingCart, UserPlus, Users } from "lucide-svelte";
+import { Blocks, Hammer, BookOpen, BookOpenCheck, BrainCircuit, ChartLine, FileCheck2, FlaskConical, History, MessageCircleQuestion, Swords, ClipboardList, Compass, FileText, FolderKanban, Globe2, Landmark, LayoutDashboard, Map as MapIcon, MonitorCog, Music, NotebookText, PenLine, ShoppingCart, UserPlus, Users } from "lucide-svelte";
 import type { Component } from "svelte";
 import AdventuresView from "../components/AdventuresView.svelte";
 import CampaignNotesView from "../components/CampaignNotesView.svelte";
@@ -12,6 +12,7 @@ import PeopleView from "../components/PeopleView.svelte";
 import Dashboard from "../components/Dashboard.svelte";
 import AccountsView from "../components/AccountsView.svelte";
 import SheetsView from "../components/SheetsView.svelte";
+import GameBuilderView from "../components/GameBuilderView.svelte";
 import GmScreen from "../components/GmScreen.svelte";
 import MapsView from "../components/MapsView.svelte";
 import ShopView from "../components/ShopView.svelte";
@@ -29,6 +30,7 @@ import { status } from "./status.svelte";
 
 export const GROUPS = [
   { id: "rules", label: "Rules" },
+  { id: "game", label: "Game Builder" },
   { id: "campaign", label: "Campaigns" },
   { id: "writing", label: "World and Writing" },
   { id: "characters", label: "Characters" },
@@ -43,6 +45,7 @@ const screens = [
   studio({ id: "dashboard", label: "Dashboard", icon: LayoutDashboard, view: Dashboard, order: 0, capability: "dashboard" }),
   studio({ id: "library", group: "rules", label: "Rules Library", icon: BookOpen, view: RulesLibrary, order: 10, capability: "rules-library" }),
   studio({ id: "modules", group: "rules", label: "Modules & Extensions", icon: Blocks, view: ModulesView, order: 11, capability: "rules-library" }),
+  studio({ id: "game-builder", group: "game", label: "Game Builder", icon: Hammer, view: GameBuilderView, order: 12, capability: "worldbuilding-wiki" }),
   studio({ id: "campaigns", group: "campaign", label: "Campaigns", icon: FolderKanban, view: CampaignsView, order: 19, capability: "campaign" }),
   studio({ id: "campaign", group: "campaign", label: "Campaign Records", icon: ClipboardList, view: CampaignView, order: 20, capability: "campaign", title: () => campaign.value.name || "Campaign Records" }),
   studio({ id: "gm-screen", group: "campaign", label: "GM Screen", icon: MonitorCog, view: GmScreen, order: 21, capability: "gm-screen" }),

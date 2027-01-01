@@ -7,3 +7,4 @@ export { default as Outline } from "./Outline.svelte";
 export { default as Soundboard } from "./Soundboard.svelte";
 export { padTags } from "./soundEngine.svelte";
 export type { SoundboardBoard } from "./soundState.svelte";
+export { default as GameBuilder } from "./GameBuilder.svelte";

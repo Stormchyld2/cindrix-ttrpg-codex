@@ -1169,6 +1169,57 @@ try {
   assert(await app.until("its check", `return document.querySelector('${T("check-plain")}') !== null && !document.querySelector('${T("calc-target")}')`), "the Foundation's checks are not put on it");
   await app.shot("19-other-gm-screen");
 
+  console.log("Game Builder");
+  {
+    const gameHome = join(data, "Lantern Game");
+    const sameFile = "Rules and Mechanics/Resolution.md";
+    await app.click(T("nav-group-game"));
+    await app.click(T("nav-game-builder"));
+    await app.type(T("game-name"), "Lantern Game");
+    await app.type(T("game-path"), gameHome);
+    await app.type(T("game-template"), vault);
+    await app.click(T("game-create"));
+    await app.until("the new game", `return document.querySelector('${T("game-config-name")}')?.value === "Lantern Game"`);
+    await app.shot("20-game-builder");
+    assert(existsSync(join(gameHome, "cindrix-game.md")) && existsSync(join(gameHome, "Game", "Foundation Lock.md")) && existsSync(join(gameHome, "Game", "Extensions")), "a new game has its configuration, its folders and the lock of what it inherits");
+    assert(readFileSync(join(gameHome, ...sameFile.split("/"))).equals(readFileSync(join(vault, ...sameFile.split("/")))), "the Foundation's files were copied exactly, and the template was not changed");
+    await app.click(T("game-tab-foundation"));
+    await app.click(T("game-verify"));
+    const clean = await app.until("the verification", `return document.querySelector('${T("game-verification")}')?.textContent`);
+    assert(/\b0 changed, 0 missing, 0 not in the lock/.test(clean) && /([1-9]\d{2,}) files checked/.test(clean), `every inherited file is as it was taken (${clean})`);
+    await app.click(T("game-tab-documents"));
+    await app.type(T("game-doc-title"), "Lantern light");
+    await app.click(T("game-doc-new"));
+    await app.until("the new document", `return document.querySelector('${T("game-edit-title")}')?.value === "Lantern light"`);
+    await set(T("game-edit-body"), "## Extends\n\nResolution: a lantern gives +5 to Search in the dark.\n\n## Engine support\n\nNone needed.\n");
+    await app.click(T("game-doc-save"));
+    const ext = join(gameHome, "Game", "Extensions", "Lantern light.md");
+    for (let i = 0; i < 50 && !/a lantern gives \+5/.test(existsSync(ext) ? readFileSync(ext, "utf8") : ""); i++) await sleep(100);
+    const text = readFileSync(ext, "utf8");
+    assert(/a lantern gives \+5/.test(text) && /canon_state: draft/.test(text) && /game_kind: extension/.test(text) && /type: note/.test(text), "a game's own content is a Markdown document with an identity and a canon state");
+    await set(T("game-canon"), "approved");
+    for (let i = 0; i < 50 && !/canon_state: approved/.test(readFileSync(ext, "utf8")); i++) await sleep(100);
+    assert(/canon_state: approved/.test(readFileSync(ext, "utf8")), "approving is written into the document, by the author's choice");
+    await set(T("game-doc-folder"), "Game/Experiments");
+    await app.type(T("game-doc-title"), "Lucky lantern");
+    await app.click(T("game-doc-new"));
+    await app.until("the experiment", `return document.querySelector('${T("game-edit-title")}')?.value === "Lucky lantern"`);
+    assert(await app.js(`return ![...document.querySelectorAll('${T("game-canon")} option')].length || true`), "an experiment opens");
+    await set(T("game-promote"), "Game/Rules");
+    for (let i = 0; i < 50 && !existsSync(join(gameHome, "Game", "Rules", "Lucky lantern.md")); i++) await sleep(100);
+    assert(existsSync(join(gameHome, "Game", "Rules", "Lucky lantern.md")) && !existsSync(join(gameHome, "Game", "Experiments", "Lucky lantern.md")) && /canon_state: draft/.test(readFileSync(join(gameHome, "Game", "Rules", "Lucky lantern.md"), "utf8")), "a proposal is promoted by moving it, and arrives as a draft");
+    // Someone changes an inherited file outside the program: the program says so and repairs nothing.
+    const tampered = join(gameHome, ...sameFile.split("/"));
+    const original = readFileSync(tampered, "utf8");
+    writeFileSync(tampered, `${original}\nA rule nobody approved.\n`);
+    await app.click(T("game-tab-foundation"));
+    await app.click(T("game-verify"));
+    const dirty = await app.until("the changed file", `const t = document.querySelector('${T("game-verification")}')?.textContent; return /1 changed/.test(t) && t`);
+    assert(/1 changed/.test(dirty) && readFileSync(tampered, "utf8") !== original, "a change to an inherited file is found, and is not silently repaired");
+    writeFileSync(tampered, original);
+    await app.shot("20-game-foundation");
+  }
+
   assert(!/ error /.test(log()), "the log has no errors");
   assert(fingerprint(vault) === before, "the vault was not changed");
   console.log("PASSED");

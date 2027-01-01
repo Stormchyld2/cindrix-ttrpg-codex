@@ -124,3 +124,13 @@ Directive: [GM Screen directive](decisions/2027-01-01-gm-screen-directive.md). D
 **Faults found by using the program, now fixed:** a table added to a file was not heard by the Tables pane (a reading of a changed file took the change in without telling anyone); the open table was forgotten after a restart when one source of tables loaded before the other; the Maps list cut off sideways in a floating tool; the log lost its writing line after a pane was resized; names broke badly in a narrow Party pane.
 
 Not tested: a real touch screen (pointer events of type touch are used), the system's print window and file choosers, Dev Lab with a real model.
+
+## 2027-01-01: paper-first remediation (Packages A to C in progress)
+
+Directive: [Paper-first remediation](decisions/2027-01-01-paper-first-directive.md). Audit and design: [Paper-first audit](design/PAPER-FIRST-AUDIT.md). Correction draft: [BCR-0005](amf/BCR-0005-draft.json).
+
+| What | Checks run | Result |
+|---|---|---|
+| Character documents service in Rust (list, save with hash check, trash, legacy file) | `cargo test --lib` in `crates/codex-projects` | 496 passed |
+| Markdown contract and studio: unfinished characters from the Campaign Builder, same-document completion, external change, conflict, membership, migration, Markdown import | `vitest` in `packages/characters` | 28 passed |
+| Codex app with the new host, party membership and lookups | `vitest` and `svelte-check` in `apps/gm-command` | 359 passed, 0 errors |

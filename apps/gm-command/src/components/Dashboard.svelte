@@ -3,7 +3,7 @@
   import { BookOpen, ClipboardList, Dices, FlaskConical, FolderOpen, LayoutDashboard, Music, NotebookPen, PenTool } from "lucide-svelte";
   import { notices } from "@cindrix/services";
   import { campaign } from "../lib/campaign.svelte";
-  import { context, extensions, library, studio, devLab as lab } from "../lib/context";
+  import { context, extensions, library, people, studio, devLab as lab } from "../lib/context";
   import { eraInfo } from "../lib/era";
   import { nav } from "../lib/nav.svelte";
   import { SECTIONS } from "../lib/sections";
@@ -31,7 +31,8 @@
     <h2 id="d-campaign"><ClipboardList size={16} aria-hidden="true" /> Campaign</h2>
     {#if studio.current}<p data-testid="dash-project">Folder: <strong>{studio.current.name}</strong> · {count(studio.documents.documents.length, "page")}{#if studio.summary} · {count(studio.summary.sessions_planned, "session plan")}{/if}</p>{/if}
     <p class="big" data-testid="dash-campaign">{c.name || "Unnamed campaign"}</p>
-    <p>{c.game === "blackbox" ? eraInfo(c.era).full : "Any game"} · {count(c.sessions.length, "session")} · {count(c.pcs.length, "party member")} · {count(c.npcs.length, "NPC")}</p>
+    <p data-testid="dash-counts">{c.game === "blackbox" ? eraInfo(c.era).full : studio.summary?.ruleset ? `${studio.summary.ruleset}${studio.summary.edition ? `, ${studio.summary.edition}` : ""}` : "Any game"} · {count(c.sessions.length + (studio.summary?.sessions_logged ?? 0), "session")} · {count(people.ready && studio.open ? people.list.filter((x) => x.kind === "player" && people.member(x.id)).length : c.pcs.length, "party member")} · {count(Math.max(c.npcs.length, studio.summary?.npcs ?? 0), "NPC")}</p>
+    {#if studio.summary?.premise}<p class="muted" data-testid="dash-premise">{studio.summary.premise}</p>{/if}
     <div class="actions">
       <button type="button" class="primary" data-testid="dash-open-campaign" onclick={() => section("overview")}>Open campaign</button>
       {#each SECTIONS.filter((s) => s.id === "prep" || s.id === "sessions") as s (s.id)}<button type="button" onclick={() => section(s.id)}>{s.title}</button>{/each}

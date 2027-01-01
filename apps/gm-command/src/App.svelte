@@ -48,6 +48,19 @@
     untrack(() => { void people.refresh(); void people.reload(); });
   });
 
+  // A campaign made in the Campaign Builder shows what it was given: premise, start date and where it begins.
+  $effect(() => {
+    const s = studio.summary;
+    if (!s || !studio.open) return;
+    untrack(() => {
+      const v = campaign.value, patch: Partial<typeof v> = {};
+      if (!v.premise && s.premise) patch.premise = s.premise;
+      if (!v.startDate && s.start_date) patch.startDate = s.start_date;
+      if (!v.location && s.starting_location) patch.location = s.starting_location;
+      if (Object.keys(patch).length) campaign.update(patch);
+    });
+  });
+
   function onKeydown(event: KeyboardEvent) {
     if (event.key === "Escape") {
       // Dialogs and the tray handle Escape from inside first; this catches

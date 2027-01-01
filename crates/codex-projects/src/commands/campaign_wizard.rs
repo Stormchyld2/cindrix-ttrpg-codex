@@ -35,6 +35,22 @@ pub struct CampaignDashboardSummary {
     pub npcs: usize,
     pub world_entries: usize,
     pub latest_session_plan: Option<String>,
+    /// What the Campaign Builder wrote into the overview and the locations: read back, never guessed.
+    pub premise: String,
+    pub start_date: String,
+    pub starting_location: String,
+    pub player_characters: usize,
+}
+
+/// The text under a `## Heading` of a document body, up to the next heading.
+fn section_text(body: &str, heading: &str) -> String {
+    let mut on = false;
+    let mut out = Vec::new();
+    for line in body.lines() {
+        if let Some(h) = line.strip_prefix("## ") { if on { break; } on = h.trim().eq_ignore_ascii_case(heading); continue; }
+        if on { out.push(line); }
+    }
+    out.join("\n").trim().to_string()
 }
 
 fn markdown_files(root: &std::path::Path, folder: &str) -> Result<Vec<std::path::PathBuf>, String> {
@@ -64,7 +80,21 @@ pub fn get_campaign_dashboard_summary(
     let latest_session_plan = plans.last()
         .and_then(|p| p.file_stem().and_then(|s| s.to_str()))
         .map(str::to_string);
+    let overview = crate::document::service::read_document(&root, std::path::Path::new(campaign_wizard::OVERVIEW_PATH)).ok();
+    let meta_text = |d: &crate::document::service::CatalystDocument, k: &str| d.metadata.get(k).and_then(|v| v.as_str()).unwrap_or("").to_string();
+    let mut starting_location = String::new();
+    for f in markdown_files(&root, "Worldbuilding/Settlements & Locations")? {
+        let Ok(rel) = f.strip_prefix(&root) else { continue };
+        if let Ok(d) = crate::document::service::read_document(&root, rel) {
+            if d.metadata.get("starting_location").and_then(|v| v.as_bool()) == Some(true) { starting_location = d.title.clone().unwrap_or_else(|| f.file_stem().and_then(|s| s.to_str()).unwrap_or("").to_string()); break; }
+        }
+    }
+    let player_characters = markdown_files(&root, "Characters/Player Characters")?.iter().filter(|p| !p.file_name().and_then(|n| n.to_str()).is_some_and(|n| n.eq_ignore_ascii_case("README.md"))).count();
     Ok(CampaignDashboardSummary {
+        premise: overview.as_ref().map(|d| section_text(&d.body, "Campaign Summary")).unwrap_or_default(),
+        start_date: overview.as_ref().map(|d| meta_text(d, "start_date")).unwrap_or_default(),
+        starting_location,
+        player_characters,
         ruleset: campaign.rules.custom_system_name
             .filter(|s| !s.trim().is_empty())
             .unwrap_or_else(|| campaign.rules.pack_id.clone()),

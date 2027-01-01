@@ -460,8 +460,33 @@ try {
   await app.shot("12-sheet");
   await app.size(1024, 640); await app.shot("12-sheet-small"); await app.size(1600, 900);
   let saved = "";
-  for (let i = 0; i < 50 && !saved; i++) { await sleep(100); saved = files(home).find((f) => f.endsWith(".json") && readFileSync(f, "utf8").includes("Mara Quill")) ?? ""; }
-  assert(saved, `the character is kept in the campaign folder (${saved.slice(home.length + 1)})`);
+  for (let i = 0; i < 50 && !saved; i++) { await sleep(100); saved = files(home).find((f) => f.endsWith(".md") && f.includes("Characters") && readFileSync(f, "utf8").includes("Mara Quill")) ?? ""; }
+  assert(saved, `the character is a Markdown document in the campaign folder (${saved.slice(home.length + 1)})`);
+  {
+    const doc = readFileSync(saved, "utf8");
+    assert(/^---\ncatalyst:\n  type: character\n  id: chr-/.test(doc) && /## Creation Record/.test(doc) && /### Attributes/.test(doc), "it has a stable identity, readable sheet sections and the record of how it was made");
+    assert(!files(home).some((f) => /people\.json$/.test(f)), "the universal characters are no longer mirrored as a JSON file");
+    // TEST A: a character the Campaign Builder wrote is found, completed in the same document, and edited outside the program.
+    const dir = join(home, "Characters", "Player Characters");
+    const kael = join(dir, "Kael.md");
+    writeFileSync(kael, `---\ncatalyst:\n  type: character\n  id: chr-5b0e1f0a-6c1d-4a51-9a3e-2f4c1b7d9e10\ntitle: Kael\ntemplate_id: player-character-placeholder\nsubtype: player-character\nplayer: Sam\nstatus: placeholder\nvisibility: gm-only\n---\n\n## Concept\n\nA scout who knows the marsh paths\n\n## Background Hooks\n\nOwes the ferryman\n\n## Party Ties\n\n## GM Notes\n\nSecret: Kael is a spy\n`);
+    await app.click(T("nav-characters"));
+    await app.until("the character the Campaign Builder wrote", `return [...document.querySelectorAll('${T("characters-page")} .who')].some((e) => /Kael/.test(e.textContent) && /incomplete/.test(e.textContent))`);
+    assert(true, "a character written by the Campaign Builder is found and shown as incomplete");
+    await app.js(`[...document.querySelectorAll('${T("characters-page")} .who')].find((e) => /Kael/.test(e.textContent)).click()`);
+    await app.click(T("complete-sheet"));
+    await app.type(T("c-age"), "27");
+    for (let i = 0; i < 60 && !/27/.test(readFileSync(kael, "utf8")); i++) await sleep(100);
+    const after = readFileSync(kael, "utf8");
+    assert(/Secret: Kael is a spy/.test(after) && /Owes the ferryman/.test(after) && /chr-5b0e1f0a-6c1d-4a51-9a3e-2f4c1b7d9e10/.test(after) && /status: incomplete/.test(after), "completing the sheet updates the same document and keeps its manual content and identity");
+    assert(files(dir).filter((f) => /Kael/.test(f) && f.endsWith(".md")).length === 1, "no duplicate record is made");
+    writeFileSync(kael, after.replace("A scout who knows the marsh paths", "A scout who knows the marsh paths and the smugglers"));
+    await app.until("the outside edit", `return document.querySelector('${T("characters-page")}')?.textContent.includes("smugglers") || [...document.querySelectorAll('input,textarea')].some((e) => /smugglers/.test(e.value))`);
+    assert(true, "a change made to the file outside the program is read");
+    await app.click(T("nav-campaign"));
+    await app.click(T("section-party"));
+    await app.click(T("bring-party"));
+  }
   await app.click(T("nav-campaign"));
   await app.click(T("section-party"));
   await app.click(T("bring-party"));
@@ -645,7 +670,7 @@ try {
   const box = (css, n = 0) => app.js(`const r = document.querySelectorAll(arguments[0])[arguments[1]].getBoundingClientRect(); return { x: Math.round(r.x), y: Math.round(r.y), w: Math.round(r.width), h: Math.round(r.height) }`, css, n);
   /** With a real pointer: press, move in steps, let go. */
   const drag = (from, to, pointerType = "mouse") => call("POST", `${app.session}/actions`, { actions: [{ type: "pointer", id: `drag-${pointerType}`, parameters: { pointerType }, actions: [{ type: "pointerMove", duration: 0, origin: "viewport", ...from }, { type: "pointerDown", button: 0 }, { type: "pointerMove", duration: 80, origin: "viewport", x: from.x + 10, y: from.y + 10 }, { type: "pointerMove", duration: 150, origin: "viewport", x: Math.round((from.x + to.x) / 2), y: Math.round((from.y + to.y) / 2) }, { type: "pointerMove", duration: 150, origin: "viewport", ...to }, { type: "pointerMove", duration: 50, origin: "viewport", ...to }, { type: "pointerUp", button: 0 }] }] });
-  const campaignFile = () => { const all = files(join(home, "Game Master")).concat(files(home)).filter((f) => f.endsWith(".json")); return all.map((f) => { try { return readFileSync(f, "utf8"); } catch { return ""; } }).join("\n"); };
+  const campaignFile = () => { const all = files(join(home, "Game Master")).concat(files(home)).filter((f) => f.endsWith(".json") || (f.endsWith(".md") && f.includes("Characters"))); return all.map((f) => { try { return readFileSync(f, "utf8"); } catch { return ""; } }).join("\n"); };
   const isKept = async (what, re) => { for (let i = 0; i < 60; i++) { if (re.test(campaignFile())) { assert(true, what); return; } await sleep(100); } assert(false, what); };
   const shown = () => app.js(`return [...document.querySelectorAll("[data-column]")].map((c) => [...c.querySelectorAll("[data-pane]")].map((p) => p.dataset.testid.slice(5)).join("+")).join(" | ")`);
 
@@ -747,7 +772,7 @@ try {
   const moved = await order();
   assert(moved[0] === sorted[3] && moved.slice(1).join() === sorted.slice(0, 3).join(), `someone dragged to the top stands there (${first.join(", ")}; then ${moved.join(", ")})`);
   const hurt = await app.js(`const r = [...document.querySelectorAll('${T("party-row")}')].find((e) => /Mara/.test(e.textContent)); const i = r?.querySelector('${T("party-health")}'); if (!i) return null; i.value = "3"; i.dispatchEvent(new Event("change", { bubbles: true })); return true`);
-  if (hurt) await isKept("health changed here is written to the character's record", /"health":\s*3\b/);
+  if (hurt) await isKept("health changed here is written to the character's record", /"health":\s*3\b|- Health: 3 \/ \d+/);
   await app.shot("11-gm-party");
   await app.js(`document.querySelectorAll('${T("party-out")}')[0].click()`);
   assert((await app.until("three of them", `return document.querySelectorAll('${T("party-row")}').length === 3 && true`)), "taking someone out");

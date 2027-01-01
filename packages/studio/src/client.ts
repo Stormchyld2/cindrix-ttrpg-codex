@@ -11,7 +11,7 @@ export interface Template { id: string; name: string; category: string; scope: s
 export interface Templates { templates: Template[]; issues: { relative_path: string; message: string }[]; user_templates_dir: string }
 export interface Trashed { entry_id: string; original_path: string; document_id: string; source_hash: string }
 export interface Recovery { artifact_path: string; original_path: string | null; kind: string; valid_document: boolean }
-export interface CampaignSummary { ruleset: string; edition: string | null; starting_level: string | null; party_name: string | null; expected_players: string | null; play_mode: string; session_schedule: string | null; sessions_planned: number; sessions_logged: number; adventure_records: number; encounters: number; npcs: number; world_entries: number; latest_session_plan: string | null }
+export interface CampaignSummary { ruleset: string; edition: string | null; starting_level: string | null; party_name: string | null; expected_players: string | null; play_mode: string; session_schedule: string | null; sessions_planned: number; sessions_logged: number; adventure_records: number; encounters: number; npcs: number; world_entries: number; latest_session_plan: string | null; premise: string; start_date: string; starting_location: string; player_characters: number }
 export interface CampaignSettings { title: string; tone: string; gm_name: string; ruleset_name: string; edition: string; starting_level: string; advancement: string; play_mode: string; schedule: string; session_length: string; party_name: string; expected_players: string }
 
 export type Pick = "folder" | "audio" | "import" | "manuscript" | "backup";

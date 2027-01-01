@@ -1,7 +1,8 @@
 <script lang="ts">
   /** Every campaign and project the Codex knows, and the open one. */
-  import { Archive, Download, FolderOpen, PenLine, Plus, Settings, X } from "lucide-svelte";
+  import { Archive, PackageOpen, Save, Download, FolderOpen, PenLine, Plus, Settings, X } from "lucide-svelte";
   import type { Snippet } from "svelte";
+  import BackupDialog from "./BackupDialog.svelte";
   import CampaignSettings from "./CampaignSettings.svelte";
   import CampaignWizard from "./CampaignWizard.svelte";
   import type { KnownProject } from "./client";
@@ -12,7 +13,7 @@
   import "./studio.css";
 
   let { studio, edition = "", go, table }: { studio: Studio; edition?: string; go: (screen: string) => void; table?: Snippet } = $props();
-  let dialog = $state<"new" | "book" | "settings" | "import" | "recovery" | "">("");
+  let dialog = $state<"new" | "book" | "settings" | "import" | "recovery" | "backup" | "restore" | "">("");
   let forgetting = $state<KnownProject | null>(null);
   let typed = $state("");
   let keep = $state("");
@@ -27,6 +28,7 @@
     <h2 class="big">Your campaigns and projects</h2>
     {#if studio.client}
       <button type="button" class="btn push" onclick={() => studio.addFolder()} disabled={studio.busy}><FolderOpen size={15} aria-hidden="true" /> Open folder</button>
+      <button type="button" class="btn" data-testid="restore" onclick={() => (dialog = "restore")} disabled={studio.busy}><PackageOpen size={15} aria-hidden="true" /> Open backup</button>
       <button type="button" class="btn" data-testid="new-book" onclick={() => (dialog = "book")} disabled={studio.busy}><PenLine size={15} aria-hidden="true" /> New manuscript</button>
       <button type="button" class="btn primary" data-testid="new-campaign" onclick={() => (dialog = "new")} disabled={studio.busy}><Plus size={15} aria-hidden="true" /> New campaign</button>
     {/if}
@@ -40,6 +42,7 @@
       <div class="row"><div><h2>{p.name}</h2><small>{p.path}</small></div>
         <span class="row push">
           {#if studio.isCampaign}<button type="button" class="btn" onclick={() => (dialog = "settings")}><Settings size={15} aria-hidden="true" /> Settings</button><button type="button" class="btn" data-testid="import" onclick={() => (dialog = "import")}><Download size={15} aria-hidden="true" /> Import</button>{/if}
+          <button type="button" class="btn" data-testid="backup" onclick={() => (dialog = "backup")}><Save size={15} aria-hidden="true" /> Back up</button>
           <button type="button" class="btn" onclick={() => (dialog = "recovery")}><Archive size={15} aria-hidden="true" /> Recovery</button>
           <button type="button" class="btn" onclick={() => studio.close()} disabled={studio.busy}><X size={15} aria-hidden="true" /> Close</button></span></div>
       {#if p.description}<p>{p.description}</p>{/if}
@@ -88,6 +91,7 @@
 {:else if dialog === "book"}<NewManuscript {studio} onClose={() => (dialog = "")} onMade={() => go("writing")} />
 {:else if dialog === "settings"}<CampaignSettings {studio} onClose={() => (dialog = "")} />
 {:else if dialog === "import"}<ImportDialog {studio} onClose={() => (dialog = "")} />
+{:else if dialog === "backup" || dialog === "restore"}<BackupDialog {studio} restore={dialog === "restore"} onClose={() => (dialog = "")} />
 {:else if dialog === "recovery"}<RecoveryDialog {studio} onClose={() => (dialog = "")} />{/if}
 
 <style>

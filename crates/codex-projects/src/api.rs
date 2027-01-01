@@ -79,6 +79,11 @@ impl Projects {
                 out(Ok(project))
             }
             "open_example" => out(self.open_folder(&crate::example_campaign::open_example(&PathBuf::from(arg::<String>(a, "folder")?.trim().trim_matches('"')))?)),
+            "restore_backup" => {
+                // An id is free when the folder that had it is gone.
+                let taken = |id| project_registry::lookup(&self.data, id).ok().flatten().is_some_and(|f| f.join("project.yaml").is_file());
+                out(self.open_folder(&crate::backup::restore(&arg::<String>(a, "file")?, &arg::<String>(a, "to")?, taken)?))
+            }
             "get_author" => Ok(std::fs::read(self.data.join("author.json")).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or(json!({ "name": "", "contact": "" }))),
             "save_author" => {
                 let text = serde_json::to_vec_pretty(&json!({ "name": arg::<String>(a, "name")?, "contact": arg::<String>(a, "contact")? })).map_err(|e| e.to_string())?;
@@ -118,6 +123,8 @@ impl Projects {
                 m.modified_at = Some(chrono::Utc::now().to_rfc3339());
                 out(crate::project_root::save_project_manifest(&folder, uuid()?, &m))
             }
+
+            "make_backup" => out(crate::backup::make(&folder, &crate::project_root::read_project_manifest(&folder)?.title, &arg::<String>(a, "to")?)),
 
             // World documents
             "get_world" => out(world::get_story_development_index(root())),

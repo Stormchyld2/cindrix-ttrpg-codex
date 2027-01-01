@@ -510,6 +510,31 @@ try {
   await app.click(T("pin-follow"));
   assert(await app.until("the page", `return [...document.querySelectorAll('${T("world")} h1, ${T("world")} h2')].some((e) => e.textContent.trim() === arguments[0])`, place), `a pin opens its page of the world (${place})`);
 
+  console.log("Backup of the whole campaign");
+  const safe = join(data, "Backups"); mkdirSync(safe);
+  await app.click(T("nav-campaigns"));
+  await app.click(T("backup"));
+  await app.type(T("backup-folder"), safe);
+  await app.click(T("backup-go"));
+  await app.find(T("backup-made"));
+  await app.shot("15-backup");
+  await app.click(`${T("backup-made")} .btn`);
+  const packed = readdirSync(safe);
+  assert(packed.length === 1 && packed[0].endsWith(".zip"), `the campaign is in one file (${packed})`);
+  await app.click(T("restore"));
+  await app.type(T("backup-file"), join(safe, packed[0]));
+  await app.type(T("backup-folder"), safe);
+  await app.click(T("backup-go"));
+  const back = await app.until("the copy", `const t = document.querySelector('${T("open-project")} h2')?.textContent; return /brought back/.test(t) && t`);
+  const unpacked = join(safe, back);
+  const inside = (root) => files(root).map((f) => f.slice(root.length)).filter((f) => !/project\.yaml$/.test(f)).sort();
+  assert(JSON.stringify(inside(unpacked)) === JSON.stringify(inside(home)), `a backup opens as a campaign of its own, beside the original (${inside(unpacked).length} files)`);
+  await app.click(T("nav-maps"));
+  await app.until("the map's picture from the backup", `return document.querySelector('${T("map-image")}')?.naturalWidth === 900`);
+  await app.click(T("nav-campaigns"));
+  await app.js(`[...document.querySelectorAll('${T("projects")} li')].find((e) => e.querySelector("strong").textContent === "Glass Harbour").querySelector("button").click()`);
+  await app.until("the first campaign again", `return document.querySelector('${T("open-project")} h2')?.textContent === "Glass Harbour"`);
+
   await app.click(T("nav-group-table"));
   await app.click(T("nav-soundboard"));
   await app.click(T("pad"));

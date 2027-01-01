@@ -1,6 +1,6 @@
 /**
  * Maps. A map is one imported image plus numbered pins that point at NPCs,
- * locations, factions, a free note, or another (child) map. Map records live
+ * locations, factions, World Builder pages, a free note, or another (child) map. Map records live
  * in their own local-storage key and the images in the same on-device image
  * store the handouts use (lib/handoutImages.ts), so this stays separate from
  * the Campaign tab's data. A campaign export embeds the maps and their images.
@@ -24,9 +24,14 @@ export const MAX_MAPS = 100;
 export const MAX_PINS_PER_MAP = 200;
 export const MAX_TAGS_PER_MAP = 12;
 
-export const PIN_KINDS = ["npc", "location", "faction", "note", "map"] as const;
+export const PIN_KINDS = ["npc", "location", "faction", "page", "note", "map"] as const;
 export type PinKind = (typeof PIN_KINDS)[number];
-export const PIN_KIND_LABEL: Record<PinKind, string> = { npc: "NPC", location: "Location", faction: "Faction", note: "Note", map: "Child map" };
+export const PIN_KIND_LABEL: Record<PinKind, string> = { npc: "NPC", location: "Location", faction: "Faction", page: "World page", note: "Note", map: "Child map" };
+
+/** What a map shows, from the widest to the closest. "" when nobody has said. It sorts and names maps; no kind brings a grid or a scale with it. */
+export const MAP_KINDS = ["world", "region", "settlement", "location", "interior", "encounter"] as const;
+export type MapKind = (typeof MAP_KINDS)[number];
+export const MAP_KIND_LABEL: Record<MapKind, string> = { world: "World", region: "Region", settlement: "Settlement", location: "Location", interior: "Interior", encounter: "Encounter" };
 
 /** What a pin is for. Drawn as a shape and a colour so it reads without relying on colour alone. Separate from the link kind. */
 export const PIN_CATEGORIES = ["general", "location", "danger", "clue", "shop", "objective"] as const;
@@ -43,7 +48,7 @@ export interface MapPin {
   label: string;
   kind: PinKind;
   category: PinCategory;
-  /** Id of the NPC, location, faction or child map. Empty for a plain note. */
+  /** Id of the NPC, location, faction, World Builder page or child map. Empty for a plain note. */
   targetId: string;
   /** GM-only text. Never leaves the GM's window. */
   note: string;
@@ -55,6 +60,10 @@ export interface MapPin {
 export interface MapRecord {
   id: string;
   name: string;
+  kind: MapKind | "";
+  /** Id of the World Builder page about the place this map shows, and of the adventure it belongs to. GM only, never sent. */
+  page: string;
+  adventure: string;
   /** Where the image came from and its licence, e.g. "OpenStreetMap contributors (ODbL)". */
   source: string;
   revealed: boolean;
@@ -109,6 +118,9 @@ export function normalizeMap(raw: unknown): MapRecord {
   return {
     id: str(r.id) || uid(),
     name: str(r.name),
+    kind: MAP_KINDS.find((k) => k === r.kind) ?? "",
+    page: str(r.page),
+    adventure: str(r.adventure),
     source: str(r.source),
     revealed: r.revealed === true,
     revealedAt: str(r.revealedAt),
@@ -207,7 +219,7 @@ class MapStore {
     this.select(m.id);
     return m.id;
   }
-  edit(id: string, patch: Partial<Pick<MapRecord, "name" | "source" | "revealed" | "era" | "to">>) {
+  edit(id: string, patch: Partial<Pick<MapRecord, "name" | "kind" | "page" | "adventure" | "source" | "revealed" | "era" | "to">>) {
     this.patch(id, (m) => {
       const next = { ...m, ...patch };
       if (patch.revealed === true && !m.revealedAt) next.revealedAt = new Date().toISOString().slice(0, 10);
@@ -332,12 +344,16 @@ export interface MapFilter {
   tags: string[];
   /** Show only maps for this era, plus maps that belong to every era. */
   era: EraId | "";
+  kind?: MapKind | "";
+  /** Show only the maps of this adventure. */
+  adventure?: string;
 }
 /** Does a map pass the list filter? Words must all appear in the name, source or tags; every chosen tag must be on the map. */
 export function mapMatches(m: MapRecord, f: MapFilter): boolean {
   if (f.era && m.era && m.era !== f.era) return false;
+  if ((f.kind && m.kind !== f.kind) || (f.adventure && m.adventure !== f.adventure)) return false;
   if (f.tags.some((t) => !m.tags.includes(t))) return false;
-  const hay = [m.name, m.source, ...m.tags].join(" ").toLowerCase();
+  const hay = [m.name, m.source, m.kind && MAP_KIND_LABEL[m.kind], ...m.tags].join(" ").toLowerCase();
   return f.text.toLowerCase().split(/\s+/).filter(Boolean).every((w) => hay.includes(w));
 }
 

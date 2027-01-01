@@ -82,6 +82,10 @@ pub fn get_story_development_document(
     document_response(document)
 }
 
+pub fn adopt_story_development_document(project_root: String, relative_path: String, expected_source_hash: String) -> Result<StoryDevelopmentDocument, String> {
+    document_response(crate::document::service::adopt_document(&PathBuf::from(project_root), &PathBuf::from(&relative_path), &expected_source_hash)?)
+}
+
 pub fn update_story_development_metadata(
     project_root: String,
     relative_path: String,

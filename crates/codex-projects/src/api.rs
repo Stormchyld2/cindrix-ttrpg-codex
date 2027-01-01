@@ -124,6 +124,7 @@ impl Projects {
             "get_folders" => out(templates::get_story_development_folders(root())),
             "create_folder" => out(templates::create_story_development_folder(root(), arg(a, "parent")?, arg(a, "name")?)),
             "get_document" => out(world::get_story_development_document(root(), path()?)),
+            "adopt_document" => out(world::adopt_story_development_document(root(), path()?, hash()?)),
             "create_document" => out(templates::create_story_document_from_template(
                 data,
                 templates::CreateFromTemplateInput {
@@ -285,6 +286,31 @@ mod tests {
         let bin = again.call_in(&id, "list_trash", &Value::Null).unwrap();
         again.call_in(&id, "restore_trash", &json!({ "entry": bin[0]["entry_id"], "hash": bin[0]["source_hash"] })).unwrap();
         assert!(again.call_in(&id, "get_document", &json!({ "path": path })).is_ok());
+    }
+
+    #[test]
+    fn a_note_from_another_program_becomes_a_page_without_losing_anything() {
+        let (data, holder) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
+        let root = holder.path().join("C");
+        let p = Projects::new(data.path());
+        let id = campaign(&p, &root);
+        for (name, text) in [("Plain.md", "# The quay\n\nWet *stone*.\n"), ("Own.md", "---\ntags: [sea]   # mine\naliases:\n- Quay\n---\nWet.\n"), ("Windows.md", "---\r\nmood: grim\r\n---\r\nWet.\r\n"), ("Empty.md", "")] {
+            let path = format!("Worldbuilding/{name}");
+            std::fs::write(root.join(&path), text).unwrap();
+            assert!(p.call_in(&id, "get_document", &json!({ "path": path })).is_err());
+            assert!(p.call_in(&id, "adopt_document", &json!({ "path": path, "hash": "old" })).is_err());
+            assert_eq!(std::fs::read_to_string(root.join(&path)).unwrap(), text);
+            let hash = crate::review::integrity::sha256_hex(text.as_bytes());
+            let d = p.call_in(&id, "adopt_document", &json!({ "path": path, "hash": hash })).unwrap();
+            let now = std::fs::read_to_string(root.join(&path)).unwrap();
+            // Taking out what was put in gives back the note, to the letter.
+            let end = if text.contains('\r') { "\r\n" } else { "\n" };
+            let put = format!("catalyst:{end}  type: note{end}  id: {}{end}", d["id"].as_str().unwrap());
+            let rest = now.replacen(&put, "", 1);
+            assert_eq!(rest.strip_prefix("---\n---\n\n").unwrap_or(&rest), text);
+            assert!(p.call_in(&id, "adopt_document", &json!({ "path": path, "hash": d["source_hash"] })).is_err(), "only once");
+            assert!(p.call_in(&id, "save_source", &json!({ "path": path, "source": format!("{now}More."), "hash": d["source_hash"] })).is_ok());
+        }
     }
 
     #[test]

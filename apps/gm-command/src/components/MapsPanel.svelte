@@ -15,7 +15,9 @@
   import { ERAS, eraInfo, erasFor } from "../lib/era";
   import { settings } from "../lib/settings.svelte";
   import { rectBetween } from "@blackbox/engines";
-  import { PIN_CATEGORIES, PIN_CATEGORY_LABEL, PIN_KINDS, PIN_KIND_LABEL, castMap, mapMatches, castProblem, maps, type MapPin, type PinCategory, type PinKind, type MapRecord } from "../lib/maps.svelte";
+  import { studio } from "../lib/context";
+  import { nav } from "../lib/nav.svelte";
+  import { MAP_KINDS, MAP_KIND_LABEL, PIN_CATEGORIES, PIN_CATEGORY_LABEL, PIN_KINDS, PIN_KIND_LABEL, castMap, mapMatches, castProblem, maps, type MapPin, type PinCategory, type PinKind, type MapKind, type MapRecord } from "../lib/maps.svelte";
   import { ui } from "../lib/ui.svelte";
 
   let { compact = false }: { compact?: boolean } = $props();
@@ -30,9 +32,28 @@
   let query = $state("");
   let tagFilter = $state<string[]>([]);
   let thisEra = $state(false);
+  let ofKind = $state<MapKind | "">("");
+  let ofAdventure = $state("");
+  /** Eras are Blackbox's own. Campaigns of other games do not see them. */
+  const eras = $derived(campaign.value.game === "blackbox");
+  // Pages of the open campaign folder, by their lasting ids, so a renamed page keeps its maps.
+  const inAdventures = (path: string) => path.startsWith("Adventures/");
+  // A note without an identity of its own gets another id once it is written in, so it is not offered. Chapters are not places.
+  const pages = $derived(studio.open ? studio.documents.documents.filter((d) => !d.id.startsWith("doc-") && !d.path.startsWith("Manuscript/")) : []);
+  const adventures = $derived(pages.filter((d) => inAdventures(d.path)));
+  const places = $derived(pages.filter((d) => !inAdventures(d.path)));
+  const adventure = $derived(adventures.some((d) => d.id === ofAdventure) ? ofAdventure : "");
+  const gone = (id: string) => !!id && !pages.some((d) => d.id === id);
+  function openPage(id: string) {
+    const d = pages.find((x) => x.id === id);
+    if (!d) return;
+    ui.mapsOpen = false;
+    studio.wanted = { path: d.path, anchor: null };
+    nav.go("world");
+  }
   let tagDraft = $state("");
-  const filter = $derived({ text: query, tags: tagFilter.filter((t) => maps.allTags.includes(t)), era: thisEra ? settings.value.era : ("" as const) });
-  const filtering = $derived(!!query.trim() || filter.tags.length > 0 || thisEra);
+  const filter = $derived({ text: query, tags: tagFilter.filter((t) => maps.allTags.includes(t)), era: eras && thisEra ? settings.value.era : ("" as const), kind: ofKind, adventure });
+  const filtering = $derived(!!query.trim() || filter.tags.length > 0 || !!filter.era || !!ofKind || !!adventure);
   const found = $derived(maps.list.filter((m) => mapMatches(m, filter)));
   const toggleTag = (t: string) => (tagFilter = tagFilter.includes(t) ? tagFilter.filter((x) => x !== t) : [...tagFilter, t]);
   function addTag() {
@@ -96,6 +117,7 @@
     if (kind === "npc") return c.npcs.map((i) => ({ id: i.id, label: COLLECTION_BY_KEY.npcs.summary(i) }));
     if (kind === "location") return c.locations.map((i) => ({ id: i.id, label: COLLECTION_BY_KEY.locations.summary(i) }));
     if (kind === "faction") return c.factions.map((f) => ({ id: f.id, label: f.name || "Unnamed faction" }));
+    if (kind === "page") return pages.map((d) => ({ id: d.id, label: d.title }));
     if (kind === "map") return maps.list.filter((m) => m.id !== current?.id).map((m) => ({ id: m.id, label: m.name || "Untitled map" }));
     return [];
   }
@@ -139,6 +161,8 @@
   async function follow(p: MapPin) {
     if (p.kind === "map") {
       if (maps.byId(p.targetId)) maps.open(p.targetId);
+    } else if (p.kind === "page") {
+      openPage(p.targetId);
     } else if (p.kind !== "note" && p.targetId) {
       const section = p.kind === "npc" ? "npcs" : p.kind === "location" ? "locations" : "factions";
       // The jump reuses the campaign's own landing highlight. It closes this modal on the GM Screen.
@@ -171,6 +195,21 @@
   </li>
 {/snippet}
 
+{#snippet link(label: string, key: "page" | "adventure", from: typeof pages)}
+  {#if current}
+    <div class="mw__link">
+      <label>{label}
+        <select data-testid="map-{key}" value={current[key]} onchange={(e) => maps.edit(current.id, { [key]: e.currentTarget.value })}>
+          <option value="">None</option>
+          {#if gone(current[key])}<option value={current[key]}>(page not found)</option>{/if}
+          {#each from as d (d.id)}<option value={d.id}>{d.title}</option>{/each}
+        </select>
+      </label>
+      {#if current[key] && !gone(current[key])}<button type="button" class="mp__btn" data-testid="map-{key}-open" onclick={() => openPage(current[key])}>Open</button>{/if}
+    </div>
+  {/if}
+{/snippet}
+
 <div class="mp" class:mp--compact={compact} data-testid="maps-panel">
   <aside class="ml" aria-label="Maps">
     <button type="button" class="mp__btn" data-testid="map-add" onclick={() => maps.add()}><Plus size={15} aria-hidden="true" /> Add map</button>
@@ -181,7 +220,17 @@
           {#each maps.allTags as t (t)}<button type="button" class="cf__chip" aria-pressed={filter.tags.includes(t)} data-testid="map-tag-chip" onclick={() => toggleTag(t)}>{t}</button>{/each}
         </div>
       {/if}
-      <label class="ml__era"><input type="checkbox" data-testid="map-this-era" bind:checked={thisEra} /> Only {eraInfo(settings.value.era).label} and all-era maps</label>
+      <select aria-label="Show maps of one kind" data-testid="map-kind-filter" bind:value={ofKind}>
+        <option value="">Every kind of map</option>
+        {#each MAP_KINDS as k (k)}<option value={k}>{MAP_KIND_LABEL[k]}</option>{/each}
+      </select>
+      {#if adventures.length}
+        <select aria-label="Show maps of one adventure" data-testid="map-adventure-filter" value={adventure} onchange={(e) => (ofAdventure = e.currentTarget.value)}>
+          <option value="">Every adventure</option>
+          {#each adventures as d (d.id)}<option value={d.id}>{d.title}</option>{/each}
+        </select>
+      {/if}
+      {#if eras}<label class="ml__era"><input type="checkbox" data-testid="map-this-era" bind:checked={thisEra} /> Only {eraInfo(settings.value.era).label} and all-era maps</label>{/if}
       {#if filtering}
         <ul class="ml__list" data-testid="map-results">
           {#each found as m (m.id)}{@render row(m, 0, [m.id])}{:else}<li class="mp__hint" data-testid="map-no-match">No map matches.</li>{/each}
@@ -206,12 +255,22 @@
       </div>
 
       <div class="mw__head">
-        <label class="mw__era">Era
+        <label>Kind
+          <select data-testid="map-kind" value={current.kind} onchange={(e) => maps.edit(current.id, { kind: MAP_KINDS.find((k) => k === e.currentTarget.value) ?? "" })}>
+            <option value="">Not set</option>
+            {#each MAP_KINDS as k (k)}<option value={k}>{MAP_KIND_LABEL[k]}</option>{/each}
+          </select>
+        </label>
+        {#if studio.open}
+          {@render link("World page", "page", places)}
+          {@render link("Adventure", "adventure", adventures)}
+        {/if}
+        {#if eras}<label class="mw__era">Era
           <select data-testid="map-era" value={current.era} onchange={(e) => maps.edit(current.id, { era: ERAS.find((x) => x.id === e.currentTarget.value)?.id ?? "" })}>
             <option value="">All eras</option>
             {#each erasFor(current.era) as e (e.id)}<option value={e.id}>{e.label}</option>{/each}
           </select>
-        </label>
+        </label>{/if}
         <div class="mw__tags" data-testid="map-tags">
           {#each current.tags as t (t)}<span class="ml__badge">{t} <button type="button" class="tagx" aria-label="Remove tag {t}" data-testid="map-tag-remove" onclick={() => maps.removeTag(current.id, t)}>×</button></span>{/each}
           <input class="tagin" placeholder="Add tag, then Enter" aria-label="Add a tag" data-testid="map-tag-input" bind:value={tagDraft} onkeydown={(e) => { if (e.key === "Enter") { e.preventDefault(); addTag(); } }} />
@@ -320,7 +379,7 @@
             </label>
             <label>Links to
               <select data-testid="pin-kind" value={pin.kind} onchange={(e) => maps.editPin(current.id, pin.id, { kind: PIN_KINDS.find((k) => k === e.currentTarget.value) ?? "note" })}>
-                {#each PIN_KINDS as k (k)}<option value={k}>{PIN_KIND_LABEL[k]}</option>{/each}
+                {#each PIN_KINDS as k (k)}{#if k !== "page" || studio.open || pin.kind === "page"}<option value={k}>{PIN_KIND_LABEL[k]}</option>{/if}{/each}
               </select>
             </label>
             {#if pin.kind !== "note"}
@@ -330,7 +389,7 @@
                   {#each targets(pin.kind) as t (t.id)}<option value={t.id}>{t.label}</option>{/each}
                 </select>
               </label>
-              <button type="button" class="mp__btn" disabled={!pin.targetId} data-testid="pin-follow" onclick={() => follow(pin)}>{pin.kind === "map" ? "Open map" : "Open record"}</button>
+              <button type="button" class="mp__btn" disabled={!pin.targetId} data-testid="pin-follow" onclick={() => follow(pin)}>{pin.kind === "map" ? "Open map" : pin.kind === "page" ? "Open page" : "Open record"}</button>
             {/if}
           </div>
           <label class="pe__note">GM-only note<textarea rows="3" data-testid="pin-note" value={pin.note} oninput={(e) => maps.editPin(current.id, pin.id, { note: e.currentTarget.value })}></textarea></label>
@@ -375,13 +434,16 @@
   .ml__name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .ml__badge { flex: none; padding: 0 6px; border: 1px solid var(--color-line); border-radius: 999px; color: var(--color-text-muted); font-size: var(--text-xs); }
   .ml__badge--on { color: var(--color-text); border-color: var(--accent); }
-  .ml__search, .mw__head select, .tagin { padding: 5px 8px; border: 1px solid var(--color-line); border-radius: var(--radius-s); background: var(--color-bg); color: var(--color-text); font-size: var(--text-sm); }
+  .ml__search, .ml select, .mw__head select, .tagin { padding: 5px 8px; border: 1px solid var(--color-line); border-radius: var(--radius-s); background: var(--color-bg); color: var(--color-text); font-size: var(--text-sm); }
   .ml__era { display: flex; align-items: center; gap: 6px; color: var(--color-text-muted); font-size: var(--text-xs); }
   .mw__tags { display: flex; flex: 1 1 220px; flex-wrap: wrap; align-items: center; gap: 4px; }
   .tagx { border: 0; background: transparent; color: var(--color-text-muted); cursor: pointer; padding: 0 2px; }
   .mw { display: grid; gap: 8px; min-width: 0; }
   .mw__head { display: flex; flex-wrap: wrap; align-items: end; gap: 8px; }
   .mw__head label { display: grid; gap: 2px; font-size: var(--text-xs); color: var(--color-text-muted); }
+  .ml select, .mw__link select { min-width: 0; max-width: 100%; }
+  .mw__link { display: flex; align-items: end; gap: 4px; min-width: 0; }
+  .mw__link select { max-width: 200px; }
   .mw__name { flex: 1 1 180px; }
   .mw__src { flex: 2 1 260px; }
   .mw__head input { padding: 5px 8px; border: 1px solid var(--color-line); border-radius: var(--radius-s); background: var(--color-bg); color: var(--color-text); font-size: var(--text-sm); }

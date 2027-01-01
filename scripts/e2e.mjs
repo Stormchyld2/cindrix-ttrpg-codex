@@ -479,6 +479,37 @@ try {
     await app.shot(`13-form-${n}`);
   }
 
+  console.log("A note from another program");
+  writeFileSync(join(home, "Worldbuilding", "Quay.md"), "# Quay\n\nWet stone.\n");
+  await app.click(T("nav-world"));
+  await app.type(`${T("world")} [aria-label="Find a page"]`, "Quay");
+  await app.until("the note in the list", `const b = [...document.querySelectorAll('${T("world")} .tree button')].find((b) => /^Quay/.test(b.textContent.trim())); if (!b) return false; b.click(); return true`);
+  await app.find(T("page-bare"));
+  await app.shot("14-note");
+  await app.click(T("page-adopt"));
+  await app.until("the note as a page", `return document.querySelector('${T("save-state")}')?.textContent === "Saved"`);
+  assert(/^---\ncatalyst:\n  type: note\n  id: note-[0-9a-f-]+\n---\n\n# Quay\n\nWet stone\.\n$/.test(readFileSync(join(home, "Worldbuilding", "Quay.md"), "utf8")), "a note without frontmatter is read, and can be written in with its text kept");
+
+  console.log("Maps");
+  if (await app.js(`return !document.querySelector('${T("nav-maps")}')`)) await app.click(T("nav-group-campaign"));
+  await app.click(T("nav-maps"));
+  await app.click(T("map-add"));
+  await app.type(T("map-name"), "Salt Gate streets");
+  await app.js(`const c = document.createElement("canvas"); c.width = 900; c.height = 600; const g = c.getContext("2d"); g.fillStyle = "#31465a"; g.fillRect(0, 0, 900, 600); g.fillStyle = "#b9c7d2"; g.fillRect(200, 0, 60, 600); g.fillRect(0, 320, 900, 50);
+    const f = new File([Uint8Array.from(atob(c.toDataURL("image/png").split(",")[1]), (x) => x.charCodeAt(0))], "town.png", { type: "image/png" }); const t = new DataTransfer(); t.items.add(f); const e = document.querySelector('${T("map-image-input")}'); e.files = t.files; e.dispatchEvent(new Event("change", { bubbles: true }))`);
+  const choose = (id, text) => app.js(`const e = document.querySelector('[data-testid="${id}"]'); const o = [...e.options].find((o) => arguments[0] ? o.text === arguments[0] : o.value); e.value = o.value; e.dispatchEvent(new Event("change", { bubbles: true })); return o.text`, text);
+  await app.until("the picture", `return document.querySelector('${T("map-image")}')?.naturalWidth === 900`);
+  await choose("map-kind", "Settlement");
+  const place = await choose("map-page", "");
+  await app.click(T("map-place"));
+  await app.click(T("map-stage"));
+  await choose("pin-kind", "World page");
+  await choose("pin-target", place);
+  assert(await app.js(`return !document.querySelector('${T("map-this-era")}')`), "a map has a kind and a page of the world, and no Blackbox era");
+  await app.shot("14-map");
+  await app.click(T("pin-follow"));
+  assert(await app.until("the page", `return [...document.querySelectorAll('${T("world")} h1, ${T("world")} h2')].some((e) => e.textContent.trim() === arguments[0])`, place), `a pin opens its page of the world (${place})`);
+
   await app.click(T("nav-group-table"));
   await app.click(T("nav-soundboard"));
   await app.click(T("pad"));
@@ -486,7 +517,7 @@ try {
   await app.shot("10-soundboard");
   assert(!(await app.js(`return document.querySelector('${T("soundboard")} [role="alert"]')?.textContent`)), "a sound plays");
   await app.click(T("stop-all"));
-  for (const id of ["campaigns", "world", "adventures", "campaign-notes", "writing", "characters", "creator", "forms", "soundboard"]) {
+  for (const id of ["campaigns", "world", "adventures", "campaign-notes", "writing", "characters", "creator", "forms", "maps", "soundboard"]) {
     await app.size(1024, 640);
     await app.click(T(`nav-${id}`)); await sleep(300);
     const wide = await app.js(`const out = []; for (const e of document.querySelectorAll('.main__view *')) if (!/INPUT|TEXTAREA|SELECT/.test(e.tagName) && e.scrollWidth > e.clientWidth + 1 && e.clientWidth && !["hidden", "clip"].includes(getComputedStyle(e).overflowX) && getComputedStyle(e).display !== "inline") out.push(e.tagName + "." + e.className + " " + e.scrollWidth + ">" + e.clientWidth); return out.slice(0, 5)`);

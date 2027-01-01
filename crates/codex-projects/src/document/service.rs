@@ -68,6 +68,36 @@ pub fn read_document(project_root: &Path, relative_path: &Path) -> Result<Cataly
     Ok(document)
 }
 
+/// Give a note from another program what the Codex needs to edit it: an identity in its frontmatter. Everything the
+/// file held stays as it was, and the earlier version is kept.
+pub fn adopt_document(project_root: &Path, relative_path: &Path, expected_source_hash: &str) -> Result<CatalystDocument, String> {
+    let path = resolve_project_path(project_root, relative_path)?;
+    let bytes = fs::read(&path).map_err(|e| format!("Could not read document '{}': {e}", path.display()))?;
+    if sha256_hex(&bytes) != expected_source_hash {
+        return Err("Document changed on disk after it was loaded.".into());
+    }
+    let raw = String::from_utf8(bytes).map_err(|_| "The file is not text in UTF-8.".to_string())?;
+    if parse_document(relative_path, &raw).is_ok() {
+        return Err("The page can be edited already.".into());
+    }
+    // A byte order mark in front would hide the frontmatter from other programs.
+    let raw = raw.strip_prefix('\u{feff}').unwrap_or(&raw);
+    let end = if raw.contains("\r\n") { "\r\n" } else { "\n" };
+    let identity = format!("{IDENTITY_KEY}:{end}  type: note{end}  id: {}{end}", generate_stable_id("note")?);
+    let first = raw.split_inclusive('\n').next().unwrap_or_default();
+    let text = if first.trim() == FRONTMATTER_DELIMITER {
+        format!("{first}{identity}{}", &raw[first.len()..])
+    } else {
+        format!("---{end}{identity}---{end}{end}{raw}")
+    };
+    parse_document(relative_path, &text)?;
+    crate::copies::keep(project_root, relative_path, &path)?;
+    let temp = path.with_file_name(recovery_file_name(&path, "tmp"));
+    fs::write(&temp, &text).map_err(|e| format!("Could not write '{}': {e}", temp.display()))?;
+    replace_staged_document(&temp, &path)?;
+    read_document(project_root, relative_path)
+}
+
 pub fn create_document(
     project_root: &Path,
     relative_path: &Path,

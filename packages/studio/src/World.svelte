@@ -102,10 +102,11 @@
   function typed() { clearTimeout(timer); timer = setTimeout(() => void settle().catch(() => {}), 1500); }
 
   async function show(p: string) {
-    if (p === path && doc) return;
+    if (p === path && (doc || bare)) return;
     try { await settle(); } catch { return; }
     const before = path;
     path = p;
+    bare = null;
     try {
       const d = await studio.do<ProjectDocument>("get_document", { path: p });
       if (path !== p) return;
@@ -113,14 +114,30 @@
       if (!tabs.includes(p)) tabs = [...tabs, p];
       for (const f of foldersOf(p)) expanded[f] = true;
       if (lib.document?.path !== p) await lib.go(p, null, "replace");
-    } catch (e) { path = before; error = `${p}: ${message(e)}`; }
+    } catch (e) {
+      if (path !== p) return;
+      const why = message(e);
+      // A note from another program can be read as it is. Only writing in it needs an identity.
+      if (lib.documents.some((d) => d.path === p)) {
+        doc = null; draft = ""; error = ""; lib.message = ""; if (view === "edit") view = "read";
+        bare = { why, adopt: /must begin with YAML|missing 'catalyst'/.test(why) };
+        if (!tabs.includes(p)) tabs = [...tabs, p];
+        for (const f of foldersOf(p)) expanded[f] = true;
+        if (lib.document?.path !== p) await lib.go(p, null, "replace");
+      } else { path = before; error = `${p}: ${why}`; }
+    }
   }
+  let bare = $state<{ why: string; adopt: boolean } | null>(null);
+  const adopt = () => act(async () => {
+    const d = await studio.do<ProjectDocument>("adopt_document", { path, hash: lib.document?.hash });
+    doc = d; draft = d.source; bare = null;
+  });
   async function shut(p: string) {
     if (p === path) { try { await settle(); } catch { return; } }
     const i = tabs.indexOf(p);
     tabs = tabs.filter((t) => t !== p);
     if (p !== path) return;
-    doc = null; path = "";
+    doc = null; bare = null; path = "";
     const next = tabs[i] ?? tabs[i - 1];
     if (next) await show(next);
   }
@@ -128,7 +145,7 @@
   // A link followed in the reader opens that page here too.
   $effect(() => {
     const d = lib.document;
-    untrack(() => { if (d && doc && d.vault === studio.open?.vault.id && d.path !== path) void show(d.path); });
+    untrack(() => { if (d && (doc || bare) && d.vault === studio.open?.vault.id && d.path !== path) void show(d.path); });
   });
   // The file changed on disk: take it, unless something is waiting to be saved.
   $effect(() => {
@@ -139,7 +156,7 @@
   $effect(() => {
     const id = studio.open?.id;
     untrack(() => {
-      doc = null; path = ""; tabs = []; error = "";
+      doc = null; bare = null; path = ""; tabs = []; error = "";
       const m = id ? places.get(memory()) : undefined;
       if (m) { tabs = m.tabs; view = m.view; if (m.path) void show(m.path); }
       for (const f of focus ? [focus] : []) expanded[f] = true;
@@ -277,6 +294,9 @@
             {/if}
           </aside>
         </div>
+      {:else if bare}
+        <div class="row bar" data-testid="page-bare">{#if bare.adopt}<span>This note was made in another program. You can read it here. To write in it, the Codex adds an identity to its first lines and keeps the rest as it is.</span><button type="button" class="btn push" data-testid="page-adopt" disabled={lib.document?.path !== path} onclick={adopt}>Write in this note</button>{:else}<span>You can read this page but not write in it here: {bare.why}</span>{/if}</div>
+        <div class="work">{#if lib.document?.path === path}<Reader library={lib} plain />{:else}<p class="pad muted">Opening…</p>{/if}</div>
       {:else}<div class="pad stack"><h2 class="big">{FOCUS[focus].title}</h2><p class="muted">Choose a page, or make a new one. Link pages with [[Page name]].</p></div>{/if}
     </section>
   </div>

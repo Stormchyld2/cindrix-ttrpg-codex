@@ -4,7 +4,9 @@
   import type { DevLab } from "./devLab.svelte";
   let { lab, go }: { lab: DevLab; go?: (path: string) => void } = $props();
   const o = $derived(lab.overview!);
-  let tab = $state<"issues" | "sections" | "links" | "search">("issues");
+  let tab = $state<"issues" | "sections" | "links" | "coverage" | "search">("issues");
+  let cover = $state.raw<{ counts: [string, number][]; rows: { path: string; section: string; class: string; why: string; by: string[] }[]; method: string } | null>(null);
+  let klass = $state("");
   let issues = $state.raw<Issue[]>([]);
   let sections = $state.raw<RuleSection[]>([]);
   let links = $state.raw<BrokenLink[]>([]);
@@ -19,6 +21,7 @@
         if (t === "issues") issues = await lab.do("issues");
         else if (t === "sections") sections = await lab.do("sections");
         else if (t === "links") links = await lab.do("links");
+        else if (t === "coverage") cover = await lab.do("coverage");
       } catch (e) { error = message(e); }
     })();
   });
@@ -27,6 +30,16 @@
   const shownIssues = $derived(issues.filter((i) => (!kind || i.kind === kind) && has(i.kind, i.location, i.detail)));
   const shownSections = $derived(sections.filter((s) => has(s.path, s.section, ...s.by)));
   const shownLinks = $derived(links.filter((l) => has(l.source, l.link)));
+  const shownCover = $derived((cover?.rows ?? []).filter((r) => (!klass || r.class === klass) && has(r.path, r.section, r.why)));
+  function saveCoverage() {
+    if (!cover) return;
+    const text = `# Mechanical coverage report\n\n${cover.method}\n\n${cover.counts.map(([k, n]) => `- ${k}: ${n}`).join("\n")}\n\n| Class | Document | Section | Why |\n| --- | --- | --- | --- |\n${cover.rows.map((r) => `| ${r.class} | ${r.path} | ${r.section} | ${r.why.replace(/\|/g, "/")} |`).join("\n")}\n`;
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([text], { type: "text/markdown" }));
+    a.download = "mechanical-coverage.md";
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  }
   const modules = (m: string, on: boolean) => lab.open(lab.source, on ? [...o.modules, m] : o.modules.filter((x) => x !== m));
 </script>
 
@@ -43,7 +56,7 @@
 
 <section class="card stack">
   <div class="row">
-    <div class="chips" role="radiogroup" aria-label="What to list">{#each [["issues", "Problems"], ["sections", "Sections in force"], ["links", "Broken links"], ["search", "Search"]] as const as [id, label] (id)}<label class="chip"><input type="radio" name="lab-list" checked={tab === id} onchange={() => (tab = id)} data-testid="lab-tab-{id}" />{label}</label>{/each}</div>
+    <div class="chips" role="radiogroup" aria-label="What to list">{#each [["issues", "Problems"], ["sections", "Sections in force"], ["links", "Broken links"], ["coverage", "Coverage"], ["search", "Search"]] as const as [id, label] (id)}<label class="chip"><input type="radio" name="lab-list" checked={tab === id} onchange={() => (tab = id)} data-testid="lab-tab-{id}" />{label}</label>{/each}</div>
     {#if tab !== "search"}<input class="filter push" bind:value={filter} placeholder="Filter" aria-label="Filter the list" />{/if}
   </div>
   {#if error}<p class="alert" role="alert">{error}</p>{/if}
@@ -52,6 +65,12 @@
     <table><thead><tr><th>Problem</th><th>Where</th><th>Detail</th></tr></thead><tbody>{#each shownIssues.slice(0, most) as i, n (n)}<tr><td>{i.kind}</td><td>{@render file(i.location)}</td><td>{i.detail}</td></tr>{/each}</tbody></table>{@render more(shownIssues.length)}
   {:else if tab === "sections"}
     <table><thead><tr><th>Section</th><th>Document</th><th>Standing</th><th>Tested by</th></tr></thead><tbody>{#each shownSections.slice(0, most) as s, n (n)}<tr><td>{s.section}</td><td>{@render file(s.path)}</td><td>{s.authority}</td><td>{s.by.join(", ") || "Nothing"}</td></tr>{/each}</tbody></table>{@render more(shownSections.length)}
+  {:else if tab === "coverage"}
+    {#if cover}
+      <p class="muted" data-testid="lab-coverage-method">{cover.method}</p>
+      <div class="chips" data-testid="lab-coverage-counts">{#each cover.counts as [k, n] (k)}<button type="button" class="chip" aria-pressed={klass === k} onclick={() => (klass = klass === k ? "" : k)}>{k} {n.toLocaleString()}</button>{/each}<button type="button" class="btn push" onclick={saveCoverage}>Save the report (Markdown)</button></div>
+      <table><thead><tr><th>Class</th><th>Section</th><th>Why</th></tr></thead><tbody>{#each shownCover.slice(0, most) as r, n (n)}<tr><td>{r.class}</td><td>{@render file(r.path)}<br /><small>{r.section}</small></td><td>{r.why}</td></tr>{/each}</tbody></table>{@render more(shownCover.length)}
+    {:else}<p>Reading the rules…</p>{/if}
   {:else if tab === "links"}
     <table><thead><tr><th>In</th><th class="n">Line</th><th>Link</th><th>Why</th></tr></thead><tbody>{#each shownLinks.slice(0, most) as l, n (n)}<tr><td>{@render file(l.source)}<br /><small>{l.source_authority}</small></td><td class="n">{l.line}</td><td>{l.link}</td><td>{l.class.replaceAll("_", " ")}{#if l.candidates.length}<br /><small>Perhaps {l.candidates.slice(0, 3).join(", ")}</small>{/if}</td></tr>{/each}</tbody></table>{@render more(shownLinks.length)}
   {:else}

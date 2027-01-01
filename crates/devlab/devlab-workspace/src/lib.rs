@@ -169,6 +169,42 @@ impl Lab {
         self.overview()
     }
 
+    /// Every section of rules in force, classed by what kind of thing it is and whether the engine runs it. The class comes from
+    /// the text's own structure and the module it belongs to, and is a reading aid: a section is only called implemented when a
+    /// definition quotes it, and nothing is called verified here (the definitions are checked against the text by the tests).
+    fn coverage(&self) -> Result<Value> {
+        let v = self.vault()?;
+        let engine = Engine::new(v.book.clone(), Dice::seeded(0));
+        let mut rows = vec![];
+        let mut counts: Vec<(&str, usize)> = vec![];
+        let mut file_cache: std::collections::HashMap<String, Vec<String>> = Default::default();
+        for s in integrity::rule_sections(&engine) {
+            let note = v.book.notes.iter().find(|n| n.path == s.path);
+            let lines = file_cache.entry(s.path.clone()).or_insert_with(|| std::fs::read_to_string(v.root.join(&s.path)).unwrap_or_default().lines().map(str::to_string).collect());
+            let end = note.and_then(|n| n.passages.iter().find(|p| p.heading == s.section).map(|p| p.end)).unwrap_or(lines.len());
+            let text = lines.get(s.line.saturating_sub(1)..end.min(lines.len())).map(|l| l.join("\n")).unwrap_or_default().to_lowercase();
+            let module = note.and_then(|n| n.module.clone());
+            let (class, why) = if !s.mapped_by.is_empty() {
+                ("implemented", format!("quoted by {}", s.mapped_by.join(", ")))
+            } else if module.is_some() {
+                ("elective module", format!("belongs to module {}; run only when that module is on, and no definition of it exists yet", module.unwrap_or_default()))
+            } else if ["gm decides", "gamemaster decides", "the gm may", "adjudicat", "narrat", "at the gm's discretion", "judgement", "judgment"].iter().any(|k| text.contains(k)) {
+                ("human adjudication", "the text leaves the decision to the Gamemaster".into())
+            } else if text.lines().any(|l| l.trim_start().starts_with("|---") || l.trim_start().starts_with("| ---")) {
+                ("table-driven", "the section is a table of values; no definition reads it yet".into())
+            } else if ["each round", "per round", "each turn", "until ", "accumulate", "recover", "tracked", "keeps a count", "each day"].iter().any(|k| text.contains(k)) {
+                ("stateful", "the text describes something that changes over time; no definition of it exists yet".into())
+            } else if text.trim().len() < 120 {
+                ("reference", "too little text to hold a rule of its own".into())
+            } else {
+                ("deferred", "a rule in force with no executable definition; whether it can run is not yet decided".into())
+            };
+            match counts.iter_mut().find(|c| c.0 == class) { Some(c) => c.1 += 1, None => counts.push((class, 1)) }
+            rows.push(json!({"path": s.path, "section": s.section, "line": s.line, "class": class, "why": why, "by": s.mapped_by}));
+        }
+        out(json!({"counts": counts, "rows": rows, "method": "Classed by reading each section's text for structure (tables, module, words that hand the decision to the Gamemaster or describe change over time). This is a reading aid and can be wrong; a section is called implemented only when an executable definition quotes it. Nothing is called verified here."}))
+    }
+
     fn overview(&self) -> Result<Value> {
         let v = self.vault()?;
         let engine = Engine::new(v.book.clone(), Dice::seeded(0));
@@ -355,6 +391,7 @@ impl Lab {
                     .collect::<Vec<_>>())
             }
             "links" => out(&self.vault()?.broken_links),
+            "coverage" => self.coverage(),
             "search" => {
                 let f: Find = args(a)?;
                 let v = self.vault()?;

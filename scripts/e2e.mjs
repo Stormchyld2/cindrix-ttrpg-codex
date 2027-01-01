@@ -1029,6 +1029,11 @@ try {
   assert(!(await app.js(`return document.querySelector('${T("dev-lab")} [role="alert"]')?.textContent`)), `it reads the open Foundation (${counted} problems)`);
   assert(/6 rules can be run/.test(await app.text(T("dev-lab"))), "and every definition that ships still matches the Foundation's text");
   await app.shot("12-lab-rules");
+  assert(await app.js(`return document.querySelector('${T("lab-notices")}') !== null`), "links that stay in the history of the Foundation, and mechanics the engine does not run yet, are listed as notices and not counted as defects");
+  await app.click(T("lab-tab-coverage"));
+  const cov = await app.until("the coverage report", `return document.querySelector('${T("lab-coverage-counts")}')?.textContent`);
+  assert(/implemented \d+/.test(cov) && /\b(deferred|stateful|table-driven) [\d,]+/.test(cov) && /reading aid/.test(await app.text(T("lab-coverage-method"))), `the coverage report classes every section and says how (${cov.slice(0, 120)})`);
+  await app.click(T("lab-tab-issues"));
   await app.click(T("nav-group-lab-rules"));
   await app.click(T("nav-lab-bench"));
   await app.type(T("lab-words"), "I climb and climb");

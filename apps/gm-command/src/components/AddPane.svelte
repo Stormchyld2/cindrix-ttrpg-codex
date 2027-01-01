@@ -3,7 +3,7 @@
   import { Modal } from "@blackbox/shared-ui";
   import { MODAL_IDS, PANEL_IDS, anyPanel } from "@blackbox/rules";
   import { padTags } from "@cindrix/studio";
-  import { type Audience, makePane, type Pane } from "../lib/board.svelte";
+  import { type Audience, makePane, type Pane, startLayout } from "../lib/board.svelte";
   import { board, library, studio } from "../lib/context";
   import { campaign } from "../lib/campaign.svelte";
   import { MODAL_SECTIONS } from "../lib/sections";
@@ -45,8 +45,9 @@
       {#if found.pages.length}<h3>Your pages</h3>{@render list(found.pages)}{/if}
       {#if !found.rules.length && !found.pages.length}<p class="muted">Nothing in use matches.</p>{/if}
     {:else}
+      <h3>Panes of the GM Screen</h3>{@render list(startLayout().columns.flatMap((c) => c.panes).map((p) => ({ kind: p.kind, title: p.title })))}
       {#if sheets.length}<h3>Reference sheets of this library</h3>{@render list(sheets.map((s) => ({ kind: "rules", title: s.title, path: s.path, anchor: s.anchor, library: lib })))}{/if}
-      <h3>Campaign</h3>{@render list(MODAL_SECTIONS.map((s) => ({ kind: "section", title: s.title, of: s.id })))}
+      <h3>Campaign records</h3>{@render list(MODAL_SECTIONS.map((s) => ({ kind: "section", title: s.title, of: s.id })))}
       <h3>Tools</h3>{@render list([{ kind: "rolls", title: "Dice and rolls" }, { kind: "notes", title: "Session notes" }, { kind: "sounds", title: "Soundboard" }, ...padTags(studio.sounds.layout).map((t) => ({ kind: "sounds", title: `Sounds: ${t}`, of: t }) as Partial<Pane>)])}
       {#if campaign.value.game === "blackbox"}<h3>Blackbox</h3>{@render list([{ kind: "check", title: "Check" }, ...[...PANEL_IDS, ...MODAL_IDS].map((id) => ({ kind: "reference", title: anyPanel(id)?.title ?? id, of: id, audience: "GM" }) as Partial<Pane>)])}{/if}
     {/if}

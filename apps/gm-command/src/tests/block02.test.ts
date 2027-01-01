@@ -4,6 +4,7 @@ import { tick } from "svelte";
 import { diceTray } from "@blackbox/dice-tray";
 import { reference } from "@blackbox/rules";
 import App from "../App.svelte";
+import { screenKind } from "../lib/board.svelte";
 import { campaign, emptyCampaign, normalizeCampaign, parseCampaign, CAMPAIGN_KEY } from "../lib/campaign.svelte";
 import { fullscreen } from "../lib/fullscreen.svelte";
 import { nav } from "../lib/nav.svelte";
@@ -17,6 +18,7 @@ beforeEach(async () => {
   campaign.replace(null);
   campaign.update({ game: "blackbox" });
   ui.closeAll();
+  screenKind.choose("columns");
   nav.go("campaign");
   nav.campaignSection = "overview";
   diceTray.close();
@@ -134,11 +136,11 @@ describe("campaign builder", () => {
   });
 
   it("keeps only known fields when loading", () => {
-    const c = normalizeCampaign({ name: 5, era: "x", pcs: [null, { name: "Z", hp: 500 }], extra: 1 });
+    const c = normalizeCampaign({ name: 5, era: "x", pcs: [null, { name: "Z", hp: 500000 }], extra: 1 });
     expect(c.name).toBe("");
     expect(c.era).toBe("core");
     expect(c.pcs).toHaveLength(1);
-    expect(c.pcs[0].hp).toBe(99);
+    expect(c.pcs[0].hp).toBe(99999);
     // Each new campaign gets its own id; everything else is the empty campaign.
     const blank = (c: ReturnType<typeof emptyCampaign>) => ({ ...c, id: "", finance: { ...c.finance, campaignId: "" }, inventory: { ...c.inventory, campaignId: "" } });
     expect(blank(normalizeCampaign(null))).toEqual(blank(emptyCampaign()));

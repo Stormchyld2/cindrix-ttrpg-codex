@@ -181,8 +181,8 @@ export const COLLECTIONS: CollectionSpec[] = [
     fields: [
       { key: "name", label: "Character", type: "text" },
       { key: "player", label: "Player", type: "text" },
-      { key: "hp", label: "HP now", type: "number", min: 0, max: 99, default: 0 },
-      { key: "maxHp", label: "HP max", type: "number", min: 0, max: 99, default: 0 },
+      { key: "hp", label: "HP now", type: "number", min: 0, max: 99999, default: 0 },
+      { key: "maxHp", label: "HP max", type: "number", min: 0, max: 99999, default: 0 },
       { key: "stress", label: "Stress (0–100)", type: "number", min: 0, max: 100, default: 0 },
       { key: "injury", label: "Worst current injury", type: "select", options: INJURIES.map((v) => ({ value: v, label: cap(v) })), default: "none" },
       { key: "wil", label: "WIL (for stress thresholds)", type: "number", min: 0, max: 100, default: 0 },
@@ -196,6 +196,7 @@ export const COLLECTIONS: CollectionSpec[] = [
       { key: "majorEffect", label: "One concrete effect", type: "text", wide: true },
       { key: "majorResponse", label: "Character response", type: "text", wide: true },
       { key: "majorSupport", label: "Support / review (in-world date)", type: "text", wide: true },
+      { key: "conditions", label: "Injuries and conditions now", type: "text", wide: true },
       { key: "notes", label: "Notes", type: "long", wide: true },
       { key: "personId", label: "Character", type: "text", hidden: true },
     ],

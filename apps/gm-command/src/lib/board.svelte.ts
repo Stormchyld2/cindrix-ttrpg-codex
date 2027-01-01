@@ -8,14 +8,16 @@
 import { message, type Studio } from "@cindrix/studio";
 import { readJson, writeJson } from "./storage";
 
-export const PANE_KINDS = ["rules", "page", "section", "sounds", "rolls", "notes", "reference", "check"] as const;
+export const PANE_KINDS = ["party", "encounters", "adventure", "log", "tables", "rules", "page", "section", "sounds", "rolls", "notes", "reference", "check"] as const;
 export type PaneKind = (typeof PANE_KINDS)[number];
+/** These hold what only the GM may know, whatever they are marked. */
+export const GM_ONLY: PaneKind[] = ["encounters", "adventure", "log"];
 export type Audience = "GM" | "Shared" | "Players";
 export interface Pane {
   id: string; kind: PaneKind; title: string;
   /** rules: a library document and heading. page: a page of the open campaign. */
   path?: string; anchor?: string; library?: string;
-  /** section: a campaign record. reference: a panel of a game adapter. sounds: a set of pads. */
+  /** section: a campaign record. reference: a panel of a game adapter. sounds: a set of pads. tables: the table shown. */
   of?: string;
   audience: Audience;
   height: number; folded?: boolean;
@@ -25,14 +27,18 @@ export interface Pane {
 }
 export interface Column { width: number; panes: Pane[]; [other: string]: unknown }
 export interface Layout { columns: Column[]; [other: string]: unknown }
-interface Screen { format: "catalyst-gm-screen"; version: 1; active_layout: string; layouts: Record<string, Record<string, unknown>>; working?: Layout; [other: string]: unknown }
+/** Where a floating tool stands, and whether it is open. Without a size it takes its own. */
+export interface ToolPlace { x: number; y: number; w?: number; h?: number; open: boolean }
+/** The four workspace columns (owner directive, 2027-01-01). A file without this number was made before them. */
+const SCREEN = 2;
+interface Screen { screen?: number; tools?: Record<string, ToolPlace>; format: "catalyst-gm-screen"; version: 1; active_layout: string; layouts: Record<string, Record<string, unknown>>; working?: Layout; [other: string]: unknown }
 
 export const BOARD_KEY = "cindrix.codex:gm-screen";
 export const BOARD_CHOICE = "cindrix.codex:gm-screen-kind";
 /** Which screen a Blackbox campaign shows: that game's own columns, or the arranged one. */
 class ScreenKind {
-  kind = $state<"columns" | "board">(readJson<string>(BOARD_CHOICE) === "board" ? "board" : "columns");
-  choose(to: "columns" | "board") { this.kind = to; writeJson(BOARD_CHOICE, to); }
+  kind = $state<"columns" | "board">(readJson<string>(BOARD_CHOICE) === "blackbox-columns" ? "columns" : "board");
+  choose(to: "columns" | "board") { this.kind = to; writeJson(BOARD_CHOICE, to === "columns" ? "blackbox-columns" : "board"); }
 }
 export const screenKind = new ScreenKind();
 const SAVE_MS = 400;
@@ -64,25 +70,37 @@ export function readLayout(raw: unknown): Layout | null {
 }
 
 export interface Start { title: string; path: string; anchor: string }
-/** What a new screen shows: the open library's own reference sheets, then what is happening at the table. */
-export function startLayout(library: string, sheets: Start[]): Layout {
+/** The library's own reference sheets, then what is happening at the table. This was the start arrangement before the four columns. */
+export function sheetLayout(library: string, sheets: Start[]): Layout {
   const rules = sheets.map((s) => makePane({ kind: "rules", title: s.title, path: s.path, anchor: s.anchor, library }));
   const half = Math.ceil(rules.length / 2);
   const columns = [rules.slice(0, half), rules.slice(half), [makePane({ kind: "section", title: "Next session prep", of: "prep" }), makePane({ kind: "rolls", title: "Dice and rolls" })]];
   return { columns: columns.filter((c) => c.length).map((panes) => ({ width: 1, panes })) };
 }
+/** What a new screen shows: Party & Initiative, Encounters over Adventure Progression, Session Log, Tables. */
+export function startLayout(): Layout {
+  return { columns: [
+    { width: 1, panes: [makePane({ kind: "party", title: "Party & Initiative" })] },
+    { width: 1, panes: [makePane({ kind: "encounters", title: "Encounters" }), makePane({ kind: "adventure", title: "Adventure Progression", height: 1.1 })] },
+    { width: 1.1, panes: [makePane({ kind: "log", title: "Session Log" })] },
+    { width: 1.1, panes: [makePane({ kind: "tables", title: "Tables" })] },
+  ] };
+}
+const readTools = (raw: unknown): Record<string, ToolPlace> => Object.fromEntries(Object.entries((raw && typeof raw === "object" ? raw : {}) as Record<string, Partial<ToolPlace> | null>).flatMap(([id, t]) => (t && typeof t.x === "number" && typeof t.y === "number" ? [[id, { x: t.x, y: t.y, ...(typeof t.w === "number" ? { w: t.w } : {}), ...(typeof t.h === "number" ? { h: t.h } : {}), open: t.open === true }]] : [])));
 
 export class Board {
   layout = $state.raw<Layout>({ columns: [{ width: 1, panes: [] }] });
   active = $state(FIRST);
   names = $state.raw<string[]>([]);
+  /** The floating tools. Their places are saved as they change; a named arrangement brings its own. */
+  tools = $state.raw<Record<string, ToolPlace>>({});
   problem = $state("");
   loaded = $state(false);
   /** Hides everything meant for the GM alone. Never saved: a screen always opens as the GM's. */
   forPlayers = $state(false);
   /** The working arrangement differs from the named one it came from. */
   changed = $state(false);
-  private file: Screen = { format: "catalyst-gm-screen", version: 1, active_layout: FIRST, layouts: {} };
+  private file: Screen = { format: "catalyst-gm-screen", version: 1, screen: SCREEN, active_layout: FIRST, layouts: {} };
   /** Which project's file this is. Empty: the program's own. Null: it could not be read, so nothing is written. */
   private place: string | null = null;
   private timer: ReturnType<typeof setTimeout> | undefined;
@@ -102,13 +120,15 @@ export class Board {
     catch (e) {
       if (turn !== this.turn) return;
       this.problem = `The saved GM Screen could not be read, so changes here are not saved. ${message(e)}`;
-      this.layout = this.start(); this.names = []; this.active = FIRST; this.changed = false; this.loaded = true;
+      this.layout = this.start(); this.tools = {}; this.names = []; this.active = FIRST; this.changed = false; this.loaded = true;
       return;
     }
     if (turn !== this.turn) return;
     this.place = project;
     const f = raw as Screen | null;
-    this.file = f && typeof f.layouts === "object" && f.layouts ? f : { format: "catalyst-gm-screen", version: 1, active_layout: FIRST, layouts: {} };
+    this.file = f && typeof f.layouts === "object" && f.layouts ? f : { format: "catalyst-gm-screen", version: 1, screen: SCREEN, active_layout: FIRST, layouts: {} };
+    if (f && this.file.screen !== SCREEN) this.bringOver();
+    this.tools = readTools(this.file.tools);
     this.active = typeof this.file.active_layout === "string" ? this.file.active_layout : FIRST;
     const named = readLayout(this.file.layouts[this.active]);
     const working = readLayout(this.file.working);
@@ -117,11 +137,23 @@ export class Board {
     this.names = Object.keys(this.file.layouts);
     this.loaded = true;
   }
-  /** Nothing saved and nothing changed: the start arrangement can still follow the library that opens. */
-  get untouched() { return this.loaded && !this.changed && !this.names.length; }
+  /** An arrangement from before the four columns is kept under a name, and the four columns are shown once. */
+  private bringOver() {
+    const { working, ...rest } = this.file, was = readLayout(working);
+    this.names = Object.keys(rest.layouts);
+    const layouts = was?.columns.some((c) => c.panes.length) ? { ...rest.layouts, [this.free("Earlier screen")]: was } : rest.layouts;
+    this.file = { ...rest, screen: SCREEN, active_layout: FIRST, layouts };
+    if (layouts !== rest.layouts) this.save();
+  }
   /** What is loaded belongs to the campaign that is open now. */
   get current() { return this.loaded && this.place === (this.studio.open?.id ?? ""); }
-  restart() { this.layout = this.start(); }
+  /** Put another ready arrangement on the screen. */
+  show(layout: Layout) { this.set(layout); }
+  tool(id: string, patch: Partial<ToolPlace>) {
+    this.tools = { ...this.tools, [id]: { ...(this.tools[id] ?? { x: 0, y: 0, open: true }), ...patch } };
+    this.file = { ...this.file, tools: this.tools };
+    this.save();
+  }
 
   private set(layout: Layout) {
     this.layout = layout;
@@ -153,7 +185,8 @@ export class Board {
     const next = readLayout(this.file.layouts[name]);
     if (!next) return;
     const { working: _, ...rest } = this.file;
-    this.file = { ...rest, active_layout: name };
+    if (next.tools) this.tools = readTools(next.tools);
+    this.file = { ...rest, active_layout: name, tools: this.tools };
     this.active = name; this.layout = next; this.changed = false;
     this.save();
   }
@@ -161,7 +194,7 @@ export class Board {
     const n = name.trim().slice(0, 60);
     if (!n) return;
     const { working: _, ...rest } = this.file;
-    this.file = { ...rest, active_layout: n, layouts: { ...rest.layouts, [n]: this.layout } };
+    this.file = { ...rest, active_layout: n, layouts: { ...rest.layouts, [n]: { ...this.layout, tools: this.tools } } };
     this.active = n; this.names = Object.keys(this.file.layouts); this.changed = false;
     this.save();
   }

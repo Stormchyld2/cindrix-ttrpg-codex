@@ -5,6 +5,7 @@ import { diceTray } from "@blackbox/dice-tray";
 import { STANDING_BANDS, STANDING_STEPS, clockTier } from "@blackbox/engines";
 import { reference } from "@blackbox/rules";
 import App from "../App.svelte";
+import { screenKind } from "../lib/board.svelte";
 import { BACKUPS_KEPT, campaign, CampaignStore, CAMPAIGN_KEY, LEGACY_CAMPAIGN_KEY, SCHEMA_VERSION } from "../lib/campaign.svelte";
 import { fullscreen } from "../lib/fullscreen.svelte";
 import { nav } from "../lib/nav.svelte";
@@ -20,6 +21,7 @@ beforeEach(async () => {
   campaign.replace(null);
   campaign.update({ game: "blackbox" });
   ui.closeAll();
+  screenKind.choose("columns");
   nav.go("campaign");
   nav.campaignSection = "overview";
   diceTray.close();
@@ -202,7 +204,7 @@ describe("Campaign tab", () => {
     await openSection("calendar");
     await fireEvent.input(screen.getByTestId("calendar-date"), { target: { value: "14 March, 09:00" } });
     await fireEvent.click(screen.getByTestId("calendar-next-day"));
-    expect(campaign.value.calendar).toEqual({ date: "14 March, 09:00", day: 2 });
+    expect(campaign.value.calendar).toMatchObject({ date: "14 March, 09:00", day: 2, minute: 480 });
   });
 
   it("restores a backup and keeps the campaign it replaced", () => {

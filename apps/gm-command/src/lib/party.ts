@@ -12,7 +12,7 @@ export function fromSheet(id: string) {
   const maxHp = w.derived.find((d) => /health/i.test(d.name))?.value ?? 0;
   return {
     attributes: { DEX: attribute("DEX"), PER: attribute("PER") },
-    row: { name: c.name, player: c.player, maxHp, hp: c.now.health ?? maxHp, stress: c.now.stress, wil: attribute("WIL"), con: attribute("CON") },
+    row: { name: c.name, player: c.player, maxHp, hp: c.now.health ?? maxHp, stress: c.now.stress, conditions: c.now.conditions, wil: attribute("WIL"), con: attribute("CON") },
   };
 }
 /** Put every player character in the party list, or bring its numbers up to date there. Returns how many there are. */

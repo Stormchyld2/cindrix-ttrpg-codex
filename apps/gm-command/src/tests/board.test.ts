@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, within } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { BOARD_KEY, Board, makePane, readLayout, split, startLayout } from "../lib/board.svelte";
+import { BOARD_KEY, Board, makePane, readLayout, split, sheetLayout, startLayout } from "../lib/board.svelte";
 import { board as shared, context } from "../lib/context";
 import GmBoard from "../components/GmBoard.svelte";
 import { diceTray } from "@blackbox/dice-tray";
@@ -24,7 +24,7 @@ describe("the arrangement", () => {
   it("never squeezes a neighbour away", () => { expect(split(1, 1, 5)[1]).toBeCloseTo(1 / 3); expect(split(1, 1, -5)[0]).toBeCloseTo(1 / 3); expect(split(2, 1, 0)).toEqual([2, 1]); });
   it("keeps the working arrangement apart from the named ones", async () => {
     const b = new Board(none, three); await b.load();
-    expect(b.untouched).toBe(true);
+    expect(b.changed).toBe(false);
     b.keep("Combat"); b.remove(id(b, "C"));
     expect(b.changed).toBe(true);
     await b.flush();
@@ -64,9 +64,32 @@ describe("the arrangement", () => {
     await b.load(); b.addColumn(); await b.flush();
     expect(saved).toEqual([expect.objectContaining({ future: 1, layouts: { x: expect.objectContaining({ note: "kept" }) }, working: expect.objectContaining({ columns: expect.any(Array) }) })]);
   });
-  it("starts from the library's own sheets, for the GM until the user says otherwise", () => {
-    const l = startLayout("lib", [{ title: "Checks", path: "a.md", anchor: "x" }]);
+  it("starts with the four columns, and can show the library's own sheets instead", () => {
+    expect(startLayout().columns.map((c) => c.panes.map((p) => p.kind))).toEqual([["party"], ["encounters", "adventure"], ["log"], ["tables"]]);
+    const l = sheetLayout("lib", [{ title: "Checks", path: "a.md", anchor: "x" }]);
     expect(l.columns.flatMap((c) => c.panes).map((p) => [p.kind, p.audience])).toEqual([["rules", "GM"], ["section", "GM"], ["rolls", "GM"]]);
+  });
+});
+
+describe("an arrangement from before the four columns", () => {
+  it("is kept under a name, and its file is still read by a version that does not know the number", async () => {
+    localStorage.setItem(BOARD_KEY, JSON.stringify({ format: "catalyst-gm-screen", version: 1, active_layout: "default", layouts: { Mine: three() }, working: three() }));
+    const b = new Board(none, startLayout); await b.load();
+    expect([b.changed, b.layout.columns.length, b.names]).toEqual([false, 4, ["Mine", "Earlier screen"]]);
+    await b.flush();
+    const again = new Board(none, startLayout); await again.load();
+    expect(again.names).toEqual(["Mine", "Earlier screen"]);
+    again.use("Earlier screen"); expect(titles(again)).toEqual(["A,B", "C"]);
+    localStorage.removeItem(BOARD_KEY);
+  });
+  it("keeps where the floating tools stand, also with a name", async () => {
+    const b = new Board(none, three); await b.load();
+    b.tool("check", { x: 10, y: 20 }); b.keep("Here"); b.tool("check", { x: 90, open: false });
+    await b.flush();
+    const again = new Board(none, three); await again.load();
+    expect(again.tools.check).toEqual({ x: 90, y: 20, open: false });
+    again.use("Here"); expect(again.tools.check).toEqual({ x: 10, y: 20, open: true });
+    localStorage.removeItem(BOARD_KEY);
   });
 });
 
@@ -74,8 +97,11 @@ describe("the screen", () => {
   beforeEach(() => { localStorage.removeItem(BOARD_KEY); shared.forPlayers = false; diceTray.history.clear(); diceTray.updateSettings({ animate: false }); void context; });
   it("adds, tags and hides panes in the players' view, with the GM's own rolls", async () => {
     render(GmBoard);
-    await screen.findByTestId("pane-rolls");
-    await fireEvent.click(screen.getByTestId("board-add"));
+    for (const k of ["party", "encounters", "adventure", "log", "tables"]) await screen.findByTestId(`pane-${k}`);
+    const add = async () => { await fireEvent.click(screen.getByTestId("board-layouts")); await fireEvent.click(screen.getByTestId("board-add")); };
+    await add();
+    await fireEvent.click(within(screen.getByTestId("add-pane")).getByText("Dice and rolls"));
+    await add();
     await fireEvent.click(within(screen.getByTestId("add-pane")).getByText("Session notes"));
     expect(screen.getByTestId("pane-notes")).toBeTruthy();
     await fireEvent.change(screen.getByLabelText("Who Dice and rolls is for"), { target: { value: "Shared" } });
@@ -84,7 +110,7 @@ describe("the screen", () => {
     expect((await screen.findByTestId("roll-list")).textContent).toMatch(/Secret/);
     await fireEvent.click(screen.getByTestId("board-players"));
     expect(screen.queryByTestId("pane-notes")).toBeNull();
-    expect(screen.queryByTestId("pane-section")).toBeNull();
+    expect(screen.queryByTestId("pane-party")).toBeNull();
     expect(screen.getByTestId("roll-list").textContent).toMatch(/Open/);
     expect(screen.getByTestId("roll-list").textContent).not.toMatch(/Secret/);
   });

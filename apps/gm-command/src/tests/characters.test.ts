@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/svelte";
 import { tick } from "svelte";
 import App from "../App.svelte";
+import { screenKind } from "../lib/board.svelte";
 import { campaign } from "../lib/campaign.svelte";
 import { characters, normalizeCharacter } from "../lib/characters.svelte";
 import { nav } from "../lib/nav.svelte";
@@ -13,6 +14,7 @@ beforeEach(() => {
   campaign.update({ game: "blackbox" });
   characters.selectedId = "";
   ui.closeAll();
+  screenKind.choose("columns");
   nav.go("campaign");
 });
 

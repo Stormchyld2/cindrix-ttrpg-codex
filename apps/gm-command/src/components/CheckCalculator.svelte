@@ -7,7 +7,12 @@
    */
   import { DIFFICULTY, OUTCOME_LABELS, finalTarget, outcomeBands, resolveD100, type DifficultyId } from "@blackbox/engines";
 
+  import { diceTray } from "@blackbox/dice-tray";
+
+  let { from, rollable = false }: { /** A value taken from a sheet. */ from?: number; rollable?: boolean } = $props();
   let base = $state(50);
+  $effect(() => { if (from !== undefined) { base = from; roll = null; } });
+  async function dice() { const r = await diceTray.roll({ expression: "1d100", label: "Check", purpose: "check", source: "gm-console" }); if (r) roll = r.total; }
   let difficulty = $state<DifficultyId>("standard");
   let situational = $state(0);
   let helpers = $state(0);
@@ -75,6 +80,7 @@
     <span>D100 rolled</span>
     <input type="number" min="1" max="100" placeholder="1–100" bind:value={roll} data-testid="calc-roll" />
   </label>
+  {#if rollable}<button type="button" class="btn" data-testid="calc-dice" onclick={dice}>Roll D100</button>{/if}
   <p class="calc__outcome" aria-live="polite" data-testid="calc-outcome">
     {#if outcome}
       <strong class:critical={outcome === "critical-failure"}>{OUTCOME_LABELS[outcome]}</strong>

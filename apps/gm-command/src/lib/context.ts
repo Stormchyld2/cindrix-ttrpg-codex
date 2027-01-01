@@ -6,11 +6,12 @@ import { projectClient, Studio } from "@cindrix/studio";
 import { CharacterStudio } from "@cindrix/characters";
 import { EconomyStudio } from "@cindrix/economy";
 import { campaign } from "./campaign.svelte";
+import { sessionLog } from "./log.svelte";
 import { scope, scoped } from "./scope.svelte";
 import { readJson, writeJson } from "./storage";
 import { ECONOMY_KEY, PEOPLE_KEY, ProjectRecords, RULES_KEY } from "./projectRecords.svelte";
 import { diceTray } from "@blackbox/dice-tray";
-import { Board, startLayout } from "./board.svelte";
+import { Board, sheetLayout, startLayout } from "./board.svelte";
 import type { Component } from "svelte";
 
 const storage = () => { try { return globalThis.localStorage ?? null; } catch { return null; } };
@@ -24,6 +25,7 @@ export const records = new ProjectRecords(studio.client,
   () => { people.reload(); economy.reload(); if (scope.project) context.adopt(campaign.value.id, readJson<{ libraries?: unknown }>(scoped(RULES_KEY))?.libraries); },
   () => context.onChoices!(campaign.value.id, context.choicesOf(campaign.value.id)));
 context.onChoices = (id, libraries) => { if (scope.project && id === campaign.value.id) writeJson(scoped(RULES_KEY), { version: 1, libraries }); };
+studio.beforeLeaving(() => sessionLog.flush());
 studio.beforeLeaving(() => records.flush());
 studio.onOpened((p) => records.open(p));
 /** Whether an optional part of the library is in use. A library without such a part puts nothing in the way. */
@@ -65,5 +67,12 @@ diceTray.files = {
 // A log belongs to one campaign: rolls made in the next one never go into it.
 studio.onOpened((p) => { if (diceTray.campaign && diceTray.campaign.projectRoot !== p?.id) { diceTray.endCampaignSession(); diceTray.history.clear(); } });
 
-export const board = new Board(studio, () => startLayout(library.vault?.library?.id ?? "", library.vault?.library?.screen ?? []));
+export const board = new Board(studio, startLayout);
+/** The library's own reference sheets as columns. */
+export const sheets = () => sheetLayout(library.vault?.library?.id ?? "", library.vault?.library?.screen ?? []);
+/**
+ * Whether the game is played with the Foundation's mechanics: its own library, a game built on it, or a Blackbox campaign.
+ * Checks, harm and initiative are worked out only then. Any other game keeps its own procedures, which the program does not guess.
+ */
+export const onFoundation = () => { const l = library.vault?.library; return campaign.value.game === "blackbox" || !!l && (l.id === "cindrix-foundation" || !!l.foundationVersion || l.game === "foundation"); };
 studio.beforeLeaving(() => board.flush());

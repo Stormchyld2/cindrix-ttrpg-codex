@@ -1,119 +1,43 @@
 <script lang="ts">
-  /**
-   * Status bar (shown outside fullscreen): clock and a session timer that
-   * keeps running while you work. The timer survives a restart.
-   */
-  import { Pause, Play, RotateCcw } from "lucide-svelte";
-  import { onMount } from "svelte";
-  import { readJson, writeJson } from "../lib/storage";
+  /** The footer of both GM Screens: the session timer, the campaign clock, what is counting, and the real time. Each is its own. */
+  import { CalendarClock, Hourglass, Pause, Play, RotateCcw } from "lucide-svelte";
+  import { campaign } from "../lib/campaign.svelte";
+  import { clock, session, timerText } from "../lib/clock.svelte";
   import { notes } from "../lib/notes.svelte";
+  import { clockText, minutesPerDay } from "../lib/time";
+  import { tools } from "../lib/tools.svelte";
+  import { ended, nextEnds } from "../lib/trackers";
 
-  const KEY = "blackbox-gm-command:session-timer";
-  interface Saved {
-    elapsed: number;
-    startedAt: number | null;
-  }
-  const saved = readJson<Saved>(KEY);
-  let elapsed = $state(saved?.elapsed ?? 0);
-  let startedAt = $state<number | null>(saved?.startedAt ?? null);
-  let now = $state(Date.now());
-
-  const total = $derived(elapsed + (startedAt ? now - startedAt : 0));
-  const running = $derived(startedAt !== null);
-
-  function format(ms: number) {
-    const s = Math.floor(ms / 1000);
-    const h = Math.floor(s / 3600);
-    const m = Math.floor((s % 3600) / 60);
-    return `${h}:${String(m).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
-  }
-
-  function persist() {
-    writeJson(KEY, { elapsed, startedAt });
-  }
-
-  function toggle() {
-    if (startedAt) {
-      elapsed += Date.now() - startedAt;
-      startedAt = null;
-    } else {
-      startedAt = Date.now();
-    }
-    now = Date.now();
-    persist();
-  }
-
-  function reset() {
-    elapsed = 0;
-    startedAt = running ? Date.now() : null;
-    persist();
-  }
-
-  onMount(() => {
-    const id = setInterval(() => (now = Date.now()), 1000);
-    return () => clearInterval(id);
-  });
-
-  const clock = $derived(new Date(now).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }));
+  let { players = false }: { players?: boolean } = $props();
+  const list = $derived(campaign.value.trackers);
+  const active = $derived(list.filter((t) => t.running && !ended(t, clock.now)).length);
+  /** One end for each kind of time: a round is neither sooner nor later than an hour. Progress has no next end. */
+  const next = $derived(nextEnds(list, clock.now, minutesPerDay(campaign.value.calendar.system)).filter((x) => x.domain !== "manual"));
+  const over = $derived(clock.fresh.length);
+  const time = (d: number | Date) => new Date(d).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
 </script>
 
 <footer class="status" data-testid="status-bar">
-  <span class="status__item" title="Session timer">
-    <span class="status__label">Session</span>
-    <output data-testid="timer">{format(total)}</output>
-    <button type="button" aria-label={running ? "Pause the session timer" : "Start the session timer"} onclick={toggle} data-testid="timer-toggle">
-      {#if running}<Pause size={14} aria-hidden="true" />{:else}<Play size={14} aria-hidden="true" />{/if}
-    </button>
-    <button type="button" aria-label="Reset the session timer" onclick={reset}><RotateCcw size={14} aria-hidden="true" /></button>
-  </span>
-  <span class="status__item status__grow">
-    {#if notes.savedAt}Notes saved to a file at {notes.savedAt.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}{/if}
-  </span>
-  <span class="status__item" title="Time now"><span class="status__label">Time</span> {clock}</span>
+  <span class="item" title="Session timer"><span class="label">Session</span> <output data-testid="timer">{timerText(session.total)}</output>
+    {#if !players}<button type="button" class="ic" aria-label={session.running ? "Pause the session timer" : "Start the session timer"} onclick={() => session.toggle()} data-testid="timer-toggle">{#if session.running}<Pause size={14} aria-hidden="true" />{:else}<Play size={14} aria-hidden="true" />{/if}</button><button type="button" class="ic" aria-label="Reset the session timer" data-testid="timer-reset" onclick={() => session.reset()}><RotateCcw size={14} aria-hidden="true" /></button>{/if}</span>
+  {#if tools.here}
+    <button type="button" class="item open" title="In-game date and time" data-testid="footer-clock" onclick={() => tools.toggle("clock")}><CalendarClock size={14} aria-hidden="true" /> <span class="text">{clockText(campaign.value.calendar)}</span></button>
+    <button type="button" class="item open grow" class:over={over > 0} title="Countdowns and progress" data-testid="footer-countdowns" onclick={() => tools.toggle("countdowns")}><Hourglass size={14} aria-hidden="true" /> <span class="text" role="status">{#if over}{over} ended{" · "}{/if}{active} active{next.length ? ` · Next: ${next.map((x) => x.text).join(", ")}` : ""}</span></button>
+  {:else if players}<span class="item grow"><CalendarClock size={14} aria-hidden="true" /> {clockText(campaign.value.calendar)}</span>
+  {:else}<span class="item grow">{#if notes.savedAt}Notes saved to a file at {time(notes.savedAt)}{/if}</span>{/if}
+  <span class="item" title="The real time here"><span class="label">Time</span> <output data-testid="real-clock">{time(clock.now)}</output></span>
 </footer>
 
 <style>
-  .status {
-    display: flex;
-    align-items: center;
-    gap: var(--space-4);
-    flex: none;
-    min-height: 30px;
-    padding: 0 var(--space-3);
-    border-top: 1px solid var(--color-line);
-    background: var(--color-panel);
-    color: var(--color-text-muted);
-    font-size: var(--text-xs);
-  }
-  .status__item {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-  }
-  .status__grow {
-    flex: 1;
-  }
-  .status__label {
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-  }
-  output {
-    color: var(--color-text);
-    font-variant-numeric: tabular-nums;
-  }
-  button {
-    display: grid;
-    place-items: center;
-    width: 24px;
-    height: 24px;
-    border: 0;
-    border-radius: var(--radius-s);
-    background: transparent;
-    color: var(--color-text-muted);
-    cursor: pointer;
-  }
-  button:hover {
-    background: var(--color-panel-raised);
-    color: var(--color-text);
-  }
+  .status { display: flex; flex: none; flex-wrap: wrap; align-items: center; gap: 2px var(--space-3); min-height: 30px; padding: 0 var(--space-3); border-top: 1px solid var(--color-line); background: var(--color-panel); color: var(--color-text-muted); font-size: var(--text-xs); }
+  .item { display: inline-flex; align-items: center; gap: 6px; min-width: 0; min-height: 26px; }
+  .grow { flex: 1; }
+  .label { letter-spacing: 0.06em; text-transform: uppercase; }
+  .text { overflow-wrap: anywhere; text-align: left; }
+  output, .open { color: var(--color-text); font-variant-numeric: tabular-nums; }
+  button { border: 0; border-radius: var(--radius-s); background: transparent; color: var(--color-text-muted); font: inherit; cursor: pointer; }
+  .open { padding: 2px 8px; } .open :global(svg) { flex: none; color: var(--accent-text); }
+  .over { background: #4a3a18; color: #f3d9a0; }
+  .ic { display: grid; place-items: center; width: 24px; height: 24px; }
+  button:hover { background: var(--color-panel-raised); color: var(--color-text); }
 </style>

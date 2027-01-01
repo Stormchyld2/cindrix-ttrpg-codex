@@ -4,6 +4,9 @@
   import { modal } from "@blackbox/rules";
   import { Modal } from "@blackbox/shared-ui";
   import { eraInfo } from "../lib/era";
+  import { makePane } from "../lib/board.svelte";
+  import { board } from "../lib/context";
+  import { tools } from "../lib/tools.svelte";
   import { settings } from "../lib/settings.svelte";
   import ReferenceColumn from "./ReferenceColumn.svelte";
 
@@ -18,9 +21,10 @@
     <div class="rm" data-testid="reference-modal-{id}">
       <div class="rm__bar">
         <span class="rm__era" data-testid="reference-era">Blackbox rules, {era.label}</span>
-        <button type="button" class="rm__pin" aria-pressed={pinned} data-testid="pin-toggle" onclick={() => settings.togglePinned(id)}>
+        {#if tools.here}<button type="button" class="rm__pin" data-testid="to-pane" onclick={() => { board.add(makePane({ kind: "reference", title: panel!.title, of: id })); onClose(); }}><Pin size={15} aria-hidden="true" /> Show as a pane</button>
+        {:else}<button type="button" class="rm__pin" aria-pressed={pinned} data-testid="pin-toggle" onclick={() => settings.togglePinned(id)}>
           {#if pinned}<PinOff size={15} aria-hidden="true" /> Unpin from GM Screen{:else}<Pin size={15} aria-hidden="true" /> Pin as GM Screen column{/if}
-        </button>
+        </button>{/if}
       </div>
       <ReferenceColumn {panel} embedded />
     </div>

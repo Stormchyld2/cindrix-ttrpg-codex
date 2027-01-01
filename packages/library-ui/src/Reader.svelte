@@ -5,7 +5,7 @@
   import { STANDING_LABEL, statusWord } from "./tree";
 
   /** `plain` leaves out the standing, which means nothing for the user's own project. */
-  let { library, plain = false, compact = false }: { library: Pick<Library, "document" | "client" | "target" | "follow">; plain?: boolean; compact?: boolean } = $props();
+  let { library, plain = false, compact = false, flash = 0 }: { library: Pick<Library, "document" | "client" | "target" | "follow">; plain?: boolean; compact?: boolean; /** Seconds to tint the passage that was gone to. */ flash?: number } = $props();
   const doc = $derived(library.document);
   let scroller = $state<HTMLElement>();
   let body = $state<HTMLElement>();
@@ -67,10 +67,22 @@
     if (reread) return; // The file changed while it was being read: stay where the reader is.
     void tick().then(() => {
       const el = anchor ? body?.querySelector(`#${CSS.escape(`sec-${anchor}`)}`) : null;
-      if (el) { el.scrollIntoView({ block: "start" }); (el as HTMLElement).tabIndex = -1; (el as HTMLElement).focus({ preventScroll: true }); }
+      if (el) { el.scrollIntoView({ block: "start" }); (el as HTMLElement).tabIndex = -1; (el as HTMLElement).focus({ preventScroll: true }); if (flash) land(el as HTMLElement); }
       else scroller?.scrollTo?.(0, 0);
     });
   });
+
+  // The passage: its heading and what stands under it, up to the next heading.
+  let landed: HTMLElement[] = [], timers: ReturnType<typeof setTimeout>[] = [];
+  function unland() { timers.forEach(clearTimeout); landed.forEach((n) => n.classList.remove("cx-landed", "cx-fading")); landed = []; timers = []; }
+  function land(el: HTMLElement) {
+    unland();
+    landed = [el];
+    for (let n = el.nextElementSibling; n && !/^H[1-6]$/.test(n.tagName); n = n.nextElementSibling) landed.push(n as HTMLElement);
+    landed.forEach((n) => n.classList.add("cx-landed"));
+    timers = [setTimeout(() => landed.forEach((n) => { n.classList.add("cx-fading"); n.classList.remove("cx-landed"); }), flash * 1000), setTimeout(unland, flash * 1000 + 1200)];
+  }
+  $effect(() => { void doc; return unland; });
 
   function follow(e: Event) {
     const a = (e.target as HTMLElement).closest<HTMLElement>("a");
@@ -118,6 +130,8 @@
   .body :global(h2) { padding-bottom: 4px; border-bottom: 1px solid var(--color-line); font-size: 1.3em; }
   .body :global(h3) { font-size: 1.12em; }
   .body :global(h4), .body :global(h5), .body :global(h6) { font-size: 1em; }
+  .body :global(.cx-landed) { background-color: color-mix(in srgb, var(--accent) 28%, transparent); box-shadow: -6px 0 0 color-mix(in srgb, var(--accent) 28%, transparent), 6px 0 0 color-mix(in srgb, var(--accent) 28%, transparent); }
+  .body :global(.cx-fading) { transition: background-color 1s ease-out, box-shadow 1s ease-out; }
   .body :global(.cx-link) { color: var(--accent-text); text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
   .body :global(.cx-broken) { color: var(--color-text-muted); text-decoration: underline dotted; cursor: help; }
   .body :global(.cx-broken-anchor), .body :global(.cx-ambiguous) { text-decoration-style: dashed; }

@@ -2,6 +2,7 @@ import { describe, expect, it, beforeEach, vi } from "vitest";
 import { fireEvent, render, screen, within } from "@testing-library/svelte";
 import { diceTray } from "@blackbox/dice-tray";
 import App from "../App.svelte";
+import { screenKind } from "../lib/board.svelte";
 import { defaultSettings, settings } from "../lib/settings.svelte";
 import { fullscreen } from "../lib/fullscreen.svelte";
 import { campaign } from "../lib/campaign.svelte";
@@ -11,6 +12,7 @@ import { ui } from "../lib/ui.svelte";
 beforeEach(async () => {
   settings.update(defaultSettings());
   ui.closeAll();
+  screenKind.choose("columns");
   campaign.update({ game: "blackbox" });
   nav.go("gm-screen");
   diceTray.close();

@@ -344,6 +344,21 @@ fn changes_are_noticed_while_open() {
     assert!(rx.recv_timeout(Duration::from_secs(2)).is_err(), "nothing after closing");
 }
 
+/// A reader that meets an edited file before the watcher does takes in the change, and everyone else must hear of it.
+#[test]
+fn a_change_found_by_reading_is_reported() {
+    let w = World::new(&[("A.md", "# A\n")]);
+    let (tx, rx) = mpsc::channel::<Changes>();
+    let tx = std::sync::Mutex::new(tx);
+    let s = VaultService::new(w.data.path(), vec![], Some(Arc::new(move |c| { let _ = tx.lock().unwrap().send(c); })));
+    let id = s.open(w.vault.path(), Access::ReadOnly).unwrap().0.id;
+    put(w.vault.path(), "A.md", "# A\n\nnew words\n");
+    assert!(s.document(&id, "A.md").unwrap().html.contains("new words"));
+    assert_eq!(rx.recv_timeout(Duration::from_secs(1)).unwrap().changed, ["A.md"]);
+    s.document(&id, "A.md").unwrap();
+    assert!(rx.try_recv().is_err(), "and only once");
+}
+
 #[test]
 fn words_inside_web_pages_and_text_files_are_found() {
     let w = World::new(&[

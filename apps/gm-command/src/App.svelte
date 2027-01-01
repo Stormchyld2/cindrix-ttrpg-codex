@@ -21,6 +21,9 @@
   import { nav } from "./lib/nav.svelte";
   import { settings } from "./lib/settings.svelte";
   import { shortcutFor } from "./lib/shortcuts";
+  import { clock } from "./lib/clock.svelte";
+  import { tools } from "./lib/tools.svelte";
+  import { tray } from "./lib/tray.svelte";
   import { ui } from "./lib/ui.svelte";
 
   const s = $derived(settings.value);
@@ -67,11 +70,14 @@
     else if (action === "maps") ui.openMaps();
     else if (action === "dice") ui.toggleDice();
     else if (action === "fullscreen") fullscreen.toggle();
+    else if (action === "index" && tools.here) tray.toggle();
+    else if (action === "side" && tools.here) tools.toggle("check");
     else if (action === "index") settings.update({ showIndex: !s.showIndex });
     else if (action === "side") settings.update({ showSide: !s.showSide });
   }
 
   onMount(() => fullscreen.listen());
+  onMount(() => (isCastWindow() ? undefined : clock.start()));
 </script>
 
 <svelte:window onkeydown={onKeydown} />

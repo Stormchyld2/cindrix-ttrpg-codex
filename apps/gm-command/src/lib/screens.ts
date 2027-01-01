@@ -23,6 +23,8 @@ import WritingView from "../components/WritingView.svelte";
 import { campaign } from "./campaign.svelte";
 import { context, extensions, library, studio as project } from "./context";
 import { nav } from "./nav.svelte";
+import { tools } from "./tools.svelte";
+import { tray } from "./tray.svelte";
 import { status } from "./status.svelte";
 
 export const GROUPS = [
@@ -91,7 +93,7 @@ extensions.search.add({
     const off = Object.values(r.modulesOff).reduce((a, b) => a + b, 0);
     return {
       total: r.total,
-      results: r.hits.map((h) => ({ id: `${h.path}#${h.anchor}`, title: h.trail.at(-1) ?? h.title, where: [h.title, ...h.trail.slice(0, -1)].join(" › "), snippet: plain(h.snippet), open: () => { nav.go("library"); void library.go(h.path, h.anchor || null); } })),
+      results: r.hits.map((h) => ({ id: `${h.path}#${h.anchor}`, title: h.trail.at(-1) ?? h.title, where: [h.title, ...h.trail.slice(0, -1)].join(" › "), snippet: plain(h.snippet), open: () => { if (tools.here) { tray.go(h.path, h.anchor ?? ""); return; } nav.go("library"); void library.go(h.path, h.anchor || null); } })),
       ...(off ? { note: `${off} more in optional modules that are off.` } : {}),
     };
   },

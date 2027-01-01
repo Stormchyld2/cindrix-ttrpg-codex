@@ -8,8 +8,11 @@
   import { campaign } from "../lib/campaign.svelte";
   import { library } from "../lib/context";
   import { nav } from "../lib/nav.svelte";
+  import { tools } from "../lib/tools.svelte";
+  import { tray } from "../lib/tray.svelte";
   import { ui } from "../lib/ui.svelte";
 
+  let { small = false }: { small?: boolean } = $props();
   let open = $state(false);
   /** The open library's own reference sheets. Blackbox reference is offered only to a Blackbox campaign. */
   const sheets = $derived(library.vault?.library?.screen ?? []);
@@ -42,7 +45,7 @@
 <div class="menu" bind:this={root} onkeydown={onKeydown} role="presentation">
   <button
     type="button"
-    class="menu__button"
+    class="menu__button" class:small
     aria-haspopup="true"
     aria-expanded={open}
     data-testid="open-quick-reference"
@@ -50,7 +53,7 @@
     onclick={() => (open = !open)}
   >
     <BookOpen size={18} aria-hidden="true" />
-    <span class="lbl lbl-1">Quick reference</span>
+    <span class="lbl lbl-1" class:off={small}>Quick reference</span>
   </button>
   {#if open}
     <ul class="menu__list" data-testid="quick-reference-menu">
@@ -64,7 +67,7 @@
         </li>
       {/each}
       {:else if sheets.length}<li class="menu__group" aria-hidden="true">Rules</li>
-        {#each sheets as s (s.path + s.anchor)}<li><button type="button" onclick={() => { open = false; ui.closeAll(); nav.go("library"); void library.go(s.path, s.anchor); }}><span>{s.title}</span></button></li>{/each}{/if}
+        {#each sheets as s (s.path + s.anchor)}<li><button type="button" onclick={() => { open = false; if (tools.here) { tray.go(s.path, s.anchor); return; } ui.closeAll(); nav.go("library"); void library.go(s.path, s.anchor); }}><span>{s.title}</span></button></li>{/each}{/if}
       <li class="menu__group" aria-hidden="true">Campaign</li>
       {#each MODAL_SECTIONS as s (s.id)}
         <li>
@@ -97,6 +100,8 @@
     white-space: nowrap;
     cursor: pointer;
   }
+  .small { height: 28px; padding: 0 7px; }
+  .off { display: none; }
   .menu__button:hover {
     background: var(--color-panel-raised);
   }

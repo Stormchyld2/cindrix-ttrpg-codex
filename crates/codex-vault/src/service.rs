@@ -658,7 +658,8 @@ impl VaultService {
         let mut bytes = at.map(|i| read(&c, i));
         // New, moved, edited or gone since the last look: look again once.
         if !matches!((&bytes, at), (Some(Ok(b)), Some(i)) if hash(b) == c.index.entries[i].hash) {
-            self.refresh(id)?;
+            // The watcher will find nothing left to report, so everyone else hears of it here.
+            self.tell(self.refresh(id)?);
             c = self.current(&v);
             at = c.index.find(key);
             bytes = at.map(|i| read(&c, i));

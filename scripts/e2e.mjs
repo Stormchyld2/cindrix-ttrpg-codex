@@ -638,10 +638,290 @@ try {
   console.log("GM Screen");
   if (await app.js(`return !document.querySelector('${T("nav-gm-screen")}')`)) await app.click(T("nav-group-campaign"));
   await app.click(T("nav-gm-screen"));
+  const wide = () => app.js(`const out = []; for (const e of document.querySelectorAll('${T("gm-board")} *, .float *')) if (!/INPUT|TEXTAREA|SELECT|CANVAS/.test(e.tagName) && e.scrollWidth > e.clientWidth + 1 && e.clientWidth && !["hidden", "clip"].includes(getComputedStyle(e).overflowX) && getComputedStyle(e).display !== "inline") out.push(e.tagName + "." + e.className + " " + e.scrollWidth + ">" + e.clientWidth); return out.slice(0, 5)`);
+  const whole = async (what) => { let cut = ["?"]; for (let i = 0; i < 15 && cut.length; i++) { await sleep(200); cut = await wide(); } assert(!cut.length, `nothing is cut off sideways ${what} ${cut.join(" | ")}`); };
+  const setTo = (css, value) => app.js(`const e = document.querySelector(arguments[0]); e.value = arguments[1]; e.dispatchEvent(new Event("change", { bubbles: true })); return e.value`, css, value);
+  const fill = (css, value, how = "change") => app.js(`const e = document.querySelector(arguments[0]); e.value = arguments[1]; e.dispatchEvent(new Event("input", { bubbles: true })); if (arguments[2] === "change") e.dispatchEvent(new Event("change", { bubbles: true }))`, css, value, how);
+  const box = (css, n = 0) => app.js(`const r = document.querySelectorAll(arguments[0])[arguments[1]].getBoundingClientRect(); return { x: Math.round(r.x), y: Math.round(r.y), w: Math.round(r.width), h: Math.round(r.height) }`, css, n);
+  /** With a real pointer: press, move in steps, let go. */
+  const drag = (from, to, pointerType = "mouse") => call("POST", `${app.session}/actions`, { actions: [{ type: "pointer", id: `drag-${pointerType}`, parameters: { pointerType }, actions: [{ type: "pointerMove", duration: 0, origin: "viewport", ...from }, { type: "pointerDown", button: 0 }, { type: "pointerMove", duration: 80, origin: "viewport", x: from.x + 10, y: from.y + 10 }, { type: "pointerMove", duration: 150, origin: "viewport", x: Math.round((from.x + to.x) / 2), y: Math.round((from.y + to.y) / 2) }, { type: "pointerMove", duration: 150, origin: "viewport", ...to }, { type: "pointerMove", duration: 50, origin: "viewport", ...to }, { type: "pointerUp", button: 0 }] }] });
+  const campaignFile = () => { const all = files(join(home, "Game Master")).concat(files(home)).filter((f) => f.endsWith(".json")); return all.map((f) => { try { return readFileSync(f, "utf8"); } catch { return ""; } }).join("\n"); };
+  const isKept = async (what, re) => { for (let i = 0; i < 60; i++) { if (re.test(campaignFile())) { assert(true, what); return; } await sleep(100); } assert(false, what); };
+  const shown = () => app.js(`return [...document.querySelectorAll("[data-column]")].map((c) => [...c.querySelectorAll("[data-pane]")].map((p) => p.dataset.testid.slice(5)).join("+")).join(" | ")`);
+
+  const menu = async (id) => { if (!(await app.js(`return document.querySelector('${T("layouts-menu")}') !== null`))) await app.click(T("board-layouts")); await app.click(T(id)); };
+  {
+  await app.until("the tables of the rules", `return document.querySelectorAll('${T("tables-pick")} option').length > 500`);
+  assert((await shown()) === "party | encounters+adventure | log | tables", `a new screen has the four columns (${await shown()})`);
+  const look4 = await app.js(`const r = (e) => e.getBoundingClientRect(); const c = [...document.querySelectorAll("[data-column]")].map(r), bar = r(document.querySelector(".bar")), foot = r(document.querySelector('${T("status-bar")}')); return { apart: c.every((x, i) => !i || x.left >= c[i - 1].right - 1), full: c.every((x) => x.top - bar.bottom < 12 && foot.top - x.bottom < 12), height: Math.round(c[0].height), bar: Math.round(bar.height), foot: Math.round(foot.height), widths: c.map((x) => Math.round(x.width)) }`);
+  assert(look4.apart && look4.full && look4.bar < 50 && look4.foot < 40, `side by side between one toolbar and one footer (${JSON.stringify(look4)})`);
+  assert(!(await app.js(`return document.querySelector('${T("gm-board")} [role="alert"]')?.textContent`)), "without an alert");
+  await app.shot("11-gm-screen");
+
+  // The reference tray.
+  await app.click(T("tray-toggle"));
+  await app.until("the documents", `return document.querySelectorAll('${T("tray-document")}').length > 20`);
+  const listed = await app.js(`return [...document.querySelectorAll('${T("tray-document")}')].map((e) => e.dataset.path)`);
+  assert(listed.every((p) => p.startsWith("Rules and Mechanics/")) && !listed.some((p) => /archive|superseded/i.test(p)), `it lists the documents of the rules in force (${listed.length} in the first subject)`);
+  const from = "Rules and Mechanics/Inventory Rules.md";
+  await app.click(`${T("tray-document")}[data-path="${from}"]`);
+  await app.until("its text", `return document.querySelector('${T("reference-tray")} ${T("library-document")}')?.dataset.path === "${from}"`);
+  const plain = (l) => l.replace(/^#+ /, "").replace(/[`*]/g, "").trim();
+  const inFile = readFileSync(join(vault, from), "utf8").split("\n").filter((l) => /^#{1,6} /.test(l)).map(plain);
+  const inTray = () => app.js(`return [...document.querySelectorAll('${T("tray-heading")}')].map((e) => e.textContent.trim())`);
+  await app.until("its headings", `return document.querySelectorAll('${T("tray-heading")}').length > 2`);
+  const chapters = await inTray();
+  await app.js(`document.querySelector('${T("tray-heading")}').previousElementSibling.click()`);
+  await sleep(200);
+  const within1 = await inTray();
+  assert(within1.length > chapters.length && within1.every((h) => inFile.includes(h)), `its headings are the document's own, chapters first (${chapters.length}) and then what is in them (${within1.length})`);
+  assert(!within1.some((h) => /PROPOSED/.test(h)) && inFile.some((h) => /PROPOSED/.test(h)), "and a chapter that is only proposed is not among them");
+  await app.shot("11-gm-tray");
+  const mid = await app.js(`const h = document.querySelectorAll('${T("tray-heading")}'); const e = h[Math.floor(h.length / 2)]; e.click(); return e.dataset.anchor`);
+  const lit = await app.until("the blue passage", `const l = [...document.querySelectorAll('${T("reference-tray")} .cx-landed')]; if (!l.length) return null; const r = l[0].closest(".reader").getBoundingClientRect(), t = l[0].getBoundingClientRect(); return { n: l.length, color: getComputedStyle(l[0]).backgroundColor, text: l[0].textContent.slice(0, 40), inView: t.top >= r.top - 2 && t.top < r.bottom }`);
+  const t0 = Date.now();
+  await app.shot("11-gm-highlight");
+  assert(lit.inView && !/rgba\(0, 0, 0, 0\)/.test(lit.color), `a heading goes to its passage and lights it (${lit.text.trim()}, ${lit.n} parts, ${lit.color})`);
+  await app.until("the light to fade", `return document.querySelectorAll('${T("reference-tray")} .cx-landed').length === 0`);
+  const held3 = Date.now() - t0;
+  assert(held3 > 2000 && held3 < 4500 && (await app.js(`return document.querySelectorAll('${T("reference-tray")} .cx-fading').length`)) > 0, `after three seconds it fades (${held3} ms after the picture)`);
+  await app.js(`document.querySelector('${T("reference-tray")} .reader').scrollTop += 137; document.querySelector('${T("tray-list")}').scrollTop = 61`);
+  await sleep(600);
+  const places = () => app.js(`return [document.querySelector('${T("reference-tray")} .reader')?.scrollTop, document.querySelector('${T("tray-list")}').scrollTop, document.querySelector('${T("tray-heading")}[aria-current="true"]')?.dataset.anchor ?? ""].join()`);
+  const was = await places();
+  await whole("with the tray open");
+  await app.click(T("tray-close"));
+  assert(await app.js(`return getComputedStyle(document.querySelector('${T("reference-tray")}')).visibility === "hidden" && document.querySelector('${T("reference-tray")}').inert`), "the tray closes");
+  await app.click(T("tray-toggle"));
+  assert((await places()) === was && was.endsWith(mid), `and opens where it was left (${was})`);
+  await app.click(T("tray-close"));
+
+  // Tables.
+  const of = () => app.js(`return { name: document.querySelector('${T("table-view")} strong')?.textContent, source: document.querySelector('${T("table-source")}')?.textContent, rows: document.querySelectorAll('${T("table-view")} tbody tr').length, roll: !!document.querySelector('${T("table-roll")}') }`);
+  await app.type(T("tables-find"), "scene complication");
+  await app.click(T("tables-hit"));
+  await app.until("the table", `return document.querySelectorAll('${T("table-view")} tbody tr').length > 3`);
+  assert((await of()).roll, `a table that says how it is rolled can be rolled (${JSON.stringify(await of())})`);
+  await app.click(T("table-roll"));
+  const fell = await app.until("the result", `const r = document.querySelector('${T("table-view")} tr.rolled'); return r && { said: document.querySelector('${T("table-result")}').textContent, row: r.firstElementChild.textContent, lit: getComputedStyle(r.firstElementChild).backgroundColor }`);
+  assert(Number(fell.said) > 0 && fell.row.includes(fell.said.trim()), `and its row is marked (${fell.said}: ${fell.row})`);
+  await app.type(T("tables-find"), "difficulty");
+  await app.until("the finds", `return document.querySelectorAll('${T("tables-hit")}').length > 0`);
+  await app.js(`[...document.querySelectorAll('${T("tables-hit")}')].find((e) => !e.querySelector("svg")).click()`);
+  await app.until("the table", `return document.querySelectorAll('${T("table-view")} tbody tr').length > 1`);
+  const plainTable = await of();
+  assert(!plainTable.roll, `a table without such instructions has no roll (${JSON.stringify(plainTable)})`);
+  await app.click(T("table-open"));
+  assert(await app.until("its document", `return document.querySelector('${T("reference-tray")}').dataset.open === "true" && document.querySelectorAll('${T("reference-tray")} .reader table').length > 0`), "its source opens in the tray");
+  await app.click(T("tray-close"));
+  // The widest tables of the rules, in the pane and large.
+  const broad = await app.js(`const o = [...document.querySelectorAll('${T("tables-pick")} option')].map((e) => e.value).filter(Boolean); return [0, 0.13, 0.31, 0.5, 0.72, 0.9].map((x) => o[Math.floor(o.length * x)])`);
+  for (const key of broad) { await setTo(T("tables-pick"), key); await sleep(250); const c = await wide(); if (c.length) assert(false, `the table ${key} fits: ${c.join(" | ")}`); }
+  assert(true, "tables from six places of the list fit the pane");
+  await app.click(T("table-large"));
+  await app.find(`.float ${T("table-view")}`);
+  await app.shot("11-gm-table-large");
+  await app.js(`document.querySelector('.float [aria-label^="Close"]').click()`);
+
+  // Party and initiative.
+  await app.until("the party", `return document.querySelectorAll('${T("party-member")}').length > 0`);
+  await app.click(T("party-join-member"));
+  await app.click(T("party-add"));
+  await app.until("someone else", `return document.querySelectorAll('${T("party-join")}').length > 0`);
+  await app.click(T("party-join"));
+  await app.click(T("party-join"));
+  await app.type(T("party-stranger"), "Harbour guard");
+  await app.click(`${T("party-stranger")} + button`);
+  await app.click(T("party-add"));
+  const order = () => app.js(`return [...document.querySelectorAll('${T("party-row")}')].map((e) => e.querySelector(".linkish")?.textContent ?? e.querySelector("input").value)`);
+  await app.until("four of them", `return document.querySelectorAll('${T("party-row")}').length === 4`);
+  const first = await order();
+  await app.js(`const r = [...document.querySelectorAll('${T("party-row")}')].find((e) => e.querySelector("input").value === "Harbour guard"); const i = r.querySelector('${T("party-value")}'); i.value = "9"; i.dispatchEvent(new Event("change", { bubbles: true }))`);
+  await app.click(T("party-roll"));
+  await app.until("their scores", `return [...document.querySelectorAll('${T("party-score")}')].every((e) => /\\d/.test(e.textContent))`);
+  const scored = await app.js(`return [...document.querySelectorAll('${T("party-score")}, ${T("party-value")}')].map((e) => Number(e.value ?? e.textContent))`);
+  assert(scored.every((n, i) => !i || scored[i - 1] >= n), `initiative is worked out and sorted (${scored.join(", ")})`);
+  const sorted = await order(), grips = `${T("party-row")} .grip`;
+  const last = await box(grips, 3), top = await box(T("party-row"), 0);
+  await drag({ x: last.x + 8, y: last.y + 8 }, { x: top.x + 60, y: top.y + 4 });
+  const moved = await order();
+  assert(moved[0] === sorted[3] && moved.slice(1).join() === sorted.slice(0, 3).join(), `someone dragged to the top stands there (${first.join(", ")}; then ${moved.join(", ")})`);
+  const hurt = await app.js(`const r = [...document.querySelectorAll('${T("party-row")}')].find((e) => /Mara/.test(e.textContent)); const i = r?.querySelector('${T("party-health")}'); if (!i) return null; i.value = "3"; i.dispatchEvent(new Event("change", { bubbles: true })); return true`);
+  if (hurt) await isKept("health changed here is written to the character's record", /"health":\s*3\b/);
+  await app.shot("11-gm-party");
+  await app.js(`document.querySelectorAll('${T("party-out")}')[0].click()`);
+  assert((await app.until("three of them", `return document.querySelectorAll('${T("party-row")}').length === 3 && true`)), "taking someone out");
+
+  // The encounter and the adventure.
+  await app.type(T("enc-name"), "Fog on the pier");
+  await fill(T("enc-objectives"), "Reach the boat before the bell", "input");
+  await setTo(T("adventure-pick"), await app.js(`return [...document.querySelectorAll('${T("adventure-pick")} option')].map((o) => o.value).filter(Boolean)[0] ?? ""`));
+  await isKept("the encounter is the campaign's own record", /Fog on the pier/);
+  await app.shot("11-gm-encounter");
+
+  // The session log.
+  const lines = Array.from({ length: 60 }, (_, i) => `Line ${i + 1} of what happened that night in the harbour.`).join("\n");
+  await app.click(T("log-text"));
+  await fill(T("log-text"), lines, "input");
+  await app.js(`const f = document.querySelector('${T("log-text")}'); f.setSelectionRange(f.value.length, f.value.length); f.focus()`);
+  const typeOn = async (t) => call("POST", `${app.session}/element/${await app.element(T("log-text"))}/value`, { text: t });
+  await typeOn(" And then");
+  const seat = () => app.js(`const f = document.querySelector('${T("log-text")}'); return { top: Math.round(f.scrollTop), most: f.scrollHeight - f.clientHeight, h: f.clientHeight, back: !!document.querySelector('${T("log-back")}') && getComputedStyle(document.querySelector('${T("log-back")}')).visibility !== "hidden" }`);
+  await sleep(300);
+  const low = await seat();
+  assert(low.top > low.h, `the log follows the writing (${JSON.stringify(low)})`);
+  await app.js(`const f = document.querySelector('${T("log-text")}'); f.dispatchEvent(new WheelEvent("wheel", { deltaY: -900, bubbles: true })); f.scrollTop = 40`);
+  await sleep(700);
+  assert((await seat()).top === 40, "and stays where the GM scrolled back to");
+  await app.shot("11-gm-log-reading");
+  await app.click(T("log-back"));
+  await app.until("the writing line", `return document.querySelector('${T("log-text")}').scrollTop > 300`);
+  assert(true, "the button goes back to the writing");
+  await app.js(`document.querySelector('${T("log-text")}').scrollTop = 40`); await sleep(400);
+  await typeOn(" the bell rang.");
+  await app.until("the writing line", `const f = document.querySelector('${T("log-text")}'); return f.scrollTop > 300 && f.value.endsWith("And then the bell rang.")`);
+  assert(true, "typing goes back to it as well, at the place the cursor was");
+  await isKept("the log is the campaign's session log", /the bell rang\./);
+
+  // The tools float, and time has its own kinds.
+  await app.click(T("tool-check"));
+  await app.until("the check", `return document.querySelector('${T("calc-target")}') !== null`);
+  await app.click(T("calc-dice"));
+  await app.until("an outcome", `return document.querySelector('${T("calc-outcome")}').textContent.trim().length > 0`);
+  const at0 = await box(".float"), head = await box(".float header");
+  await drag({ x: head.x + 60, y: head.y + 10 }, { x: 260, y: 560 });
+  const at1 = await box(".float");
+  assert(at1.x !== at0.x && at1.y !== at0.y, `a tool is moved by its title (${at0.x},${at0.y} to ${at1.x},${at1.y})`);
+  await app.click(T("tool-npc"));
+  await app.until("the people tables", `return document.querySelectorAll('${T("npc-trait")} option').length > 10`);
+  await app.type(T("npc-name"), "Old Sefton");
+  await app.click(T("npc-all"));
+  await app.until("what was rolled", `return [...document.querySelectorAll('${T("npc-trait")}')].every((e) => e.value)`);
+  await app.shot("11-gm-tools");
+  await app.click(T("npc-character"));
+  await isKept("someone made here is an ordinary character", /Old Sefton/);
+  await app.click(T("tool-npc"));
+  await app.click(T("tool-check"));
+  await app.click(T("tool-resources"));
+  await app.click(T("resource-add"));
+  await fill(T("resource-name"), "Lamp oil", "input"); await fill(T("resource-amount"), "4");
+  await isKept("a counted thing is kept with the campaign", /Lamp oil/);
+  await app.click(T("tool-resources"));
+  await app.click(T("tool-location"));
+  const placeName = await app.js(`const s = document.querySelector('${T("location-pick")}'); const o = [...s.options].filter((x) => x.value); if (!o.length) return ""; s.value = o[0].value; s.dispatchEvent(new Event("change", { bubbles: true })); return o[0].textContent`);
+  await sleep(400); await app.shot("11-gm-location");
+  await app.click(T("tool-location"));
+  await app.click(T("footer-countdowns"));
+  for (const [name, unit, n] of [["Torch", "round", "3"], ["Tide", "game-hour", "6"], ["Bell", "real-second", "4"], ["Suspicion", "step", "6"]]) {
+    await app.click(T("timer-add"));
+    await app.type(T("timer-name"), name);
+    await setTo(T("timer-unit"), unit); await fill(T("timer-amount"), n, "input");
+    if (name === "Bell") await fill(T("timer-event"), "The harbour bell rings", "input");
+    await app.click(T("timer-save"));
+  }
+  await app.until("four counting", `return document.querySelectorAll('${T("tracker")}').length === 4`);
+  await app.shot("11-gm-countdowns");
+  await app.until("the bell", `return /harbour bell rings/.test(document.querySelector('${T("countdown-tool")}').textContent)`);
+  assert(await app.js(`return /Bell has ended/.test(document.querySelector('${T("notices")}')?.textContent ?? "")`), "the end of a countdown is told");
+  const counts = () => app.js(`return Object.fromEntries([...document.querySelectorAll('${T("tracker")}')].map((e) => [e.querySelector("strong").textContent, e.querySelector('${T("tracker-left")}').textContent]))`);
+  let c = await counts();
+  assert(c.Torch === "3 rounds left" && c.Tide === "6 h left" && c.Suspicion === "0 of 6", `real time moved nothing else (${JSON.stringify(c)})`);
+  await app.click(T("timers-round"));
+  await app.click(T("footer-clock"));
+  await app.click(T("clock-on-60"));
+  c = await counts();
+  assert(c.Torch === "2 rounds left" && c.Tide === "5 h left" && c.Suspicion === "0 of 6", `a round and an hour each move their own (${JSON.stringify(c)})`);
+  assert(/2 rounds, 5 h in-game/.test(await app.text(T("footer-countdowns"))), `the footer names the next end of each kind (${(await app.text(T("footer-countdowns"))).trim()})`);
+  await app.click(T("calendar-edit"));
+  await setTo(T("calendar-kind"), "custom");
+  await fill(T("month-name"), "Frostmoon", "input"); await fill(T("weekdays"), "Tideday, Saltday", "input");
+  await app.click(T("calendar-save"));
+  assert(/Frostmoon/.test(await app.text(T("footer-clock"))), `the calendar is the game's own (${(await app.text(T("footer-clock"))).trim()})`);
+  await app.shot("11-gm-clock");
+  await whole("with two tools open");
+  for (const id of ["footer-clock", "footer-countdowns"]) await app.click(T(id));
+  await app.js(`for (const b of document.querySelectorAll('${T("notices")} button')) b.click()`);
+
+  // The other tools, at once and over a screen that still works.
+  const five = ["damage", "maps", "notes", "cast", "sounds"];
+  for (const id of five) await app.click(T(`tool-${id}`));
+  await app.until("five tools", `return document.querySelectorAll(".float").length === 5`);
+  const titles = await app.js(`return [...document.querySelectorAll(".float")].map((e) => e.querySelector("header").textContent.trim())`);
+  assert(new Set(titles).size === 5 && !(await app.js(`return document.querySelector("dialog[open], [aria-modal='true'], .float [role='alert']")?.textContent`)), `damage, maps, notes, cast and sounds float together (${titles.join(", ")})`);
+  await whole("with five tools open");
+  await app.js(`document.querySelectorAll('${T("party-member")}, ${T("party-row")}')[0].scrollIntoView()`);
+  await app.click(T("party-next-round"));
+  assert(/Round 3/.test(await app.text(T("party-round"))), "and the screen behind them can be used");
+  await app.shot("11-gm-five-tools");
+  for (const id of five) await app.click(T(`tool-${id}`));
+  await app.until("no tools", `return document.querySelectorAll(".float").length === 0`);
+
+  // With a finger: the order by its grip, and a tool by its title.
+  const sortedNow = await order(), g2 = await box(grips, 2), r0 = await box(T("party-row"), 0);
+  await drag({ x: g2.x + 8, y: g2.y + 8 }, { x: r0.x + 60, y: r0.y + 4 }, "touch");
+  assert((await order())[0] === sortedNow[2], `a finger moves someone in the order (${(await order()).join(", ")})`);
+  await app.click(T("tool-damage"));
+  const d0 = await box(".float"), d1 = await box(".float header");
+  await drag({ x: d1.x + 60, y: d1.y + 10 }, { x: d1.x - 140, y: d1.y + 160 }, "touch");
+  const d2 = await box(".float");
+  assert(d2.x < d0.x - 50 && d2.y > d0.y + 50, `and a tool (${d0.x},${d0.y} to ${d2.x},${d2.y})`);
+  await app.click(T("tool-damage"));
+
+  // Arranging.
+  const handle = await box(`${T("pane-tables")} header h2`), goal = await box(T("pane-party"));
+  await drag({ x: handle.x + 30, y: handle.y + 8 }, { x: goal.x + 80, y: goal.y + 20 });
+  assert((await shown()) === "tables+party | encounters+adventure | log | ", `a pane is dragged by its title (${await shown()})`);
+  const w0 = (await box("[data-column]")).w, seam = await box(".edge.v");
+  await drag({ x: seam.x + 3, y: seam.y + 200 }, { x: seam.x + 90, y: seam.y + 205 });
+  assert((await box("[data-column]")).w > w0 + 40, "a column is widened at its edge");
+  await app.shot("11-gm-arranged");
+  await isKept("the arrangement is kept in the campaign folder", /"screen":\s*2/);
+
+  // Closed and opened again, with its storage.
+  await sleep(600);
+  const stood = await shown(), read = await places(), tableThen = await app.js(`return document.querySelector('${T("tables-pick")}').value`);
+  closeWindow();
+  for (let i = 0; i < 100 && record().phase !== "closed"; i++) await sleep(100);
+  await app.end();
+  app = await launch();
+  if (await app.until("the navigation", `return document.querySelector('${T("nav-group-campaign")}') !== null`) && await app.js(`return !document.querySelector('${T("nav-gm-screen")}')`)) await app.click(T("nav-group-campaign"));
+  await app.size(1600, 900);
+  await app.click(T("nav-gm-screen"));
+  await app.until("the arrangement", `return document.querySelectorAll("[data-pane]").length === 5`);
+  assert((await shown()) === stood, "the arrangement is back after a restart");
+  await app.until("the log", `return /the bell rang\\./.test(document.querySelector('${T("log-text")}').value)`);
+  assert(/Frostmoon/.test(await app.text(T("footer-clock"))), "so are the log and the campaign's date");
+  const seat2 = await app.until("the writing line", `const f = document.querySelector('${T("log-text")}'); return f.scrollTop > 300 && document.querySelector('${T("log-back")}').dataset.reading === "false" ? f.scrollTop : null`);
+  assert(seat2 > 0, "the log opens at the writing line");
+  assert(tableThen && await app.until("the table of before", `return document.querySelector('${T("tables-pick")}').value === arguments[0] && document.querySelectorAll('${T("table-view")} tr').length > 0`, tableThen), "and the table is the one that was open");
+  await app.click(T("footer-countdowns"));
+  c = await app.until("the countdowns", `return document.querySelectorAll('${T("tracker")}').length === 4 && true`) && await counts();
+  assert(c.Torch === "1 round left" && c.Tide === "5 h left" && c.Bell === "Ended", `and the countdowns (${JSON.stringify(c)})`);
+  await app.click(T("footer-countdowns"));
+  await app.click(T("tool-location"));
+  if (placeName) assert((await app.js(`return document.querySelector('${T("location-pick")}').selectedOptions[0].textContent`)) === placeName, `and where the party is (${placeName})`);
+  await app.click(T("tool-location"));
+  await app.click(T("tray-toggle"));
+  await app.until("the passage", `return document.querySelector('${T("reference-tray")} .reader')?.scrollTop > 0`);
+  await sleep(500);
+  const nowAt = (await places()).split(","), then = read.split(",");
+  assert(Math.abs(nowAt[0] - then[0]) < 3 && Math.abs(nowAt[1] - then[1]) < 3, `and the rules, where they were being read (${nowAt.join()})`);
+  await app.click(T("tray-close"));
+  await menu("board-reset");
+  assert((await shown()) === "party | encounters+adventure | log | tables", "the four columns are one press away");
+  await app.size(1024, 640); await whole("in the four columns at 1024");
+  const tight = await app.js(`const f = document.querySelector('${T("log-text")}'); return { heads: [...document.querySelectorAll("[data-pane] header")].map((e) => e.offsetHeight), names: [...document.querySelectorAll('${T("party-row")} .linkish')].map((e) => e.offsetHeight), top: f.scrollTop, reading: document.querySelector('${T("log-back")}').dataset.reading }`);
+  assert(tight.heads.every((h) => h < 48) && tight.names.every((h) => h < 46) && tight.top > 300 && tight.reading === "false", `titles and names stay whole, and the log stays at the writing line (${JSON.stringify(tight)})`); await app.shot("11-gm-four-1024");
+  await app.size(1920, 1080); await sleep(400); await app.shot("11-gm-four-1920");
+  await app.size(1600, 900);
+
+  }
+  // The screen of before: the library's reference sheets, and everything that could be done with them.
+  await menu("board-sheets");
   await app.until("the rules in the panes", `return document.querySelectorAll('${T("pane-rules")} ${T("library-document")}').length === 5`);
   const heads = await app.js(`return [...document.querySelectorAll('${T("pane-rules")}')].map((p) => p.querySelector(".reader .body :is(h1,h2,h3,h4)")?.textContent.trim() ?? "")`);
-  assert(heads.every(Boolean) && !(await app.js(`return document.querySelector('${T("gm-board")} [role="alert"], ${T("pane-not-current")}')?.textContent`)), `a new screen shows the Foundation's own reference sheets (${heads.join("; ")})`);
-  await app.shot("11-gm-screen");
+  assert(heads.every(Boolean) && !(await app.js(`return document.querySelector('${T("gm-board")} [role="alert"], ${T("pane-not-current")}')?.textContent`)), `the Foundation's own reference sheets can be shown as columns (${heads.join("; ")})`);
+  await app.shot("11-gm-sheets");
   await app.type(T("log-title"), "First night");
   await app.click(T("log-start"));
   await app.find(T("roll-log"));
@@ -652,11 +932,10 @@ try {
   const rolled = () => readdirSync(logs).flatMap((d) => { try { return readFileSync(join(logs, d, "rolls.jsonl"), "utf8").trim().split("\n"); } catch { return []; } });
   for (let i = 0; i < 50 && !(existsSync(logs) && rolled().length); i++) await sleep(100);
   assert(JSON.parse(rolled()[0]).expression === "2d6+3", "a roll is written to the campaign's roll log");
-  await app.click(T("board-add"));
+  await menu("board-add");
   await app.type(T("add-search"), "exhaustion");
   await app.click(`${T("add-item")}`);
   assert(await app.until("the new pane", `return document.querySelectorAll('${T("pane-rules")}').length === 6`), "a rule found by search becomes a pane");
-  const wide = () => app.js(`const out = []; for (const e of document.querySelectorAll('${T("gm-board")} *')) if (!/INPUT|TEXTAREA|SELECT/.test(e.tagName) && e.scrollWidth > e.clientWidth + 1 && e.clientWidth && !["hidden", "clip"].includes(getComputedStyle(e).overflowX) && getComputedStyle(e).display !== "inline") out.push(e.tagName + "." + e.className + " " + e.scrollWidth + ">" + e.clientWidth); return out.slice(0, 5)`);
   for (const w of [1024, 1600]) {
     await app.size(w, w === 1024 ? 640 : 900);
     let cut = ["?"];
@@ -703,7 +982,7 @@ try {
   assert(await app.until("the pane to come back", `return document.querySelectorAll('${T("pane-rules")}').length === 6`), "and goes back into the screen");
   for (let i = 0; i < 50 && (await call("GET", `${app.session}/window/handles`)).length > 1; i++) await sleep(100);
   assert((await call("GET", `${app.session}/window/handles`)).length === 1, "its window closes");
-  await app.click(T("board-save"));
+  await menu("board-save");
   await app.type(T("board-name"), "First night");
   await app.click(T("board-keep"));
   const kept = join(home, "Game Master", "gm-screen.json");
@@ -841,6 +1120,27 @@ try {
   await app.click('[aria-label="Close"]');
   assert(!/Blackbox/.test(await app.text(".main__status")), "nothing of Blackbox is in the way");
   assert(fingerprint(game) === asMade, "its folder was not changed");
+  if (await app.js(`return !document.querySelector('${T("nav-gm-screen")}')`)) await app.click(T("nav-group-campaign"));
+  await app.click(T("nav-gm-screen"));
+  await app.find(T("gm-board"));
+  await app.js(`document.querySelector('${T("board-layouts")}').click()`);
+  await app.click(T("board-reset"));
+  await app.click(T("tray-toggle"));
+  const itsRules = await app.until("its rules in the tray", `const d = [...document.querySelectorAll('${T("tray-document")}')].map((e) => e.dataset.path); return d.length && d.every((p) => p.startsWith("Rules/")) ? d : null`);
+  assert(itsRules.includes("Rules/Core.md") && !itsRules.includes("Rules/Fog.md"), `the GM Screen has this game's rules, without the optional part that is off (${itsRules.join(", ")})`);
+  const stock = await app.until("its tables", `const t = [...document.querySelectorAll('${T("tables-pick")} option')].map((e) => e.value).filter((v) => v.startsWith("library:")); return t.length && t.every((v) => v.includes(":Rules/")) ? t : null`);
+  assert(stock.length > 0, `and its tables (${stock.length})`);
+  await app.click(`${T("tray-document")}[data-path="Rules/Core.md"]`);
+  const core = join(game, "Rules", "Core.md");
+  writeFileSync(core, `${readFileSync(core, "utf8")}\n## Broken wheels\n\nA wheel breaks on a 1.\n\n| D6 | The road |\n|---|---|\n| 1-3 | Mud |\n| 4-6 | Stones |\n`);
+  assert(await app.until("the new rule", `return [...document.querySelectorAll('${T("tray-heading")}')].some((e) => e.textContent.trim() === "Broken wheels") && /A wheel breaks on a 1/.test(document.querySelector('${T("reference-tray")} .reader').textContent)`), "a rule written into its file appears in the tray while the program runs");
+  await app.click(T("tray-close"));
+  await app.type(T("tables-find"), "broken wheels");
+  assert(/Broken wheels/.test(await app.until("the new table", `return document.querySelector('${T("tables-hit")}')?.textContent`)), "and its table among the tables");
+  await app.click(T("tables-hit"));
+  await app.click(T("tool-check"));
+  assert(await app.until("its check", `return document.querySelector('${T("check-plain")}') !== null && !document.querySelector('${T("calc-target")}')`), "the Foundation's checks are not put on it");
+  await app.shot("19-other-gm-screen");
 
   assert(!/ error /.test(log()), "the log has no errors");
   assert(fingerprint(vault) === before, "the vault was not changed");

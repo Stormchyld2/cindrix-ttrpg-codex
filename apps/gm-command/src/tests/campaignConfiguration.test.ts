@@ -101,7 +101,7 @@ describe("CampaignStore F28 configuration persistence", () => {
     campaign.backup();
     const before = JSON.parse(JSON.stringify(campaign.value)) as typeof campaign.value;
     const backupAt = campaign.backups()[0].at;
-    campaign.update({ name: "Changed after migration", calendar: { date: "Day 9", day: 9 } });
+    campaign.update({ name: "Changed after migration", calendar: { ...campaign.value.calendar, date: "Day 9", day: 9 } });
     expect(campaign.restore(backupAt)).toBe(true);
     expect(campaign.value.name).toBe(before.name);
     expect(campaign.value.configuration).toEqual(before.configuration);
@@ -112,7 +112,7 @@ describe("CampaignStore F28 configuration persistence", () => {
     expect(campaign.applyComplexityChange("advanced", [], { gmApproved: true, meaningfulBoundary: true }).ok).toBe(true);
     expect(campaign.scheduleModuleEvent({ id: "future-1", optionId: encumbrance.id, dueDay: 15, status: "scheduled", visibility: "gm", payload: { action: "review" }, causalIds: ["root-1"] }).ok).toBe(true);
     expect(campaign.scheduleModuleEvent({ id: "overdue-1", optionId: encumbrance.id, dueDay: 10, status: "scheduled", visibility: "gm", payload: { action: "review" }, causalIds: ["root-1"] }).ok).toBe(true);
-    campaign.update({ calendar: { date: "Day 12", day: 12 } });
+    campaign.update({ calendar: { ...campaign.value.calendar, date: "Day 12", day: 12 } });
     expect(campaign.applyComplexityChange("standard", [], { gmApproved: true, meaningfulBoundary: true }).ok).toBe(true);
     expect(campaign.value.moduleEvents.every((event) => event.status === "suspended")).toBe(true);
     expect(campaign.applyComplexityChange("advanced", [], { gmApproved: true, meaningfulBoundary: true }).ok).toBe(true);

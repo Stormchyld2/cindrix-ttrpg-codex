@@ -1195,6 +1195,7 @@ try {
     assert(/\b0 changed, 0 missing, 0 not in the lock/.test(clean) && /([1-9]\d{2,}) files checked/.test(clean), `every inherited file is as it was taken (${clean})`);
     await app.click(T("game-tab-documents"));
     await app.type(T("game-doc-title"), "Lantern light");
+    await app.until("the New button", `const b = document.querySelector('${T("game-doc-new")}'); return b && !b.disabled`);
     await app.click(T("game-doc-new"));
     await app.until("the new document", `return document.querySelector('${T("game-edit-title")}')?.value === "Lantern light"`);
     await set(T("game-edit-body"), "## Extends\n\nResolution: a lantern gives +5 to Search in the dark.\n\n## Engine support\n\nNone needed.\n");

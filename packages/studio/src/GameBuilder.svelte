@@ -4,6 +4,7 @@
    * Cindrix Foundation sits outside and is protected by the project service, not by this screen. No AI is used here.
    */
   import { FilePlus2, FolderOpen, ShieldCheck, Trash2 } from "lucide-svelte";
+  import { untrack } from "svelte";
   import { message } from "./client";
   import type { Studio } from "./studio.svelte";
   import "./studio.css";
@@ -38,7 +39,7 @@
     config = structuredClone($state.snapshot(game.config)) as Config;
     if (open && !game.docs.some((d) => d.path === open)) open = "";
   }
-  $effect(() => { void project?.id; void run(reload); });
+  $effect(() => { void project?.id; untrack(() => void run(reload)); });
 
   const create = () => run(async () => {
     const made = await studio.client!.call<{ id: string }>("create_game", { path: start.path, name: start.name, template: start.template || null, inherited: lines(start.inherited) });

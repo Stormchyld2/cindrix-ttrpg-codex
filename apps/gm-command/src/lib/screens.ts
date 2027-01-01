@@ -1,6 +1,6 @@
 /** Every screen of the application, registered in one place. The navigation, the title bar and the Dashboard read this. */
 import type { Screen } from "@cindrix/services";
-import { BookOpen, BookOpenCheck, BrainCircuit, ChartLine, FileCheck2, FlaskConical, History, MessageCircleQuestion, Swords, ClipboardList, Compass, FileText, FolderKanban, Globe2, Landmark, LayoutDashboard, Map as MapIcon, MonitorCog, Music, NotebookText, PenLine, ShoppingCart, UserPlus, Users } from "lucide-svelte";
+import { Blocks, BookOpen, BookOpenCheck, BrainCircuit, ChartLine, FileCheck2, FlaskConical, History, MessageCircleQuestion, Swords, ClipboardList, Compass, FileText, FolderKanban, Globe2, Landmark, LayoutDashboard, Map as MapIcon, MonitorCog, Music, NotebookText, PenLine, ShoppingCart, UserPlus, Users } from "lucide-svelte";
 import type { Component } from "svelte";
 import AdventuresView from "../components/AdventuresView.svelte";
 import CampaignNotesView from "../components/CampaignNotesView.svelte";
@@ -15,6 +15,7 @@ import SheetsView from "../components/SheetsView.svelte";
 import GmScreen from "../components/GmScreen.svelte";
 import MapsView from "../components/MapsView.svelte";
 import ShopView from "../components/ShopView.svelte";
+import ModulesView from "../components/ModulesView.svelte";
 import RulesLibrary from "../components/RulesLibrary.svelte";
 import SoundboardView from "../components/SoundboardView.svelte";
 import WorldView from "../components/WorldView.svelte";
@@ -39,11 +40,12 @@ const studio = (s: Omit<Screen, "workspace" | "icon" | "view"> & { icon: unknown
 const screens = [
   studio({ id: "dashboard", label: "Dashboard", icon: LayoutDashboard, view: Dashboard, order: 0, capability: "dashboard" }),
   studio({ id: "library", group: "rules", label: "Rules Library", icon: BookOpen, view: RulesLibrary, order: 10, capability: "rules-library" }),
+  studio({ id: "modules", group: "rules", label: "Modules & Extensions", icon: Blocks, view: ModulesView, order: 11, capability: "rules-library" }),
   studio({ id: "campaigns", group: "campaign", label: "Campaigns", icon: FolderKanban, view: CampaignsView, order: 19, capability: "campaign" }),
   studio({ id: "campaign", group: "campaign", label: "Campaign Records", icon: ClipboardList, view: CampaignView, order: 20, capability: "campaign", title: () => campaign.value.name || "Campaign Records" }),
   studio({ id: "gm-screen", group: "campaign", label: "GM Screen", icon: MonitorCog, view: GmScreen, order: 21, capability: "gm-screen" }),
   studio({ id: "maps", group: "campaign", label: "Maps", icon: MapIcon, view: MapsView, order: 22, capability: "maps-handouts" }),
-  studio({ id: "world", group: "writing", label: "World Builder", icon: Globe2, view: WorldView, order: 25, capability: "worldbuilding-wiki" }),
+  studio({ id: "world", group: "writing", label: "World Builder & Wiki", icon: Globe2, view: WorldView, order: 25, capability: "worldbuilding-wiki" }),
   studio({ id: "adventures", group: "writing", label: "Adventures", icon: Compass, view: AdventuresView, order: 26, capability: "worldbuilding-wiki" }),
   studio({ id: "campaign-notes", group: "writing", label: "Campaign Notes", icon: NotebookText, view: CampaignNotesView, order: 27, capability: "sessions" }),
   studio({ id: "writing", group: "writing", label: "Writing", icon: PenLine, view: WritingView, order: 28, capability: "worldbuilding-wiki" }),

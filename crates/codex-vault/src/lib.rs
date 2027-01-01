@@ -1,6 +1,7 @@
 pub mod authority;
 pub mod document;
 pub mod error;
+pub mod files;
 pub mod forms;
 pub mod identity;
 pub mod index;

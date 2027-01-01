@@ -50,18 +50,21 @@
   let form = $state({ title: "", folder: "", template: "", to: "", fields: {} as Record<string, string> });
   let picture = $state("");
 
+  const SEEN = [["gm-only", "Only the gamemaster"], ["players", "Players"], ["shared", "Everyone"]] as const;
+  const seen = $derived(asText(doc?.metadata.find((m) => m.key === "visibility")?.value));
+  let sight = $state("");
   const dirty = $derived(!!doc && draft !== doc.source);
   const template = $derived(templateOf(doc, studio.templates.templates));
   const groups = $derived(templateGroups(studio.templates.templates, focus));
   const chosen = $derived(studio.templates.templates.find((t) => t.id === form.template));
-  const shown = $derived(lib.documents.filter((d) => inFocus(d.path, focus) && !d.path.startsWith(CANON) && (!tag || !!d.tags?.some((t) => t.toLowerCase() === tag)) && (!filter.trim() || `${d.title} ${d.path} ${(d.tags ?? []).map((t) => `#${t}`).join(" ")}`.toLowerCase().includes(filter.trim().toLowerCase()))));
+  const shown = $derived(lib.documents.filter((d) => inFocus(d.path, focus) && !d.path.startsWith(CANON) && (!sight || (d.class.audience ?? "none") === sight) && (!tag || !!d.tags?.some((t) => t.toLowerCase() === tag)) && (!filter.trim() || `${d.title} ${d.path} ${(d.tags ?? []).map((t) => `#${t}`).join(" ")}`.toLowerCase().includes(filter.trim().toLowerCase()))));
   const tags = $derived.by(() => {
     const n = new Map<string, { name: string; count: number }>();
     for (const d of lib.documents) if (inFocus(d.path, focus)) for (const t of d.tags ?? []) { const k = t.toLowerCase(), was = n.get(k); if (was) was.count++; else n.set(k, { name: t, count: 1 }); }
     return [...n].sort(([a], [b]) => a.localeCompare(b));
   });
   $effect(() => { if (tag && !tags.some(([k]) => k === tag)) tag = ""; });
-  const tree = $derived(buildTree(shown, filter.trim() || tag ? [] : folders.filter((f) => inFocus(f, focus))));
+  const tree = $derived(buildTree(shown, filter.trim() || tag || sight ? [] : folders.filter((f) => inFocus(f, focus))));
   const top = $derived(focus ? (tree.folders.find((f) => f.path === focus) ?? tree) : tree);
   const parent = (p: string) => p.split("/").slice(0, -1).join("/");
   /** What can be exported from here: this page, its folder with what is in it, or everything shown. */
@@ -247,8 +250,9 @@
       <div class="row tools"><input bind:value={filter} aria-label="Find a page" placeholder="Find a page" />
         <button type="button" class="btn icon" title="New page" aria-label="New page" data-testid="new-page" onclick={() => ask("page")}><FilePlus2 size={15} aria-hidden="true" /></button>
         <button type="button" class="btn icon" title="New folder" aria-label="New folder" onclick={() => ask("folder")}><FolderPlus size={15} aria-hidden="true" /></button>
-        {#if tags.length}<select class="tagged" bind:value={tag} aria-label="Pages with a tag" data-testid="page-tag"><option value="">Every tag</option>{#each tags as [k, t] (k)}<option value={k}>{t.name} ({t.count})</option>{/each}</select>{/if}</div>
-      <div class="scroll"><FolderTree folder={top} {path} {expanded} open={(p) => void show(p)} picked={folder} pick={(f) => (folder = f)} />{#if (filter.trim() || tag) && !shown.length}<p class="muted pad">No page has that name. Use the search at the top to look inside pages.</p>{/if}</div>
+        {#if tags.length}<select class="tagged" bind:value={tag} aria-label="Pages with a tag" data-testid="page-tag"><option value="">Every tag</option>{#each tags as [k, t] (k)}<option value={k}>{t.name} ({t.count})</option>{/each}</select>{/if}
+        {#if lib.documents.some((d) => d.class.audience)}<select class="tagged" bind:value={sight} aria-label="Pages by who may see them" data-testid="page-sight"><option value="">For anyone</option><option value="GM">Only the gamemaster</option><option value="Player">Players</option><option value="Shared">Everyone</option><option value="none">Not marked</option></select>{/if}</div>
+      <div class="scroll"><FolderTree folder={top} {path} {expanded} open={(p) => void show(p)} picked={folder} pick={(f) => (folder = f)} />{#if (filter.trim() || tag || sight) && !shown.length}<p class="muted pad">No page has that name. Use the search at the top to look inside pages.</p>{/if}</div>
       <div class="row foot"><button type="button" class="btn" onclick={() => ask("templates")}><LayoutTemplate size={14} aria-hidden="true" /> Templates</button><button type="button" class="btn" data-testid="page-back" onclick={() => ask("recovery")}><History size={14} aria-hidden="true" /> Bring back</button><button type="button" class="btn icon" title="Facts and continuity" aria-label="Facts and continuity" data-testid="page-facts" onclick={() => ask("facts")}><Landmark size={14} aria-hidden="true" /></button><button type="button" class="btn icon" title="Export or print" aria-label="Export or print" data-testid="page-export" disabled={!scopes.length} onclick={() => ask("export")}><Share size={14} aria-hidden="true" /></button></div>
     </aside>
 
@@ -280,13 +284,14 @@
             <h2>{doc.title || title(path)}</h2><p class="muted">{template?.name ?? doc.document_type}</p>
             {#each template?.fields ?? [] as f (f.key)}
               {@const now = asText(doc.metadata.find((m) => m.key === f.key)?.value)}
-              <label class="field">{f.label}
+              {#if f.key !== "visibility"}<label class="field">{f.label}
                 {#if f.options.length}<select value={now} onchange={(e) => setField(f.key, f.type, f.label, e.currentTarget.value)}><option value=""></option>{#each f.options.includes(now) || !now ? f.options : [now, ...f.options] as o (o)}<option>{o}</option>{/each}</select>
                 {:else if f.type === "image"}<select value={now} onchange={(e) => setField(f.key, f.type, f.label, e.currentTarget.value)}><option value="">None</option>{#each now && !pictures.includes(now) ? [now, ...pictures] : pictures as o (o)}<option>{o}</option>{/each}</select>
                 {:else if f.type === "boolean"}<select value={now || "false"} onchange={(e) => setField(f.key, f.type, f.label, e.currentTarget.value)}><option value="false">No</option><option value="true">Yes</option></select>
                 {:else if f.type === "multiline"}<textarea rows="3" value={now} onchange={(e) => setField(f.key, f.type, f.label, e.currentTarget.value)}></textarea>
-                {:else}<input value={now} placeholder={f.type === "list" ? "Separate with commas" : ""} onchange={(e) => setField(f.key, f.type, f.label, e.currentTarget.value)} />{/if}</label>
+                {:else}<input value={now} placeholder={f.type === "list" ? "Separate with commas" : ""} onchange={(e) => setField(f.key, f.type, f.label, e.currentTarget.value)} />{/if}</label>{/if}
             {/each}
+            <label class="field">Who may see it<select data-testid="page-visibility" value={seen} onchange={(e) => setField("visibility", "text", "Who may see it", e.currentTarget.value)}><option value="">Not marked</option>{#if seen && !SEEN.some(([k]) => k === seen)}<option value={seen}>{seen}</option>{/if}{#each SEEN as [k, label] (k)}<option value={k}>{label}</option>{/each}</select><small>An export for players leaves out what is only for the gamemaster.</small></label>
             {#if !template?.fields.some((f) => f.key === "tags")}<label class="field">Tags<input value={asText(doc.metadata.find((m) => m.key === "tags")?.value)} placeholder="Separate with commas" data-testid="page-tags" onchange={(e) => setField("tags", "list", "Tags", e.currentTarget.value)} /></label>{/if}
             {#if otherFields(doc, template).length}<dl>{#each otherFields(doc, template) as f (f.key)}<dt>{f.key.replace(/_/g, " ")}</dt><dd>{asText(f.value)}</dd>{/each}</dl>{/if}
             <button type="button" class="btn" onclick={() => ask("template")}>Use another template</button>

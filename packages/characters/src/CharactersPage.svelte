@@ -2,6 +2,8 @@
   /** The characters of a campaign: a list, the sheet of one, and the steps that make it. */
   import { Copy, Download, FileUp, Pencil, Plus, Settings2, Trash2, UserRound } from "lucide-svelte";
   import Builder from "./Builder.svelte";
+  import { isRecord, type Kind, KINDS } from "./character";
+  import RecordEditor from "./RecordEditor.svelte";
   import OptionsEditor from "./OptionsEditor.svelte";
   import Sheet from "./Sheet.svelte";
   import type { CharacterStudio } from "./studio.svelte";
@@ -33,13 +35,13 @@
   <aside class="scroll stack" aria-label="Characters">
     <div class="row">
       <button class="btn primary" data-testid="new-character" disabled={!studio.ready} onclick={() => studio.create("player")}><Plus size={16} />New character</button>
-      <button class="btn" data-testid="new-npc" disabled={!studio.ready} onclick={() => studio.create("npc")}><Plus size={16} />New NPC</button>
+      <select aria-label="New of another kind" data-testid="new-other" disabled={!studio.system?.attributes.length} value="" onchange={(e) => { if (e.currentTarget.value) studio.create(e.currentTarget.value as Kind); e.currentTarget.value = ""; }}><option value="">New…</option>{#each KINDS.slice(1).filter(([k]) => studio.ready || isRecord(k)) as [k, label] (k)}<option value={k}>{label}</option>{/each}</select>
     </div>
-    {#each [["player", "Player characters"], ["npc", "Non-player characters"]] as [kind, title] (kind)}
+    {#each KINDS as [kind, , title] (kind)}
       {@const list = studio.list.filter((x) => x.kind === kind)}
       {#if list.length}
         <h3>{title}</h3>
-        <ul>{#each list as x (x.id)}<li><button class="who" aria-current={x.id === studio.openId} onclick={() => { studio.openId = x.id; studio.editing = !x.finished && start === "create"; sure = ""; }}><UserRound size={16} /><span><strong>{x.name || "Unnamed"}</strong><small>{x.backgrounds.map((b) => b.name).filter(Boolean).join(", ") || "No background yet"}{x.finished ? "" : " · being made"}</small></span></button></li>{/each}</ul>
+        <ul>{#each list as x (x.id)}<li><button class="who" aria-current={x.id === studio.openId} onclick={() => { studio.openId = x.id; studio.editing = !x.finished && start === "create"; sure = ""; }}><UserRound size={16} /><span><strong>{x.name || "Unnamed"}</strong><small>{x.record ? [x.record.role, x.species?.name, x.record.partner && `with ${x.record.partner}`].filter(Boolean).join(", ") || x.concept.slice(0, 60) : `${x.backgrounds.map((b) => b.name).filter(Boolean).join(", ") || "No background yet"}${x.finished ? "" : " · being made"}`}</small></span></button></li>{/each}</ul>
       {/if}
     {/each}
     {#if !studio.list.length}<p class="muted">No characters yet.</p>{/if}
@@ -54,7 +56,7 @@
     {#if !studio.host.library()}
       <div class="card stack"><h2>Open a rules library</h2><p>Characters are made by the rules of the open library. Open the Cindrix Foundation, or a game built on it, in the Rules Library.</p></div>
     {:else if studio.loading}<p>Reading the rules…</p>
-    {:else if !studio.ready}
+    {:else if !studio.ready && !c?.record}
       <div class="card stack"><h2>These rules cannot make a character</h2><p>{studio.problem || "The open library has no complete tables for attributes, skills and creation points."}</p>{#if studio.system}<ul>{#each studio.system.problems as p (p)}<li>{p}</li>{/each}</ul>{/if}</div>
     {:else if !c}
       <div class="card stack">
@@ -73,7 +75,7 @@
         {#if sure === c.id}<button class="btn danger" onclick={() => { studio.remove(c.id); sure = ""; }}>Delete {c.name || "this character"}</button><button class="btn" onclick={() => (sure = "")}>Keep</button>
         {:else}<button class="btn icon danger" aria-label="Delete" title="Delete" onclick={() => (sure = c.id)}><Trash2 size={16} /></button>{/if}
       </header>
-      {#key `${c.id}${studio.editing}`}{#if studio.editing}<Builder {studio} {c} {onSource} />{:else}<Sheet {studio} {c} {print} />{/if}{/key}
+      {#key `${c.id}${studio.editing}`}{#if studio.editing && c.record}<RecordEditor {studio} {c} />{:else if studio.editing}<Builder {studio} {c} {onSource} />{:else}<Sheet {studio} {c} {print} />{/if}{/key}
     {/if}
   </section>
 </div>

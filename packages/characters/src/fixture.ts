@@ -13,5 +13,8 @@ export const tables = [
   table("ID | Competency | Governing skill | Complexity | Supporting prerequisites", "C-1 | Wrestling | Brawl (MIG) | 2 | none proposed", "C-2 | Throws | Brawl (MIG) | 3 | C-1 Wrestling (I/I/II/III/IV by target level)"),
   table("Starting age | Age trade (up to 5 points) | Experience tweak", "16 to 40 | Move up to 4 points from WIT into MIG or GRA | None", "41 and over | None | None"),
   table("Underlying Athletics rating | Capacity bonus", "0–39 | 0%", "40–99 | +10%"),
+  table("Tier | Existing basis | Bookkeeping", "**Minor** | x | a name", "**Major** | y | all of it"),
   table("Load relative to capacity | Encumbrance | Skill penalties", "0–50% | Light | None", "Over 50–100% | Heavy | Dance −10", "Over 100% | Too much | All −20"),
 ];
+/** Ready creatures of the same game. */
+export const creatures = table("Template | MIG | GRA | WIT | Lead target | Support target", "Road wolf | 30 | 45 | 15 | 50 | 30");

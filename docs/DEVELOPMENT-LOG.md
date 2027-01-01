@@ -95,3 +95,15 @@ Not driven by any test: the system's own print window and file choosers.
 | Backup on Windows | Windows run of `a9b493a` | the test failed: it compared a short folder name with the long form of the same folder. Only the test was wrong; corrected |
 
 From the Foundation: supply states and their factors, the 75% a disrupted market pays, and the means rating of 0 to 6. Its purchase limits are only proposed, so they are not used. There is no exchange rate between kinds of payment, because no rule gives one.
+
+## 2027-01-01: last check against the directive
+
+Windows run of `546a310` (Finance and Marketplace, corrected backup test): passed, with the whole use test on the packaged program.
+
+| What | Checks run | Result |
+|---|---|---|
+| Words in web pages, PDF files and plain text | `cargo test` in `crates/codex-vault` with the real Foundation | 63 passed. First search of 282 ms reads every file. `pdf-extract` failed on 2 of the 96 PDF files; `lopdf` (MIT) reads all 96 and is used |
+| Creature records | `vitest` in `packages/characters` | 16 passed |
+| Who may see a page | `vitest` in `packages/studio`; `cargo test --lib export` | passed |
+| Codex app | whole suite in two halves | 335 passed |
+| Built program, debug, Linux, with the new steps and the second game | `scripts/e2e.mjs` | passed. Found by it: the new search command had no permission in the program, and two copies of the quick build table in the Foundation stopped the creature screen. Both corrected |

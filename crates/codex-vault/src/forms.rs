@@ -35,7 +35,7 @@ fn words(s: &str) -> String {
 }
 
 /// Whether the library calls this place history, a proposal or a record about the work. The most specific path wins.
-fn usable(library: Option<&LibraryDefinition>, path: &str) -> bool {
+pub(crate) fn usable(library: Option<&LibraryDefinition>, path: &str) -> bool {
     library
         .and_then(|l| l.paths.iter().filter(|r| path == r.path || path.starts_with(&format!("{}/", r.path))).max_by_key(|r| r.path.len()))
         .is_none_or(|r| r.standing.in_force() || r.standing == Standing::Unclassified)

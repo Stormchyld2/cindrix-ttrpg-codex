@@ -18,3 +18,4 @@ Penetrating harm | Severity | Applicable penalty
 Load relative to capacity | Encumbrance | Skill penalties
 Underlying Athletics rating | Capacity bonus
 Intensity | Stress value
+Tier | Existing basis | Bookkeeping

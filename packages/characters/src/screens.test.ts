@@ -3,7 +3,7 @@ import { tick } from "svelte";
 import { expect, test, vi } from "vitest";
 import { CharactersPage, CharacterStudio, type Host, OPTIONS_PAGE, optionsPage, readSystem, WANTED } from "./index";
 import { putTable } from "./options";
-import { tables } from "./fixture";
+import { creatures, tables } from "./fixture";
 import type { FoundTable } from "@cindrix/library-ui";
 
 /** The tables of a page, as the vault service would give them. */
@@ -21,7 +21,7 @@ const tablesOf = (page: string): FoundTable[] => {
 function world(species = true) {
   const kept = { people: [] as unknown, page: "" };
   const host: Host = {
-    vaults: { tables: vi.fn(async (v: string, w: string[][]) => { expect(w).toBe(WANTED); return v === "lib" ? tables : tablesOf(kept.page); }) } as unknown as Host["vaults"],
+    vaults: { tables: vi.fn(async (v: string, w: string[][]) => { if (w !== WANTED) { expect(w).toEqual([["Template", "MIG", "GRA", "WIT"]]); return v === "lib" ? [creatures] : []; } return v === "lib" ? tables : tablesOf(kept.page); }) } as unknown as Host["vaults"],
     library: () => ({ id: "lib", title: "Test rules", version: "3" }), campaign: () => ({ id: "camp", name: "Harbour" }), uses: () => ({ species, classes: false }),
     read: () => kept.people, write: (l) => { kept.people = JSON.parse(JSON.stringify(l)); },
     loadOptions: async () => ({ text: kept.page, hash: String(kept.page.length) }), saveOptions: async (t) => { kept.page = t; return ""; },
@@ -94,4 +94,26 @@ test("a module that is off is not shown, and a file that is no character is refu
   expect(screen.queryByTestId("step-species")).toBeNull();
   expect(studio.take("{}")).toMatch(/no character/);
   expect(studio.take("no")).toMatch(/not a character/);
+});
+
+test("a creature is written down with its values, without the steps of a person", async () => {
+  const { studio, kept } = world();
+  await studio.refresh();
+  render(CharactersPage, { studio, print: () => {}, onSource: () => {} });
+  await fireEvent.change(screen.getByTestId("new-other"), { target: { value: "companion" } });
+  await fireEvent.input(screen.getByTestId("c-name"), { target: { value: "Ash" } });
+  await fireEvent.change(screen.getByTestId("quick-build"), { target: { value: "Road wolf" } });
+  await tick();
+  expect(screen.getByTestId("record-derived").textContent).toContain("Vigour 7");
+  await fireEvent.change(screen.getByTestId("record-skill"), { target: { value: "Dance" } });
+  await fireEvent.input(screen.getByLabelText("Target in Dance"), { target: { value: "50" } });
+  expect(kept.people).toMatchObject([{ kind: "companion", name: "Ash", scores: { MIG: 30, GRA: 45, WIT: 15 }, personal: { Dance: 50 }, record: { tier: "" } }]);
+  expect(studio.worked!.findings).toEqual([]);
+  expect(studio.worked!.skills.map((x) => x.total)).toEqual([15, 50, 7]);
+  await fireEvent.click(screen.getByTestId("edit-character"));
+  expect(screen.getByTestId("universal-sheet").textContent).not.toContain("Growth");
+  // A file of it comes back the same.
+  const again = world().studio;
+  expect(again.take(studio.file(studio.current!))).toBe("");
+  expect(again.list[0]).toMatchObject({ kind: "companion", personal: { Dance: 50 } });
 });

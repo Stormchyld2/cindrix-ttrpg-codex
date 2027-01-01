@@ -38,7 +38,7 @@
     "allow-vault-attachments",
     "allow-vault-document",
     "allow-vault-source",
-    "allow-vault-search",
+    "allow-vault-search", "allow-vault-search-files",
     "allow-vault-diagnostics",
     "allow-vault-place",
     "allow-vault-picture",

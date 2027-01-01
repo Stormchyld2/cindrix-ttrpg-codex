@@ -194,7 +194,7 @@ impl Book<'_> {
             let relative = PathBuf::from(path);
             let d = read_document(root, &relative)?;
             let field = |k: &str| d.metadata.get(k).and_then(|v| v.as_str()).map(str::to_string);
-            if self.o.for_players && field("visibility").is_some_and(|v| v.to_lowercase().replace([' ', '_'], "-").contains("gm-only")) {
+            if self.o.for_players && field("visibility").is_some_and(|v| { let v = v.to_lowercase(); v.contains("gm") || v.contains("gamemaster") || v == "private" }) {
                 self.left_out.insert(format!("{path}: the whole page, for the Gamemaster"));
                 continue;
             }

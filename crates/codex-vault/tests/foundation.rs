@@ -187,3 +187,20 @@ fn every_sheet_of_the_real_foundation_is_in_the_forms_library() {
     }
     println!("{} sheets, {} of them finished pages", forms.len(), made.len());
 }
+
+#[test]
+fn words_inside_the_real_foundations_files_are_found() {
+    let Some(dir) = foundation() else { return };
+    let data = tempfile::tempdir().unwrap();
+    let s = VaultService::new(data.path(), vec![library()], None);
+    let id = s.open(&dir, Access::ReadOnly).unwrap().0.id;
+    let t = Instant::now();
+    let r = s.search_files(&id, "ordinary harm before armor", 20, false).unwrap();
+    eprintln!("files read in {:?}, {} found", t.elapsed(), r.total);
+    assert!(r.silent.is_empty(), "every page, PDF and text file gives its words: {:?}", r.silent);
+    for kind in [".pdf", ".html"] {
+        assert!(r.hits.iter().any(|h| h.path.ends_with(kind)), "{kind}");
+    }
+    // Joined letters in the PDF are found as they are typed.
+    assert!(s.search_files(&id, "mass conflict clash", 20, false).unwrap().hits.iter().any(|h| h.path.ends_with(".pdf")));
+}

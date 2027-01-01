@@ -1,6 +1,6 @@
 <script lang="ts">
   /** Left navigation: the workspace, the Dashboard, then categories that start closed, then the shared utilities. */
-  import { ChevronDown, ChevronRight, Settings } from "lucide-svelte";
+  import { ChevronDown, ChevronRight, Dices, Settings } from "lucide-svelte";
   import type { WorkspaceId } from "@cindrix/services";
   import emblem from "../assets/codex-mark-128.png";
   import { devLab as lab, extensions } from "../lib/context";
@@ -42,7 +42,7 @@
       <button type="button" class="nav__group" class:inside={inside && !open} aria-expanded={open} aria-controls="nav-group-{g.id}" data-testid="nav-group-{g.id}" title={g.label} onclick={() => nav.toggle(g.id)}>
         <span>{g.label}</span>{#if open}<ChevronDown size={16} aria-hidden="true" />{:else}<ChevronRight size={16} aria-hidden="true" />{/if}
       </button>
-      <div id="nav-group-{g.id}" class="nav__items" hidden={!open}>{#if open}{#each g.items as s (s.id)}{@render item(s)}{/each}{/if}</div>
+      <div id="nav-group-{g.id}" class="nav__items" hidden={!open}>{#if open}{#each g.items as s (s.id)}{@render item(s)}{/each}{#if g.id === "table"}<button type="button" class="nav__item" aria-label="Dice" title="Dice" data-testid="nav-dice" onclick={() => ui.openDice()}><Dices size={18} aria-hidden="true" /><span>Dice</span></button>{/if}{/if}</div>
     {/each}
   </div>
   <button type="button" class="nav__item" aria-label="Settings" data-testid="nav-settings" onclick={() => ui.openSettings()}><Settings size={18} aria-hidden="true" /><span>Settings</span></button>

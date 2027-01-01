@@ -17,12 +17,21 @@ export interface Item { id: string; name: string; quantity: number; kg: number; 
 export interface Training { id: string; date: string; competency: string; level: number; hours: number; method: string; evidence: string }
 /** One thing earned after the character was finished. */
 export interface Advance { id: string; date: string; kind: "skill" | "attribute" | "competency" | "language"; what: string; by: number; note: string }
+export type Kind = "player" | "npc" | "companion" | "creature" | "adversary";
+export const KINDS: [Kind, string, string][] = [["player", "Player character", "Player characters"], ["npc", "Non-player character", "Non-player characters"], ["companion", "Companion or mount", "Companions and mounts"], ["creature", "Creature", "Creatures"], ["adversary", "Adversary", "Adversaries"]];
+/** These are written down with their values as they are, and not made by the steps of a person. */
+export const isRecord = (k: Kind) => k !== "player" && k !== "npc";
+export const CREATURE_TEXTS = [["tier", "Tier"], ["role", "Role"], ["size", "Size"], ["group", "Group"], ["attacks", "Natural attacks"], ["protection", "Natural protection"], ["behavior", "Behavior and what it wants"], ["morale", "Morale and withdrawal"], ["partner", "Belongs to, or directed by"], ["care", "Movement, food and care"]] as const;
+export type Creature = Record<(typeof CREATURE_TEXTS)[number][0], string>;
+export const noCreature = (): Creature => Object.fromEntries(CREATURE_TEXTS.map(([k]) => [k, ""])) as Creature;
 export interface Character {
   version: number;
   id: string;
   name: string;
   player: string;
-  kind: "player" | "npc";
+  kind: Kind;
+  /** What a creature, companion or adversary has instead of a past. Null for a character made by the steps. */
+  record: Creature | null;
   concept: string;
   /** Copies of what was chosen, so a character stays whole when its game's page changes. */
   backgrounds: Background[];
@@ -59,11 +68,11 @@ export interface Character {
 }
 
 export const newId = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
-export function blank(s: System, kind: Character["kind"] = "player"): Character {
+export function blank(s: System, kind: Kind = "player"): Character {
   return {
-    version: VERSION, id: newId(), name: "", player: "", kind, concept: "", backgrounds: [], replaced: null, species: null, method: "points",
+    version: VERSION, id: newId(), name: "", player: "", kind, record: isRecord(kind) ? noCreature() : null, concept: "", backgrounds: [], replaced: null, species: null, method: "points",
     scores: Object.fromEntries(s.attributes.map((a) => [a.id, s.start])), dice: [], age: 0, trade: null, modifiers: {}, personal: {}, competencies: {},
-    languages: [], advantage: "", qualifications: "", dossier: {}, funds: "", items: [], abilities: "", exceptions: [], finished: "", training: [], advances: [], marks: {},
+    languages: [], advantage: "", qualifications: "", dossier: {}, funds: "", items: [], abilities: "", exceptions: [], finished: isRecord(kind) ? new Date().toISOString() : "", training: [], advances: [], marks: {},
     now: { health: null, stamina: null, stress: 0, conditions: "", notes: "" }, rules: "", changed: "",
   };
 }
@@ -80,9 +89,10 @@ export function normalize(v: unknown): Character | null {
   const r = v as Record<string, unknown>;
   if (whole(r.version, 1) > VERSION) return null;
   const background = (b: Record<string, unknown>): Background => ({ name: text(b.name), kind: b.kind === "class" || b.kind === "occupation" ? b.kind : "background", award: numbers(b.award), skills: numbers(b.skills), alternatives: strings(b.alternatives), competencies: numbers(b.competencies), notes: text(b.notes) });
+  const kind = KINDS.find(([k]) => k === r.kind)?.[0] ?? "player", was = (r.record ?? {}) as Record<string, unknown>;
   const sp = r.species as Record<string, unknown> | null, tr = r.trade as Record<string, unknown> | null, rep = r.replaced as Record<string, unknown> | null, now = (r.now ?? {}) as Record<string, unknown>;
   return {
-    version: VERSION, id: String(r.id), name: text(r.name), player: text(r.player), kind: r.kind === "npc" ? "npc" : "player", concept: text(r.concept),
+    version: VERSION, id: String(r.id), name: text(r.name), player: text(r.player), kind, record: isRecord(kind) ? (Object.fromEntries(CREATURE_TEXTS.map(([k]) => [k, text(was[k])])) as Creature) : null, concept: text(r.concept),
     backgrounds: rows(r.backgrounds, background).slice(0, 3),
     replaced: rep && typeof rep === "object" ? { skill: text(rep.skill), by: text(rep.by), reason: text(rep.reason) } : null,
     species: sp && typeof sp === "object" ? { name: text(sp.name), change: numbers(sp.change), least: numbers(sp.least), most: numbers(sp.most), ceiling: numbers(sp.ceiling), adult: some(sp.adult), bands: Array.isArray(sp.bands) ? sp.bands.filter((n): n is number => typeof n === "number") : [], notes: text(sp.notes) } : null,
@@ -143,6 +153,7 @@ export interface Uses { species: boolean; classes: boolean }
 export function work(s: System, c: Character, uses: Uses = { species: true, classes: true }): Worked {
   const findings: Finding[] = [];
   const say = (stage: Stage, severity: Finding["severity"], t: string) => { const e = c.exceptions.find((x) => x.finding === t); findings.push({ stage, severity: e ? "info" : severity, text: t, ...(e ? { allowed: e.by || "the gamemaster" } : {}) }); };
+  if (isRecord(c.kind)) return workRecord(s, c, findings, say);
   const advanced = (kind: Advance["kind"], what: string) => c.advances.filter((a) => a.kind === kind && a.what === what).reduce((n, a) => n + a.by, 0);
 
   // Concept and species
@@ -292,6 +303,26 @@ export function work(s: System, c: Character, uses: Uses = { species: true, clas
     rating: competencies.reduce((n, x) => n + x.rating, 0),
     load: carry && step ? { kg, capacity, percent, name: step.name, penalty: step.penalty } : null,
   };
+}
+
+/** A creature as it is written: its attributes, the statistics that follow from them, and the targets of its skills. */
+function workRecord(s: System, c: Character, findings: Finding[], say: (stage: Stage, severity: Finding["severity"], t: string) => void): Worked {
+  if (!c.name.trim()) say("concept", "error", "It has no name.");
+  const attributes = s.attributes.map((a): AttributeRow => {
+    const base = c.scores[a.id] ?? 0, modifier = c.modifiers[a.id] ?? 0;
+    if (base < 0) say("attributes", "error", `${a.id} is below zero.`);
+    return { id: a.id, name: a.name, generated: base, award: 0, species: 0, trade: 0, advanced: 0, base, modifier, effective: base + modifier, least: 0, most: Infinity };
+  });
+  const of = new Map(attributes.map((a) => [a.id, a]));
+  const derived = s.derived.map((d) => ({ name: d.name, unit: d.formula.unit, value: d.formula.value((n) => of.get(n)?.effective ?? 0) }));
+  for (const k of Object.keys(c.personal)) if (!s.skills.some((x) => x.name === k)) say("skills", "error", `The open rules have no skill named "${k}".`);
+  const skills = s.skills.map((skill): SkillRow => {
+    const base = Math.floor((of.get(skill.attribute)?.base ?? 0) / 2), total = c.personal[skill.name] ?? Math.min(s.skillMax, base);
+    return { skill, base, background: 0, personal: 0, start: total, advanced: 0, total, marks: 0 };
+  });
+  const kg = c.items.reduce((n, i) => n + i.quantity * i.kg, 0), carry = derived.find((d) => /^carry/i.test(d.name))?.value ?? 0;
+  const percent = carry ? (kg / carry) * 100 : 0, step = s.loads.find((l) => percent <= l.upTo);
+  return { attributes, derived, skills, competencies: [], band: null, findings, spent: { attributes: 0, attributePool: 0, background: 0, personal: 0, competencies: 0 }, rating: 0, load: carry && step ? { kg, capacity: carry, percent, name: step.name, penalty: step.penalty } : null };
 }
 
 /** The seven values of the random method from its six D20s, or null until all are rolled. */

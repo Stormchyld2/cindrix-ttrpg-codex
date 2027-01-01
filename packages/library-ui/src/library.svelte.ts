@@ -1,5 +1,5 @@
 /** State of the Library view. One vault is shown at a time; the service may hold more. */
-import { asError, type Changes, type Diagnostic, type DocumentItem, type DocumentView, type KnownVault, type Place, type Results, type Standing, type Summary, type VaultClient, type VaultError } from "./client";
+import { asError, type Changes, type Diagnostic, type DocumentItem, type DocumentView, type FileResults, type KnownVault, type Place, type Results, type Standing, type Summary, type VaultClient, type VaultError } from "./client";
 import { foldersOf, isCurrent, NOT_CURRENT } from "./tree";
 
 const PAGE = 50;
@@ -23,6 +23,8 @@ export class Library {
 
   text = $state("");
   results = $state.raw<Results | null>(null);
+  /** What the files that are not documents hold, or null while nothing is searched. */
+  files = $state.raw<FileResults | null>(null);
   searching = $state(false);
   /** Also show and search material that is not current. */
   everything = $state(false);
@@ -85,7 +87,7 @@ export class Library {
     const turn = ++this.vaultTurn;
     this.openTurn++; this.searchTurn++;
     this.document = null; this.back = []; this.forward = []; this.expanded = {};
-    this.text = ""; this.results = null; this.searching = false; this.message = ""; this.choices = []; this.address = "";
+    this.text = ""; this.results = null; this.files = null; this.searching = false; this.message = ""; this.choices = []; this.address = "";
     const documents = await client.documents(vault.id);
     if (turn !== this.vaultTurn) return;
     this.vault = vault;
@@ -174,13 +176,17 @@ export class Library {
     this.text = text;
     this.limit = limit;
     const turn = ++this.searchTurn;
-    if (!this.vault || !text.trim()) { this.results = null; this.searching = false; return; }
+    if (!this.vault || !text.trim()) { this.results = null; this.files = null; this.searching = false; return; }
     this.searching = true;
     try {
       const modules = this.modules();
       const all: Standing[] = ["rules", "game", "reference", "unclassified", ...NOT_CURRENT];
       const r = await this.client!.search(this.vault.id, { text, limit, ...(this.everything ? { standings: all } : modules ? { modules } : {}) });
-      if (turn === this.searchTurn) this.results = r;
+      if (turn !== this.searchTurn) return;
+      this.results = r;
+      // The pages come first. The first look into a folder of PDF files takes a moment.
+      const files = await this.client!.searchFiles(this.vault.id, text, 20, this.everything);
+      if (turn === this.searchTurn) this.files = files;
     } catch (e) {
       if (turn === this.searchTurn) this.message = asError(e).message;
     } finally {
@@ -234,7 +240,7 @@ export class Library {
     if (data.external) { this.address = data.external; return; }
     if (data.attachment) return this.openFile(data.attachment);
     if (data.folder !== undefined) {
-      this.text = ""; this.results = null;
+      this.text = ""; this.results = null; this.files = null;
       for (const f of [...foldersOf(data.folder), data.folder]) this.expanded[f] = true;
       if (!this.shown.some((d) => d.path.startsWith(`${data.folder}/`))) this.message = `The folder "${data.folder}" holds no current documents.`;
     }

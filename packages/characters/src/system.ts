@@ -62,6 +62,10 @@ export interface System {
   loads: { upTo: number; name: string; penalty: string }[];
   backgrounds: Background[];
   species: Species[];
+  /** Ready values for a creature, by name, from the rules before any copy of them, with the targets of its lead and supporting skills. */
+  quick: { name: string; scores: Record<string, number>; lead: number; support: number; source: Source }[];
+  /** How much is written down about a creature. Never how strong it is. */
+  tiers: string[];
   /** Starting money and anything else the campaign states, by name. */
   options: Record<string, string>;
   sources: Record<string, Source>;
@@ -201,6 +205,11 @@ export function readSystem(library: FoundTable[], campaign: FoundTable[] = []): 
   const skillMax = num(rows("advancement", ["Mechanic", "Existing rule"]).find((r) => low(r.cells[0]) === "maximum skill rating")?.cells[1]);
 
   return {
+    quick: ids.length ? tables.filter((x) => low(x.t.headers[0] ?? "") === "template" && ids.every((i) => x.t.headers.includes(i))).flatMap((x) => x.t.rows.map((r) => {
+      const cell = (n: string) => num(r[x.t.headers.findIndex((h) => low(h) === low(n))]);
+      return { name: r[0], scores: Object.fromEntries(ids.map((i) => [i, cell(i)])), lead: cell("Lead target") || 0, support: cell("Support target") || 0, source: sourceOf(x) };
+    })).filter((q, i, all) => q.name && Object.values(q.scores).every((n) => n >= 0) && all.findIndex((x) => low(x.name) === low(q.name)) === i) : [],
+    tiers: rows("tiers", ["Tier", "Existing basis", "Bookkeeping"]).map((r) => r.cells[0].replace(/\*/g, "").trim()),
     attributes, derived, skills, competencies, shares, bands, backgrounds, species, options, sources, problems, array,
     start: value(mechanic, "initial point allocation per attribute", "the starting value of an attribute"),
     spend: value(mechanic, "additional discretionary points", "the points to spend on attributes"),

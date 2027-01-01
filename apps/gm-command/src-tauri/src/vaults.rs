@@ -224,6 +224,10 @@ pub async fn vault_search(app: AppHandle, vault: String, query: Query) -> Result
     work(app, move |v| v.service.search(&vault, &query)).await
 }
 #[tauri::command]
+pub async fn vault_search_files(app: AppHandle, vault: String, text: String, limit: usize, everything: bool) -> Result<codex_vault::files::FileResults> {
+    work(app, move |v| v.service.search_files(&vault, &text, limit, everything)).await
+}
+#[tauri::command]
 pub async fn vault_diagnostics(app: AppHandle, vault: String) -> Result<Vec<Diagnostic>> {
     work(app, move |v| v.service.diagnostics(&vault)).await
 }

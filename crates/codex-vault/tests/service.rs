@@ -326,3 +326,27 @@ fn changes_are_noticed_while_open() {
     put(w.vault.path(), "D.md", "# D\n");
     assert!(rx.recv_timeout(Duration::from_secs(2)).is_err(), "nothing after closing");
 }
+
+#[test]
+fn words_inside_web_pages_and_text_files_are_found() {
+    let w = World::new(&[
+        ("MARK.md", MARK),
+        ("Rules/Lamp.html", "<html><head><title>Lamp &amp; oil</title><style>p{color:oldred}</style></head><body><!-- hidden --><p>Burns for <b>six</b> hours</p><script>var secretword</script></body></html>"),
+        ("Rules/list.csv", "name,price\nlantern,4\n"),
+        ("Old/Lamp.html", "<p>Burns for two hours</p>"),
+        ("Rules/broken.pdf", "%PDF-1.4 nonsense"),
+    ]);
+    let s = w.service();
+    let id = s.open(w.vault.path(), Access::ReadOnly).unwrap().0.id;
+    let paths = |t: &str, all| s.search_files(&id, t, 9, all).unwrap().hits.into_iter().map(|h| h.path).collect::<Vec<_>>();
+    assert_eq!(paths("burn hours", false), ["Rules/Lamp.html"]);
+    assert_eq!(paths("burns hours", true), ["Old/Lamp.html", "Rules/Lamp.html"]);
+    assert_eq!(paths("\"for six hours\"", true), ["Rules/Lamp.html"]);
+    assert_eq!(paths("lanterns", false), ["Rules/list.csv"]);
+    assert!(paths("secretword", true).is_empty() && paths("oldred", true).is_empty() && paths("hidden", true).is_empty());
+    let r = s.search_files(&id, "oil", 9, false).unwrap();
+    assert_eq!((r.hits[0].title.as_str(), r.silent), ("Lamp & oil", vec!["Rules/broken.pdf".to_string()]));
+    put(w.vault.path(), "Rules/Lamp.html", "<p>Burns for nine nights, a longer text</p>");
+    s.refresh(&id).unwrap();
+    assert!(paths("six hours", false).is_empty() && paths("nine nights", false).len() == 1, "a changed file is read again");
+}

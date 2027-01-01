@@ -9,7 +9,7 @@
  */
 import { execFileSync, spawn } from "node:child_process";
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 
@@ -157,6 +157,12 @@ try {
   await app.find(`${T("library-document")}[data-path="Rules and Mechanics/Inventory Rules.md"]`);
   assert(true, "back returns to the previous document");
 
+  await app.type(T("library-search"), "ordinary harm before armor");
+  const inFiles = await app.until("files with the words", `return [...document.querySelectorAll('${T("library-file")}')].map((e) => e.dataset.path).join("|")`);
+  assert(/\.pdf/.test(inFiles) && /\.html/.test(inFiles), "words inside PDF files and web pages are found");
+  await app.shot("3-files");
+  await app.type(T("library-search"), "carry capacity");
+  await app.find(`${T("library-hit")}[data-path="Rules and Mechanics/Inventory Rules.md"]`);
   await app.click(T("library-everything"));
   await app.type(T("library-search"), "Blackbox Superseded Passages");
   await app.click(`${T("library-hit")}[data-path^="Archive/"]`);
@@ -230,6 +236,13 @@ try {
   await app.js(`const e = document.querySelector('${T("page-template")}'); const o = [...e.querySelectorAll("optgroup[label=Characters] option")][0]; e.value = o.value; e.dispatchEvent(new Event("change", { bubbles: true }))`);
   await app.click(T("page-make"));
   await app.until("the captain", `return document.querySelector('${T("world")} .about h2')?.textContent === "Captain Orr"`);
+  const mark = (v) => app.js(`const e = document.querySelector('${T("page-visibility")}'); e.value = arguments[0]; e.dispatchEvent(new Event("change", { bubbles: true }))`, v);
+  await app.find(T("page-visibility"));
+  await mark("gm-only");
+  await app.until("the mark in the list", `return document.querySelector('${T("world")} .tree [title*="Captain Orr"] [aria-label="Only for the gamemaster"]') !== null`);
+  await app.js(`const e = document.querySelector('${T("page-sight")}'); e.value = "GM"; e.dispatchEvent(new Event("change", { bubbles: true }))`);
+  assert(await app.until("the filter", `const n = [...document.querySelectorAll('${T("world")} .tree .page')].map((e) => e.textContent); return n.includes("Captain Orr") && !n.includes("Salt Gate")`), "a page is marked for the gamemaster alone, and the list can show just those");
+  await app.js(`const e = document.querySelector('${T("page-sight")}'); e.value = ""; e.dispatchEvent(new Event("change", { bubbles: true }))`);
   await app.click(T("page-facts"));
   await app.until("the facts of the open page", `const e = document.querySelector('${T("facts-subject")}'); return e?.selectedOptions[0]?.textContent === "Captain Orr"`);
   for (const [value, from, to] of [["Salt Gate", "1423-01-01", "1423-06-30"], ["The Reef", "1423-06-01", ""]]) {
@@ -542,6 +555,17 @@ try {
   await app.shot("10-soundboard");
   assert(!(await app.js(`return document.querySelector('${T("soundboard")} [role="alert"]')?.textContent`)), "a sound plays");
   await app.click(T("stop-all"));
+  await app.click(T("nav-characters"));
+  await app.js(`const e = document.querySelector('${T("new-other")}'); e.value = "creature"; e.dispatchEvent(new Event("change", { bubbles: true }))`);
+  await app.type(T("c-name"), "Reef stalker");
+  await app.js(`const e = document.querySelector('${T("quick-build")}'); e.value = "Large powerful creature"; e.dispatchEvent(new Event("change", { bubbles: true }))`);
+  // The Foundation's own worked example of this build: Health 14, Stamina 60, Initiative 42.
+  const beast = await app.until("the creature", `const t = document.querySelector('${T("record-derived")}')?.textContent; return /Health 14\\b/.test(t) && t`);
+  assert(/Stamina 60\b/.test(beast) && /Initiative 42\b/.test(beast), "a creature takes the Foundation's quick build and its statistics follow");
+  await app.shot("10-creature");
+  await app.click(T("edit-character"));
+  await app.find(T("universal-sheet"));
+  await app.js(`[...document.querySelectorAll('${T("characters-page")} .who')].find((e) => /Mara Quill/.test(e.textContent)).click()`);
   console.log("Finance and Marketplace");
   await app.click(T("nav-group-economy"));
   await app.click(T("nav-finance"));
@@ -602,7 +626,7 @@ try {
   assert(await app.until("the money back", `return /1,?000 Silver/.test(document.querySelector('${T("balance")}').textContent) && !/Lamp oil/.test(document.querySelector('${T("owned")}')?.textContent ?? "")`), "taking it back returns both");
   await app.click(T("nav-market"));
   assert(await app.until("the shelf", `return [...document.querySelectorAll('${T("good")}')].some((e) => /Lamp oil/.test(e.textContent) && /5 in stock/.test(e.textContent) && /60 Silver/.test(e.textContent))`), "and the shelf is full again, with the price of today");
-  for (const id of ["campaigns", "world", "adventures", "campaign-notes", "writing", "characters", "creator", "forms", "finance", "market", "maps", "soundboard"]) {
+  for (const id of ["campaigns", "world", "adventures", "campaign-notes", "writing", "characters", "creator", "forms", "finance", "market", "modules", "maps", "soundboard"]) {
     await app.size(1024, 640);
     await app.click(T(`nav-${id}`)); await sleep(300);
     const wide = await app.js(`const out = []; for (const e of document.querySelectorAll('.main__view *')) if (!/INPUT|TEXTAREA|SELECT/.test(e.tagName) && e.scrollWidth > e.clientWidth + 1 && e.clientWidth && !["hidden", "clip"].includes(getComputedStyle(e).overflowX) && getComputedStyle(e).display !== "inline") out.push(e.tagName + "." + e.className + " " + e.scrollWidth + ">" + e.clientWidth); return out.slice(0, 5)`);
@@ -776,6 +800,47 @@ try {
   assert((await app.text(T("library-title"))) === "Cindrix TTRPG Foundation", "the vault and document are back after a restart");
   assert(/last-end=Clean/.test(log().split("\n").filter((l) => / start /.test(l)).at(-1)), "the restart knows the last run closed properly");
   await app.shot("6-restored");
+
+  console.log("Another game");
+  const game = join(data, "Lantern Roads");
+  cpSync(join(import.meta.dirname, "fixtures", "lantern-roads"), game, { recursive: true });
+  const asMade = fingerprint(game);
+  await app.click(T("library-tab-vault"));
+  await app.click(T("library-close"));
+  await app.type(T("library-path"), game);
+  await app.click(T("library-open"));
+  await app.until("the other game", `return document.querySelector('${T("library-title")}')?.textContent === "Lantern Roads"`);
+  await app.type(T("library-search"), "lantern");
+  const lamps = await app.until("its rules", `return [...document.querySelectorAll('${T("library-hit")}')].map((e) => e.dataset.path).join("|")`);
+  assert(/Rules\/Core/.test(lamps) && !/Old\//.test(lamps), "a game describes itself in its own folder: its rules are found, its old ones are not");
+  await app.type(T("library-search"), "ghostlight");
+  assert(/Fog and Ghosts/.test(await app.until("its module", `return document.querySelector('${T("library-modules-off")}')?.textContent`)), "and its optional module is off until it is chosen");
+  await app.click(T("nav-modules"));
+  assert(/The Long Road/.test(await app.until("its profile", `return document.querySelector('${T("modules-panel")}')?.textContent`)), "its setting and modules can be chosen");
+  await app.shot("18-modules");
+  if (await app.js(`return !document.querySelector('${T("nav-characters")}')`)) await app.click(T("nav-group-characters"));
+  await app.click(T("nav-characters"));
+  await app.js(`document.querySelector('${T("new-other")}').value = ""`);
+  await app.until("its rules for characters", `return document.querySelector('${T("new-character")}')?.disabled === false`);
+  await app.click(T("new-character"));
+  await app.type(T("c-name"), "Wick Tallow");
+  await app.until("its attributes", `return document.querySelector('${T("step-attributes")}') !== null`);
+  await app.click(T("step-attributes"));
+  const scores = await app.until("the attributes", `const t = document.querySelector('${T("characters-page")}').textContent; return /Might|MIG/.test(t) && t`);
+  assert(!/Strength|\bSTR\b/.test(scores), "characters are made by its attributes and not by the Foundation's");
+  await app.shot("18-other-character");
+  await app.js(`const e = document.querySelector('${T("new-other")}'); e.value = "creature"; e.dispatchEvent(new Event("change", { bubbles: true }))`);
+  await app.js(`const e = document.querySelector('${T("quick-build")}'); e.value = "Road wolf"; e.dispatchEvent(new Event("change", { bubbles: true }))`);
+  assert(/Vigour 7/.test(await app.until("its creature", `const t = document.querySelector('${T("record-derived")}')?.textContent; return /Vigour 7/.test(t) && t`)), "so are its creatures");
+  await app.click(T("nav-forms"));
+  assert(await app.until("its sheet", `return /Traveller sheet/.test(document.querySelector('.main__view').textContent)`), "its own sheets can be printed");
+  if (await app.js(`return !document.querySelector('${T("nav-market")}')`)) await app.click(T("nav-group-economy"));
+  await app.click(T("nav-market"));
+  await app.click(T("good-library"));
+  assert(/Storm lantern.*price 12/.test(await app.until("its goods", `return [...document.querySelectorAll('${T("library-good")}')].map((e) => e.textContent).join("|")`)), "and its goods sold, at its prices");
+  await app.click('[aria-label="Close"]');
+  assert(!/Blackbox/.test(await app.text(".main__status")), "nothing of Blackbox is in the way");
+  assert(fingerprint(game) === asMade, "its folder was not changed");
 
   assert(!/ error /.test(log()), "the log has no errors");
   assert(fingerprint(vault) === before, "the vault was not changed");

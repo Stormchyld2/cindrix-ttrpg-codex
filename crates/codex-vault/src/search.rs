@@ -121,7 +121,7 @@ fn term(word: &str) -> String {
     }
     w
 }
-fn terms(text: &str) -> Vec<String> {
+pub(crate) fn terms(text: &str) -> Vec<String> {
     let mut v = Vec::new();
     words(text, |w, _, _| v.push(term(w)));
     v
@@ -376,7 +376,7 @@ impl VaultIndex {
     }
 }
 
-fn split_phrases(text: &str) -> (Vec<String>, String) {
+pub(crate) fn split_phrases(text: &str) -> (Vec<String>, String) {
     let (mut phrases, mut loose) = (vec![], String::new());
     let parts: Vec<&str> = text.split('"').collect();
     for (i, p) in parts.iter().enumerate() {
@@ -395,7 +395,7 @@ fn split_phrases(text: &str) -> (Vec<String>, String) {
 }
 
 /// About 200 characters around the first match, cut at spaces, with the matching words marked.
-fn snippet(text: &str, wanted: &HashSet<String>) -> Vec<Piece> {
+pub(crate) fn snippet(text: &str, wanted: &HashSet<String>) -> Vec<Piece> {
     const AROUND: usize = 90;
     let mut marks: Vec<(usize, usize)> = Vec::new();
     words(text, |w, a, b| {

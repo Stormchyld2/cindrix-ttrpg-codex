@@ -59,6 +59,9 @@ export interface DocumentView {
 }
 export interface Hit { id: string; path: string; title: string; anchor: string; trail: string[]; line: number; snippet: { text: string; hit: boolean }[]; class: Classification }
 export interface Results { hits: Hit[]; total: number; leftOut: Partial<Record<Standing, number>>; modulesOff: Record<string, number>; corrected: [string, string][] }
+/** Files that are not documents and hold the words: web pages, PDF files, plain text. */
+export interface FileHit { path: string; title: string; snippet: { text: string; hit: boolean }[] }
+export interface FileResults { hits: FileHit[]; total: number; silent: string[] }
 export interface Query { text: string; standings?: Standing[]; audiences?: string[]; folder?: string; modules?: string[]; limit?: number }
 export interface Changes { vault: string; added: string[]; changed: string[]; removed: string[]; moved: [string, string][]; available?: boolean }
 export interface KnownVault { id: string; path: string; title: string; access: string }
@@ -86,6 +89,7 @@ export interface VaultClient {
   attachments(vault: string): Promise<{ path: string; bytes: number }[]>;
   document(vault: string, key: string): Promise<DocumentView>;
   search(vault: string, query: Query): Promise<Results>;
+  searchFiles(vault: string, text: string, limit: number, everything: boolean): Promise<FileResults>;
   diagnostics(vault: string): Promise<Diagnostic[]>;
   remember(vault: string, place: Place): Promise<void>;
   picture(vault: string, path: string): Promise<ArrayBuffer>;
@@ -113,6 +117,7 @@ export function desktopClient(): VaultClient | null {
     attachments: (vault) => invoke("vault_attachments", { vault }),
     document: (vault, key) => invoke("vault_document", { vault, key }),
     search: (vault, query) => invoke("vault_search", { vault, query }),
+    searchFiles: (vault, text, limit, everything) => invoke("vault_search_files", { vault, text, limit, everything }),
     diagnostics: (vault) => invoke("vault_diagnostics", { vault }),
     remember: (vault, place) => invoke("vault_place", { vault, place }),
     picture: (vault, path) => invoke("vault_picture", { vault, path }),

@@ -1,6 +1,6 @@
 /** The characters of the open campaign and the rules they are made by. */
 import type { VaultClient } from "@cindrix/library-ui";
-import { blank, type Character, newId, normalize, type Uses, work } from "./character";
+import { blank, type Character, type Kind, newId, normalize, type Uses, work } from "./character";
 import { type Options, optionsOf, optionsPage } from "./options";
 import { readSystem, type System, WANTED } from "./system";
 
@@ -48,7 +48,15 @@ export class CharacterStudio {
     try {
       const [a, b] = await Promise.all([vaults.tables(library.id, WANTED), campaign ? vaults.tables(campaign.id, WANTED) : []]);
       if (turn !== this.turn) return;
-      this.system = readSystem(a, b);
+      let system = readSystem(a, b);
+      if (system.attributes.length) {
+        // Ready creatures have a column for each attribute, so their table can only be asked for now.
+        const wanted = [["Template", ...system.attributes.map((x) => x.id)]];
+        const more = await Promise.all([vaults.tables(library.id, wanted), campaign ? vaults.tables(campaign.id, wanted) : []]);
+        if (turn !== this.turn) return;
+        if (more.some((x) => x.length)) system = readSystem([...a, ...more[0]], [...b, ...more[1]]);
+      }
+      this.system = system;
       this.problem = "";
     } catch (e) { if (turn === this.turn) { this.problem = reason(e); this.system = null; } }
     finally { if (turn === this.turn) this.loading = false; }
@@ -63,7 +71,7 @@ export class CharacterStudio {
   }
   /** Save after the open character was changed in place. */
   touched() { if (this.current) this.change(this.current.id, {}); }
-  create(kind: Character["kind"]) {
+  create(kind: Kind) {
     if (!this.system) return;
     const l = this.host.library();
     const c: Character = { ...blank(this.system, kind), rules: l ? [l.title, l.version].filter(Boolean).join(", ") : "", funds: this.system.options["starting funds"] ?? "" };

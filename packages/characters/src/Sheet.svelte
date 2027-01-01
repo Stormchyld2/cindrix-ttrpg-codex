@@ -2,7 +2,7 @@
   /** The sheet at the table: what the character is, how they are now, checks, and what they earn. Dice may be rolled by hand. */
   import { DIFFICULTY, type DifficultyId, finalTarget, OUTCOME_LABELS, outcomeBands, resolveD100, stressBand, thresholds } from "@cindrix/mechanics";
   import { Dices, Printer, TrendingUp } from "lucide-svelte";
-  import { type Advance, type Character, MAX_LEVEL, newId, skillGain, trainingFor } from "./character";
+  import { type Advance, type Character, CREATURE_TEXTS, MAX_LEVEL, newId, skillGain, trainingFor } from "./character";
   import { printed } from "./printed";
   import type { CharacterStudio } from "./studio.svelte";
   import { roman } from "./system";
@@ -65,8 +65,9 @@
 <div class="stack" data-testid="universal-sheet">
   {#if errors}<p class="alert">{errors} thing{errors === 1 ? "" : "s"} in this character break{errors === 1 ? "s" : ""} the rules. See Change, Review.</p>{/if}
   <div class="row"><p class="muted">{[c.species?.name, ...c.backgrounds.map((b) => b.name)].filter(Boolean).join(", ")}{c.player ? `. Played by ${c.player}.` : ""}</p>
-    <button class="btn push" aria-pressed={growing} data-testid="growth" onclick={() => (growing = !growing)}><TrendingUp size={16} />Growth</button><button class="btn" onclick={() => print(c.name || "Character", printed(s, c, w))}><Printer size={16} />Print</button></div>
+    {#if c.record}<span class="push"></span>{:else}<button class="btn push" aria-pressed={growing} data-testid="growth" onclick={() => (growing = !growing)}><TrendingUp size={16} />Growth</button>{/if}<button class="btn" onclick={() => print(c.name || "Character", printed(s, c, w))}><Printer size={16} />Print</button></div>
   {#if c.concept}<p>{c.concept}</p>{/if}
+  {#if c.record}<dl class="card about">{#each CREATURE_TEXTS.filter(([k]) => c.record![k].trim()) as [k, label] (k)}<dt>{label}</dt><dd>{c.record[k]}</dd>{/each}</dl>{/if}
 
   <section class="now card" oninput={save} onchange={save} aria-label="Now">
     {#if stat("health") !== undefined}<label class="field">Health, of {stat("health")}<input type="number" min="0" max={stat("health")} data-testid="now-health" value={Math.min(c.now.health ?? stat("health")!, stat("health")!)} oninput={(e) => { c.now.health = Number(e.currentTarget.value); save(); }} /></label>{/if}
@@ -129,6 +130,7 @@
 </div>
 
 <style>
+  .about { display: grid; grid-template-columns: minmax(120px, auto) minmax(0, 1fr); gap: 6px var(--space-3); } .about dt { color: var(--color-muted); } .about dd { margin: 0; white-space: pre-wrap; }
   .now { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(180px, 100%), 1fr)); gap: var(--space-3); }
   .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 8px; }
   .stats > * { display: grid; gap: 2px; padding: 10px; border: 1px solid var(--color-line); border-radius: var(--radius-s); background: var(--color-panel); text-align: left; }

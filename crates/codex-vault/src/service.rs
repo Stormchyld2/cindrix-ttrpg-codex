@@ -3,7 +3,7 @@
 use crate::authority::{Access, Classification, LibraryDefinition, Module, Profile, Standing, DEFINITION_FILE};
 use crate::document;
 use crate::error::{Diagnostic, Result, Severity, VaultError};
-use crate::forms;
+use crate::{files, forms};
 use crate::identity::{hash, IdentityRegistry};
 use crate::index::{Entry, LinkStatus, Resolved, VaultIndex};
 use crate::meta::{DocumentMeta, MetaMode};
@@ -193,6 +193,8 @@ struct OpenVault {
     /// Folders in this vault that belong to a read-only library ("" is the whole vault).
     current: RwLock<Current>,
     identity: Mutex<IdentityRegistry>,
+    /// Words of the files that are not documents, read when first searched.
+    files: Mutex<files::Cache>,
     store: Store,
     cache_file: PathBuf,
     asked: Access,
@@ -272,6 +274,7 @@ impl VaultService {
             id: id.clone(),
             root,
             current: RwLock::new(Current { scan_diagnostics: Arc::new(loaded.diagnostics.into_iter().chain(current.scan_diagnostics.iter().cloned()).collect()), ..current }),
+            files: Default::default(),
             identity: Mutex::new(identity),
             store,
             cache_file,
@@ -533,6 +536,14 @@ impl VaultService {
 
     pub fn search(&self, id: &str, q: &Query) -> Result<Results> {
         Ok(self.current(&*self.get(id)?).index.search(q))
+    }
+
+    /// Look inside web pages, PDF files and plain text.
+    pub fn search_files(&self, id: &str, text: &str, limit: usize, everything: bool) -> Result<files::FileResults> {
+        let v = self.get(id)?;
+        let c = self.current(&v);
+        let mut cache = lock(&v.files);
+        Ok(files::find(&v.root, &c.index, c.library.as_deref(), &mut cache, text, limit, everything))
     }
 
     pub fn resolve(&self, id: &str, from: &str, kind: document::LinkKind, target: &str) -> Result<Resolved> {

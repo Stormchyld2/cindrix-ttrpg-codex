@@ -1,7 +1,7 @@
 <script lang="ts">
   /** The steps of making a character, in the order of the open rules. Nothing is locked: any step can be changed at any time. */
   import { BookOpen, Check, Dices, Plus, X } from "lucide-svelte";
-  import { bandOf, type Character, type Finding, levelCost, mayFinish, MAX_LEVEL, newId, randomScores, type Stage } from "./character";
+  import { isRecord, KINDS, bandOf, type Character, type Finding, levelCost, mayFinish, MAX_LEVEL, newId, randomScores, type Stage } from "./character";
   import type { CharacterStudio } from "./studio.svelte";
   import { type Background, roman, type Source } from "./system";
 
@@ -89,7 +89,7 @@
       <div class="grid">
         <label class="field">Name<input bind:value={c.name} data-testid="c-name" /></label>
         <label class="field">Player<input bind:value={c.player} /></label>
-        <label class="field">Kind<select bind:value={c.kind}><option value="player">Player character</option><option value="npc">Non-player character</option></select></label>
+        <label class="field">Kind<select bind:value={c.kind}>{#each KINDS.filter(([k]) => !isRecord(k)) as [k, label] (k)}<option value={k}>{label}</option>{/each}</select></label>
       </div>
       <label class="field">Who they are, in a sentence or two<textarea rows="3" bind:value={c.concept}></textarea></label>
       <div class="grid">{#each s.dossier as d (d.name)}<label class="field">{d.name}<textarea rows="2" placeholder={d.about} bind:value={() => c.dossier[d.name] ?? "", (v) => (c.dossier[d.name] = v)}></textarea></label>{/each}</div>

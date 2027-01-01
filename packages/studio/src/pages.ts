@@ -35,7 +35,7 @@ export function templateOf(d: ProjectDocument | null, all: readonly Template[]):
   return same.find((t) => t.subtype && t.subtype === value(d, "subtype")) ?? same.find((t) => !t.subtype && t.source === "built-in") ?? null;
 }
 
-const HIDDEN = ["tags", "template_id", "subtype", "title", "catalyst", "lithomark"];
+const HIDDEN = ["tags", "visibility", "template_id", "subtype", "title", "catalyst", "lithomark"];
 /** Details in the page's metadata that its template does not know. They are kept and shown. */
 export const otherFields = (d: ProjectDocument, t: Template | null): Field[] =>
   d.metadata.filter((f) => !HIDDEN.includes(f.key) && !t?.fields.some((x) => x.key === f.key) && f.value !== null && f.value !== "" && !(Array.isArray(f.value) && !f.value.length));

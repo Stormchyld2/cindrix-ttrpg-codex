@@ -127,6 +127,17 @@ fn list(raw: Option<&Value>, field: &str, out: &mut Vec<Diagnostic>) -> Vec<Stri
     }
 }
 
+/// A campaign page says who may see it as `visibility`, in the words of the program it came from.
+fn visible_to(v: &str) -> Option<&'static str> {
+    let v = v.to_lowercase().replace([' ', '_'], "-");
+    match v.as_str() {
+        v if v.contains("gm") || v.contains("gamemaster") || v == "private" => Some("GM"),
+        "player" | "players" | "player-only" | "players-only" => Some("Player"),
+        "shared" | "everyone" | "all" | "public" | "player-visible" => Some("Shared"),
+        _ => None,
+    }
+}
+
 /// Validate already-parsed frontmatter. An absent value stays absent; nothing is made up.
 pub fn validate(raw: &Value, mode: MetaMode) -> (DocumentMeta, Vec<Diagnostic>) {
     let mut out = Vec::new();
@@ -153,7 +164,7 @@ pub fn validate(raw: &Value, mode: MetaMode) -> (DocumentMeta, Vec<Diagnostic>) 
         ruleset_version: text(o.get("ruleset_version"), "ruleset_version", &mut out),
         foundation_version: text(o.get("foundation_version"), "foundation_version", &mut out),
         module: text(o.get("module"), "module", &mut out),
-        audience: pick(o.get("audience"), &AUDIENCES, "audience", &mut out),
+        audience: pick(o.get("audience"), &AUDIENCES, "audience", &mut out).or_else(|| visible_to(o.get("visibility")?.as_str()?).map(str::to_string)),
         status: pick(o.get("status"), &STATUSES, "status", &mut out),
         aliases: list(o.get("aliases"), "aliases", &mut out),
         tags: list(o.get("tags"), "tags", &mut out),

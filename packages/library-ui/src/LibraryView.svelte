@@ -127,6 +127,14 @@
               </button>
             {/each}
             {#if r.hits.length < r.total && r.hits.length < 500}<button type="button" class="text" onclick={() => library.more()}>Show more</button>{/if}
+            {#if library.files?.total}
+              <details data-testid="library-files" open={r.total === 0}><summary>{library.files.total} {library.files.total === 1 ? "file has" : "files have"} these words</summary>
+                <p class="hint">Web pages, PDF files and plain text. They open in the program you use for them.</p>
+                {#each library.files.hits as h (h.path)}<button type="button" class="result" data-testid="library-file" data-path={h.path} onclick={() => library.openFile(h.path)}><strong>{h.title}</strong><small>{h.path}</small><span class="snippet">{#each h.snippet as p, i (i)}{#if p.hit}<mark>{p.text}</mark>{:else}{p.text}{/if}{/each}</span></button>{/each}
+                {#if library.files.total > library.files.hits.length}<p class="hint">Only the first {library.files.hits.length} are shown. Add a word to narrow it down.</p>{/if}
+              </details>
+            {/if}
+            {#if library.files?.silent.length}<p class="hint" title={library.files.silent.join("\n")}>{library.files.silent.length} {library.files.silent.length === 1 ? "file has" : "files have"} no readable text, such as scanned pages.</p>{/if}
           {:else if library.documents.length === 0}
             <p class="hint">This folder has no Markdown documents.</p>
           {:else}

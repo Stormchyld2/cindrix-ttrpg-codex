@@ -114,7 +114,7 @@ Owner-approved direction (first-party only) recorded in `AGENTS.md`, `README.md`
 
 **Earlier branches included.** `dev/fundamentals-vault-reader` (PR #3) and `claude/project-thread-26h5pu`. PR #3's reader was replaced: its commands accepted any folder from the interface on every call.
 
-**Not done yet:** 06, 07, 09, 10; Dev Lab's passage-level rulings; Dev Lab migration audit (waits for its handoff); PDF and HTML content is listed and can be opened, but is not searched.
+**Not done yet:** 06, 07, 09, 10; Dev Lab's passage-level rulings; Dev Lab migration audit (waits for its handoff); PDF and HTML content is listed and can be opened, but is not searched (resolved since).
 
 ## 2026-12-31: consolidated owner directive
 
@@ -193,9 +193,24 @@ Known:
 | Backup of a whole campaign in one zip file, and back | unit tested; verified in a built application (Linux) |
 | The GM Screen on paper with a preview; saved screens renamed, copied, exported and imported | unit tested; printing set-up verified in a built application (Linux). The system's print window is not tested |
 
+### Increment: last check against the directive
+
+Every section of the directive was read against the program. These were missing and are there now:
+
+| Section | What | Status |
+|---|---|---|
+| 4, 8 | Words inside web pages, PDF files and plain text are found by the library's search. The files are found and opened, never read as rules | integration tested on the real Foundation (all 96 PDF files give their words); verified in a built application (Linux) |
+| 8 | A page says who may see it: only the gamemaster, players, everyone. The list can be narrowed to each, and an export for players leaves out the gamemaster's | unit tested; verified in a built application (Linux) |
+| 11 | Modules & Extensions, Wiki and Dice have their own place in the navigation | verified in a built application (Linux) |
+| 14 | Finance and Marketplace for any game | verified in a built application (Linux and Windows) |
+| 16 | Records for creatures, companions, mounts and adversaries, with the quick builds of the open rules. They follow the Foundation's creature record (E10.2) | unit tested; verified in a built application (Linux) |
+| 23 | A made-up second game, `scripts/fixtures/lantern-roads`, describes itself in its own folder and brings its own attributes, creatures, sheets, goods and optional module | verified in a built application (Linux) |
+
 None of this is owner accepted yet.
 
 **Open owner decisions**
+
+- **Game Builder.** The directive names it in the navigation, but its specification was never approved (`AGENTS.md`), so there is no such screen. What exists: a folder with a `cindrix-library.yaml` is a complete game to the Codex. Proposal: a screen that creates and checks such a folder, once its specification is approved.
 
 - Where Finance and Marketplace belong. Until decided they stay in the category Economy.
 - Final brand mark. The present one is a placeholder.

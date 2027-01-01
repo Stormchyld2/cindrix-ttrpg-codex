@@ -99,6 +99,8 @@ jobs:
           Get-FileHash portable/Cindrix-Codex.exe -Algorithm SHA256 |
             ForEach-Object { "$($_.Hash)  Cindrix-Codex.exe" } |
             Set-Content portable/SHA256.txt
+          Get-Content portable/SHA256.txt
+          (Get-Item portable/Cindrix-Codex.exe).Length
       # The two files as they are: GitHub makes the one ZIP that a download needs.
       - name: Upload the executable and its checksum
         uses: actions/upload-artifact@v4

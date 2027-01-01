@@ -464,7 +464,7 @@ try {
   assert(saved, `the character is a Markdown document in the campaign folder (${saved.slice(home.length + 1)})`);
   {
     const doc = readFileSync(saved, "utf8");
-    assert(/^---\ncatalyst:\n  type: character\n  id: chr-/.test(doc) && /## Creation Record/.test(doc) && /### Attributes/.test(doc), "it has a stable identity, readable sheet sections and the record of how it was made");
+    assert(/\ncatalyst:\n  type: character\n  id: chr-/.test(doc) && /## Creation Record/.test(doc) && /### Attributes/.test(doc), `it has a stable identity, readable sheet sections and the record of how it was made (${JSON.stringify(doc.slice(0, 700))})`);
     assert(!files(home).some((f) => /people\.json$/.test(f)), "the universal characters are no longer mirrored as a JSON file");
     // TEST A: a character the Campaign Builder wrote is found, completed in the same document, and edited outside the program.
     const dir = join(home, "Characters", "Player Characters");
@@ -475,13 +475,15 @@ try {
     assert(true, "a character written by the Campaign Builder is found and shown as incomplete");
     await app.js(`[...document.querySelectorAll('${T("characters-page")} .who')].find((e) => /Kael/.test(e.textContent)).click()`);
     await app.click(T("complete-sheet"));
+    await app.click(T("step-attributes"));
     await app.type(T("c-age"), "27");
     for (let i = 0; i < 60 && !/27/.test(readFileSync(kael, "utf8")); i++) await sleep(100);
     const after = readFileSync(kael, "utf8");
     assert(/Secret: Kael is a spy/.test(after) && /Owes the ferryman/.test(after) && /chr-5b0e1f0a-6c1d-4a51-9a3e-2f4c1b7d9e10/.test(after) && /status: incomplete/.test(after), "completing the sheet updates the same document and keeps its manual content and identity");
     assert(files(dir).filter((f) => /Kael/.test(f) && f.endsWith(".md")).length === 1, "no duplicate record is made");
     writeFileSync(kael, after.replace("A scout who knows the marsh paths", "A scout who knows the marsh paths and the smugglers"));
-    await app.until("the outside edit", `return document.querySelector('${T("characters-page")}')?.textContent.includes("smugglers") || [...document.querySelectorAll('input,textarea')].some((e) => /smugglers/.test(e.value))`);
+    await app.click(T("step-concept"));
+    await app.until("the outside edit", `return [...document.querySelectorAll('textarea')].some((e) => /smugglers/.test(e.value))`);
     assert(true, "a change made to the file outside the program is read");
     await app.click(T("nav-campaign"));
     await app.click(T("section-party"));

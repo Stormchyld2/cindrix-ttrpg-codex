@@ -199,7 +199,9 @@ export class CharacterStudio {
     const d = toDocument(snap, this.system ? work(this.system, snap, this.host.uses()) : null, prior);
     // Nothing to write: a field was left, or an edit put the same text back. The file is not touched, so a change made
     // to it elsewhere cannot be mistaken for ours.
-    if (prior && d.body === prior.body && d.title === prior.title && Object.entries(d.metadata).every(([k, v]) => JSON.stringify(prior.metadata[k] ?? null) === JSON.stringify(v ?? null))) { this.dirty.delete(id); return; }
+    // The time of the change is part of the record, so a change that is only that is not one.
+    const same = prior ? toDocument({ ...snap, changed: fromDocument(prior).changed }, this.system ? work(this.system, snap, this.host.uses()) : null, prior) : null;
+    if (prior && same && same.body === prior.body && same.title === prior.title && Object.entries(same.metadata).every(([k, v]) => JSON.stringify(prior.metadata[k] ?? null) === JSON.stringify(v ?? null))) { this.dirty.delete(id); return; }
     try {
       const saved = await files.save({ path: prior?.path, folder: folderOf(snap.kind), id: prior ? undefined : snap.id, title: d.title, metadata: { ...d.metadata, ...(prior ? {} : snap.kind === "player" ? { campaign_member: true } : {}) }, body: d.body, hash: prior?.hash ?? "" });
       this.files.set(id, { path: saved.path, id: saved.id, title: d.title, metadata: { ...(prior?.metadata ?? {}), ...d.metadata }, body: d.body, hash: saved.hash });

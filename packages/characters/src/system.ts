@@ -11,7 +11,13 @@ import { type Formula, formula } from "./formula";
 
 /** Tables of the rules, and the three a game adds for its own backgrounds, species and money. */
 export const BACKGROUND_COLUMNS = ["Background", "Kind"], SPECIES_COLUMNS = ["Species", "Attributes"], SETTING_COLUMNS = ["Character option", "Value"];
-export const WANTED: string[][] = [...tableList.split("\n").filter(Boolean).map((l) => l.trim().split(" | ")), BACKGROUND_COLUMNS, SPECIES_COLUMNS, SETTING_COLUMNS];
+/** The stages of making a character that a game lists, in its order, with its own words for them. */
+export const WORKFLOW_COLUMNS = ["Creation stage", "Title"];
+/** The stages this program can run. A game chooses, orders and names them; a stage it names that is not here is a stated problem, not a guess. */
+export const STAGES = ["concept", "species", "backgrounds", "attributes", "skills", "competencies", "history", "resources", "review"] as const;
+export type StageId = (typeof STAGES)[number];
+export interface WorkflowStage { id: StageId; title: string; needed: boolean; source?: Source }
+export const WANTED: string[][] = [...tableList.split("\n").filter(Boolean).map((l) => l.trim().split(" | ")), BACKGROUND_COLUMNS, SPECIES_COLUMNS, SETTING_COLUMNS, WORKFLOW_COLUMNS];
 
 /** Where something was read, so a person can open it. */
 export interface Source { path: string; anchor: string; section: string; document: string; from: "library" | "campaign" }
@@ -68,6 +74,8 @@ export interface System {
   tiers: string[];
   /** Starting money and anything else the campaign states, by name. */
   options: Record<string, string>;
+  /** The game's own creation workflow, or null when it names none (the default stages apply). */
+  workflow: WorkflowStage[] | null;
   sources: Record<string, Source>;
   /** Why something cannot be offered. */
   problems: string[];
@@ -191,6 +199,16 @@ export function readSystem(library: FoundTable[], campaign: FoundTable[] = []): 
   const options: Record<string, string> = {};
   for (const r of every(...SETTING_COLUMNS)) options[low(r.cell("Character option"))] = r.cell("Value");
 
+  const workflow: WorkflowStage[] = [];
+  for (const r of every(...WORKFLOW_COLUMNS)) {
+    const key = low(r.cell("Creation stage")).replace(/[^a-z]/g, "");
+    const id = STAGES.find((x) => x === key || (key === "background" && x === "backgrounds") || (key === "competency" && x === "competencies") || (key === "skill" && x === "skills") || (key === "resource" && x === "resources"));
+    if (!id) { problems.push(`The game's creation workflow names a stage this program cannot run, "${r.cell("Creation stage")}". It was left out and not replaced by a guess.`); continue; }
+    if (workflow.some((w) => w.id === id)) { problems.push(`The game's creation workflow lists "${r.cell("Creation stage")}" twice. The first is used.`); continue; }
+    workflow.push({ id, title: r.cell("Title").trim(), needed: !/^(no|optional)$/i.test(r.cell("Needed").trim()) });
+  }
+  if (workflow.length && !workflow.some((w) => w.id === "review")) workflow.push({ id: "review", title: "", needed: true });
+
   const attributesOf = (text: string) => Object.fromEntries(Object.entries(amounts(text)).filter(([k]) => ids.includes(k)));
   const backgrounds = every(...BACKGROUND_COLUMNS).map((r): Background => {
     const kind = low(r.cell("Kind"));
@@ -210,7 +228,7 @@ export function readSystem(library: FoundTable[], campaign: FoundTable[] = []): 
       return { name: r[0], scores: Object.fromEntries(ids.map((i) => [i, cell(i)])), lead: cell("Lead target") || 0, support: cell("Support target") || 0, source: sourceOf(x) };
     })).filter((q, i, all) => q.name && Object.values(q.scores).every((n) => n >= 0) && all.findIndex((x) => low(x.name) === low(q.name)) === i) : [],
     tiers: rows("tiers", ["Tier", "Existing basis", "Bookkeeping"]).map((r) => r.cells[0].replace(/\*/g, "").trim()),
-    attributes, derived, skills, competencies, shares, bands, backgrounds, species, options, sources, problems, array,
+    attributes, derived, skills, competencies, shares, bands, backgrounds, species, options, workflow: workflow.length ? workflow : null, sources, problems, array,
     start: value(mechanic, "initial point allocation per attribute", "the starting value of an attribute"),
     spend: value(mechanic, "additional discretionary points", "the points to spend on attributes"),
     reclaim: num(mechanic.get("maximum reclamation")) || 0,

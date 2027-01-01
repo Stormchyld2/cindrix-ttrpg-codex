@@ -1173,6 +1173,7 @@ try {
   {
     const gameHome = join(data, "Lantern Game");
     const sameFile = "Rules and Mechanics/Resolution.md";
+    console.log("DEBUG nav:", await app.js(`return [...document.querySelectorAll('[data-testid^="nav-"]')].map((e) => e.dataset.testid).join(" ")`));
     await app.click(T("nav-group-game"));
     await app.click(T("nav-game-builder"));
     await app.type(T("game-name"), "Lantern Game");

@@ -13,7 +13,9 @@
     { id: "skills", title: "Skills", rule: "skills" }, { id: "competencies", title: "Competencies" }, { id: "history", title: "History and languages", rule: "languages" }, { id: "resources", title: "Goods and funds", rule: "carry" }, { id: "review", title: "Review" },
   ];
   // A module that is off leaves no trace, unless this character already uses it.
-  const steps = $derived(STEPS.filter((x) => x.id !== "species" || uses.species || c.species));
+  // The game may list its own stages, order and words (a table of Creation stage and Title in its rules or the campaign's). Without one, these stay.
+  const listed = $derived(s.workflow ? s.workflow.map((w) => { const d = STEPS.find((x) => x.id === w.id)!; return { ...d, title: w.title || d.title }; }) : STEPS);
+  const steps = $derived(listed.filter((x) => x.id !== "species" || uses.species || c.species));
   let at = $state<Stage | "review">("concept");
   const step = $derived(steps.find((x) => x.id === at) ?? steps[0]);
   const of = (id: string) => w.findings.filter((f) => f.stage === id);

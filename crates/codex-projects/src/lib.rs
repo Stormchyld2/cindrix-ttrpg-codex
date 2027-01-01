@@ -18,6 +18,7 @@ pub mod document;
 pub mod entity_templates;
 pub mod example_campaign;
 pub mod export;
+pub mod game_builder;
 pub mod gm_library;
 pub mod gm_screen;
 pub mod link_resolver;

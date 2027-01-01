@@ -20,6 +20,8 @@ type Result<T> = std::result::Result<T, String>;
 /// Where characters live. Templates and pictures beside them are not characters.
 pub const FOLDER: &str = "Characters";
 const SKIPPED: &[&str] = &["Character Templates", "Portraits & Tokens"];
+/// Creatures the interface makes are documents of the same kind, kept with the campaign's own creatures.
+const CREATURES: &str = "Creatures & Monsters/Custom Creatures";
 const LEGACY: &str = "Records/people.json";
 
 #[derive(Serialize)]
@@ -80,18 +82,22 @@ fn view(doc: &CatalystDocument) -> CharacterFile {
 /// Every character document of the folder.
 pub fn list(root: &Path) -> Result<Listing> {
     let mut out = Listing { files: vec![], problems: vec![] };
-    let base = root.join(FOLDER);
-    if !base.is_dir() {
-        return Ok(out);
+    let mut paths: Vec<PathBuf> = vec![];
+    for folder in [FOLDER, CREATURES] {
+        let base = root.join(folder);
+        if !base.is_dir() {
+            continue;
+        }
+        paths.extend(
+            WalkDir::new(&base)
+                .follow_links(false)
+                .into_iter()
+                .filter_entry(|e| !(e.depth() == 1 && e.file_type().is_dir() && SKIPPED.iter().any(|s| e.file_name() == *s)))
+                .filter_map(|e| e.ok())
+                .filter(|e| e.file_type().is_file() && e.path().extension().is_some_and(|x| x.eq_ignore_ascii_case("md")))
+                .map(|e| e.into_path()),
+        );
     }
-    let mut paths: Vec<PathBuf> = WalkDir::new(&base)
-        .follow_links(false)
-        .into_iter()
-        .filter_entry(|e| !(e.depth() == 1 && e.file_type().is_dir() && SKIPPED.iter().any(|s| e.file_name() == *s)))
-        .filter_map(|e| e.ok())
-        .filter(|e| e.file_type().is_file() && e.path().extension().is_some_and(|x| x.eq_ignore_ascii_case("md")))
-        .map(|e| e.into_path())
-        .collect();
     paths.sort();
     for p in paths {
         let rel = p.strip_prefix(root).map_err(|e| e.to_string())?.to_path_buf();

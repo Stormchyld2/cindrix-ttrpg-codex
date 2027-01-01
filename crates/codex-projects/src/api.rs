@@ -67,6 +67,18 @@ impl Projects {
                 let id = Uuid::parse_str(&arg::<String>(a, "id")?).map_err(|e| e.to_string())?;
                 out(project_registry::forget(&self.data, id))
             }
+            "create_game" => {
+                let dest = PathBuf::from(arg::<String>(a, "path")?.trim().trim_matches('"'));
+                let template = arg::<Option<String>>(a, "template")?.map(|t| PathBuf::from(t.trim().trim_matches('"'))).filter(|t| !t.as_os_str().is_empty());
+                let inherited = arg::<Option<Vec<String>>>(a, "inherited")?.unwrap_or_default();
+                crate::game_builder::create(crate::game_builder::NewGame { dest: &dest, name: &arg::<String>(a, "name")?, template: template.as_deref(), inherited })?;
+                out(self.open_folder(&dest))
+            }
+            "adopt_game" => {
+                let dest = PathBuf::from(arg::<String>(a, "path")?.trim().trim_matches('"'));
+                crate::game_builder::adopt(&dest, arg::<Option<Vec<String>>>(a, "inherited")?.unwrap_or_default())?;
+                out(self.open_folder(&dest))
+            }
             "create_campaign" => out(campaign::create_new_campaign(arg(a, "input")?, &self.data)),
             "create_book" => {
                 let made = new_book_foundation::create_new_book(&arg(a, "input")?)?;
@@ -218,6 +230,19 @@ impl Projects {
             "reset_writing_session" => out(writing::reset_file_writing_session(root())),
 
             // Table
+            // Game Builder
+            "get_game" => out(crate::game_builder::read_config(&folder).and_then(|config| {
+                let (docs, problems) = crate::game_builder::list(&folder)?;
+                Ok(json!({ "config": config, "docs": docs, "problems": problems, "folders": crate::game_builder::DESIGNATED, "states": crate::game_builder::CANON_STATES, "verification": crate::game_builder::verify(&folder).ok() }))
+            })),
+            "get_game_verification" => out(crate::game_builder::verify(&folder)),
+            "save_game_config" => out(crate::game_builder::save_config(&folder, arg(a, "config")?)),
+            "create_game_doc" => out(crate::game_builder::create_doc(&folder, arg(a, "input")?)),
+            "save_game_doc" => out(crate::game_builder::save_doc(&folder, &path()?, &arg::<String>(a, "title")?, &arg::<String>(a, "body")?, &hash()?)),
+            "set_game_canon" => out(crate::game_builder::set_canon(&folder, &path()?, &arg::<String>(a, "state")?, &hash()?)),
+            "promote_game_doc" => out(crate::game_builder::promote(&folder, &path()?, &arg::<String>(a, "to")?, &hash()?)),
+            "rename_game_doc" => out(crate::game_builder::rename(&folder, &path()?, &arg::<String>(a, "to")?)),
+            "remove_game_doc" => out(crate::game_builder::remove(&folder, &path()?, &hash()?)),
             "load_characters" => out(crate::character_documents::list(&folder)),
             "save_character" => out(crate::character_documents::save(&folder, arg(a, "input")?)),
             "remove_character" => out(crate::character_documents::remove(&folder, &arg::<String>(a, "path")?, &hash()?)),

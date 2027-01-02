@@ -134,3 +134,19 @@ Directive: [Paper-first remediation](decisions/2027-01-01-paper-first-directive.
 | Character documents service in Rust (list, save with hash check, trash, legacy file) | `cargo test --lib` in `crates/codex-projects` | 496 passed |
 | Markdown contract and studio: unfinished characters from the Campaign Builder, same-document completion, external change, conflict, membership, migration, Markdown import | `vitest` in `packages/characters` | 28 passed |
 | Codex app with the new host, party membership and lookups | `vitest` and `svelte-check` in `apps/gm-command` | 359 passed, 0 errors |
+
+## 2027-01-02: Game Builder, print package, Dev Lab package (Packages D, E, G, I; F in part)
+
+Directives: [paper-first](decisions/2027-01-01-paper-first-directive.md), [extensibility](decisions/2027-01-01-controlled-extensibility-addendum.md), [Dev Lab](decisions/2027-01-01-dev-lab-addendum.md). Evidence by test: [PAPER-FIRST-ACCEPTANCE.md](acceptance/PAPER-FIRST-ACCEPTANCE.md).
+
+| What | Checks run | Result |
+|---|---|---|
+| Game Builder service (config, lock, protection, canon states, promotion) | `cargo test --lib` in `crates/codex-projects`; native run on the real Foundation | 507 passed; 905 inherited files verified, tampering found, nothing repaired |
+| Campaign package for printing (complete, updates, players) | unit tests | pass; buttons not yet clicked natively |
+| Campaign records as Markdown documents | unit tests | 3 pass; not exercised natively |
+| Rules Check remediation and coverage report | `cargo test --workspace` in `crates/devlab`; native run | pass; the app reported 2 problems against the local Foundation copy (two commits behind main) |
+| Dice Distribution Analyzer (exact, seeded sample beyond that) | unit tests with independently known counts (2d6; 4d6kh3 over 1296 outcomes; advantage); native run | pass; mean 12.2446 matches 15869/1296 |
+| How Many Tries statistics, batch limits and failures, saved-run rule check | vitest, cargo test, native run | pass |
+| Whole application | `scripts/e2e.mjs` native, Linux | PASSED; Windows run 53226594075 at ae8ab59 PASSED |
+
+Not built: collision detection and a Chaos-inspired dynamics simulator. The Foundation's module is a written procedure with no numbers to calculate (Coverage class: human adjudication), and building a simulator would invent mechanics the directive forbids. Rule Bench, Compare Values and Saved Runs were extended only as listed above.

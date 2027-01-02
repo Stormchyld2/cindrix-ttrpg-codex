@@ -42,7 +42,7 @@
       <h2>Repeat it</h2><p class="muted">Plays the scenario's own script by the written rules, with a new seed each time.</p>
       <div class="row"><label class="row">Times <input class="num" type="number" min="1" max="2000" bind:value={runs} /></label><button type="button" class="btn" disabled={busy} data-testid="lab-batch" onclick={repeat}>{busy ? "Playing…" : "Play them all"}</button></div>
       {#if batch}
-        <p data-testid="lab-batch-result"><strong>{batch.runs.toLocaleString()} runs</strong>, {batch.mean_turns.toFixed(1)} turns on average. {batch.resolved.toLocaleString()} rule results from {batch.actions.toLocaleString()} actions.</p>
+        <p data-testid="lab-batch-result"><strong>{batch.runs.toLocaleString()} runs</strong>, {batch.mean_turns.toFixed(1)} simulation steps on average. {batch.resolved.toLocaleString()} rule results from {batch.actions.toLocaleString()} actions.</p>
         <Bars label="How the runs ended" rows={Object.entries(batch.endings).map(([name, [c, first]]) => ({ name, share: c / batch!.runs, note: `first with seed ${first}` }))} />
         {#if batch.findings.length}<h3>What came up</h3><table><thead><tr><th>Kind</th><th>Detail</th><th class="n">Times</th><th class="n">Seed</th></tr></thead><tbody>{#each batch.findings as [o, d, c, first], i (i)}<tr><td>{ORIGIN[o] ?? o}</td><td>{d}</td><td class="n">{c}</td><td class="n">{first}</td></tr>{/each}</tbody></table>{/if}
       {/if}
@@ -51,7 +51,7 @@
 {:else}
   <div class="play">
     <section class="card stack">
-      <div class="row"><h2>{s.title}</h2><small>Turn {s.turn} of {s.most_turns} · seed {s.seed} · {s.gm}</small><button type="button" class="btn push" data-testid="lab-end" onclick={end}><Square size={14} aria-hidden="true" /> {s.ending ? "Close" : "End"}</button></div>
+      <div class="row"><h2>{s.title}</h2><small>Simulation step {s.turn} of {s.most_turns} · seed {s.seed} · {s.gm}</small><button type="button" class="btn push" data-testid="lab-end" onclick={end}><Square size={14} aria-hidden="true" /> {s.ending ? "Close" : "End"}</button></div>
       <div class="log scroll" bind:this={log} aria-live="polite" data-testid="lab-log">
         <p class="muted">{plain(s.scene)}</p>
         {#each s.lines as l, i (i)}<p class={l.kind}>{#if l.kind === "player"}<strong>{s.player}:</strong>{" "}{/if}{l.text}</p>{/each}
@@ -62,7 +62,7 @@
       {:else}
         <form class="row" onsubmit={act}><input class="grow" bind:value={text} aria-label="What {s.player} does" placeholder="I …" disabled={s.busy} data-testid="lab-act" /><button class="btn primary" disabled={s.busy || !text.trim()}><Send size={14} aria-hidden="true" /> Do it</button></form>
         <div class="row">
-          {#if s.busy}<button type="button" class="btn" onclick={() => run(() => lab.play("pause"))}>Pause after this turn</button>
+          {#if s.busy}<button type="button" class="btn" onclick={() => run(() => lab.play("pause"))}>Pause after this step</button>
           {:else}{#if s.script_left || s.ai}<button type="button" class="btn" data-testid="lab-next" onclick={() => run(() => lab.play("auto", { turns: 1 }))}>{s.script_left ? "Next from the script" : `Let the AI play ${s.player}`}</button><button type="button" class="btn" onclick={() => run(() => lab.play("auto", { turns: 200 }))}>Play on by itself</button>{/if}{/if}
           {#if s.script_left}<small>{s.script_left} left in the script</small>{/if}
         </div>

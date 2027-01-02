@@ -416,6 +416,12 @@ impl Lab {
                 let answer = lorekeeper::ask(&mut self.model()?, &question, &found)?;
                 out(json!({"passages": found, "answer": answer}))
             }
+            "discover_ai" => {
+                let ai = self.settings()?.ai;
+                // An address the person set is asked only when it is this computer, or when they have allowed another.
+                let loopback = LocalServer::new(&ai.url, "", ai.allow_remote).is_ok();
+                out(devlab_intelligence::discover(if loopback { &ai.url } else { "" }))
+            }
             "test_ai" => {
                 let mut m = self.model()?;
                 let r = m.narrate("Answer with one word.", "Say: ready")?;

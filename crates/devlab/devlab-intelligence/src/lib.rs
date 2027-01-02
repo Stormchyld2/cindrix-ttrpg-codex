@@ -106,6 +106,68 @@ fn is_loopback(host: &str) -> bool {
             .is_ok_and(|ip| ip.is_loopback())
 }
 
+/// What one look at a local model runtime found. Only this computer is asked, nothing is downloaded or started, and nothing is sent but the question "which models do you have".
+#[derive(Debug, Clone, serde::Serialize)]
+pub struct Found {
+    pub runtime: String,
+    /// The API root to put in the settings (ends in /v1).
+    pub url: String,
+    pub reachable: bool,
+    pub models: Vec<FoundModel>,
+    /// Why nothing was found and what to try, in plain words.
+    pub help: String,
+}
+#[derive(Debug, Clone, serde::Serialize)]
+pub struct FoundModel {
+    pub name: String,
+    /// What the runtime says about it (size, family), when it says anything.
+    pub note: String,
+}
+
+fn probe_agent() -> ureq::Agent {
+    ureq::Agent::config_builder().proxy(None).max_redirects(0).http_status_as_error(false).timeout_global(Some(Duration::from_secs(2))).build().into()
+}
+
+/// Look for the usual local runtimes (Ollama, llama.cpp, LM Studio) on this computer, and for the address the person has set. Reading only.
+pub fn discover(configured: &str) -> Vec<Found> {
+    let agent = probe_agent();
+    let mut out = vec![];
+    let get = |url: &str| -> Result<Value, String> {
+        let mut r = agent.get(url).call().map_err(|e| e.to_string())?;
+        if !r.status().is_success() {
+            return Err(format!("HTTP {}", r.status()));
+        }
+        let t = r.body_mut().read_to_string().map_err(|e| e.to_string())?;
+        serde_json::from_str(&t).map_err(|e| format!("not JSON: {e}"))
+    };
+    // Ollama has its own list with details; the others answer the OpenAI-style list.
+    {
+        let (root, url) = ("http://127.0.0.1:11434", "http://127.0.0.1:11434/v1");
+        match get(&format!("{root}/api/tags")) {
+            Ok(v) => out.push(Found { runtime: "Ollama".into(), url: url.into(), reachable: true, models: v["models"].as_array().map(|a| a.iter().filter_map(|m| Some(FoundModel { name: m["name"].as_str()?.into(), note: [m["details"]["family"].as_str(), m["details"]["parameter_size"].as_str(), m["details"]["quantization_level"].as_str()].iter().flatten().copied().collect::<Vec<_>>().join(", ") })).collect()).unwrap_or_default(),
+                help: if v["models"].as_array().is_some_and(|a| !a.is_empty()) { String::new() } else { "Ollama is running but has no models. Install one yourself, for example with `ollama pull <model>`; the Dev Lab never downloads one.".into() } }),
+            Err(why) => out.push(Found { runtime: "Ollama".into(), url: url.into(), reachable: false, models: vec![], help: format!("Nothing answered on port 11434 ({why}). If you use Ollama, start it (`ollama serve`) and look again.") }),
+        }
+    }
+    for (name, url, port) in [("llama.cpp server", "http://127.0.0.1:8080/v1", 8080), ("LM Studio", "http://127.0.0.1:1234/v1", 1234)] {
+        match get(&format!("{url}/models")) {
+            Ok(v) => out.push(Found { runtime: name.into(), url: url.into(), reachable: true, models: v["data"].as_array().map(|a| a.iter().filter_map(|m| Some(FoundModel { name: m["id"].as_str()?.into(), note: m["owned_by"].as_str().unwrap_or("").into() })).collect()).unwrap_or_default(),
+                help: if v["data"].as_array().is_some_and(|a| !a.is_empty()) { String::new() } else { format!("{name} answered but listed no model. Load one in {name}.") } }),
+            Err(why) => out.push(Found { runtime: name.into(), url: url.into(), reachable: false, models: vec![], help: format!("Nothing answered on port {port} ({why}). If you use {name}, start its local server and look again.") }),
+        }
+    }
+    let known = ["http://127.0.0.1:11434/v1", "http://127.0.0.1:8080/v1", "http://127.0.0.1:1234/v1"];
+    let c = configured.trim().trim_end_matches('/');
+    if !c.is_empty() && !known.contains(&c) {
+        // An address the person set. Only this computer is asked, unless they have allowed another (the caller checks that first).
+        match get(&format!("{c}/models")) {
+            Ok(v) => out.push(Found { runtime: "The address you set".into(), url: c.into(), reachable: true, models: v["data"].as_array().map(|a| a.iter().filter_map(|m| Some(FoundModel { name: m["id"].as_str()?.into(), note: String::new() })).collect()).unwrap_or_default(), help: String::new() }),
+            Err(why) => out.push(Found { runtime: "The address you set".into(), url: c.into(), reachable: false, models: vec![], help: format!("Nothing useful answered there ({why}). Check the address, the port and that the server is running; it must end in /v1 and speak the OpenAI chat API.") }),
+        }
+    }
+    out
+}
+
 impl LocalServer {
     /// `base` is the API root, such as `http://127.0.0.1:8080/v1`. Vault text goes to this address,
     /// so other machines are refused unless `allow_remote` is set.
@@ -258,6 +320,18 @@ mod tests {
         json!({"choices": [{"message": {"content": content}, "finish_reason": finish}],
                "usage": {"prompt_tokens": 12, "completion_tokens": 3}})
         .to_string()
+    }
+
+    #[test]
+    fn looking_for_models_reads_only_and_says_what_to_try() {
+        let found = discover("");
+        assert_eq!(found.iter().map(|f| f.runtime.as_str()).collect::<Vec<_>>(), ["Ollama", "llama.cpp server", "LM Studio"]);
+        for f in found.iter().filter(|f| !f.reachable) {
+            assert!(f.models.is_empty() && f.help.contains("Nothing answered") && f.help.contains("start"), "{f:?}");
+        }
+        let odd = discover("http://127.0.0.1:9/v1");
+        assert_eq!(odd.last().unwrap().runtime, "The address you set");
+        assert!(!odd.last().unwrap().reachable && odd.last().unwrap().help.contains("/v1"));
     }
 
     #[test]

@@ -1,6 +1,7 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import Bars from "./Bars.svelte";
+  import Distribution from "./Distribution.svelte";
   import { message, type Odds, percent, type Point, type Tries } from "./client";
   import type { DevLab } from "./devLab.svelte";
   import Lines from "./Lines.svelte";
@@ -87,6 +88,7 @@
       <small>{tries.runs.toLocaleString()} runs with seed {tries.seed}. It ended because: {Object.keys(tries.ends).join("; ") || "the limit was reached"}.{tries.unfinished ? ` ${tries.unfinished} runs were still going at the limit, so the average is too low.` : ""}</small>
       <Bars label="How many tries it took" rows={all.slice(0, 40).map(([n, c]) => ({ name: `${n} ${n === "1" ? "try" : "tries"}`, share: c / tries!.runs }))} />{#if all.length > 40}<small>and {all.length - 40} longer runs of tries</small>{/if}
     {:else if mode === "roll" && rolled}<p><strong class="big">{String(rolled.total)}</strong></p><p class="muted">{rolled.dice.map((d) => `${d.dice}: ${d.rolls.join(", ")}`).join("; ")}</p>{/if}
+    {#if mode === "roll"}<Distribution {lab} {formula} seed={whole(seed, 0)} />{/if}
   </section>
 </div>
 

@@ -116,7 +116,7 @@
         </section>
         <section class="card stack grow">
           {#if current}
-            <div class="row"><input class="grow" aria-label="Title" data-testid="game-edit-title" bind:value={draftTitle} /><select aria-label="Canon state" data-testid="game-canon" value={current.canon_state} onchange={(e) => canon(e.currentTarget.value)}>{#each game.states as s (s)}<option>{s}</option>{/each}</select></div>
+            <div class="row"><input class="grow" aria-label="Title" data-testid="game-edit-title" bind:value={draftTitle} /><select aria-label="Canon state" data-testid="game-canon" disabled={busy} value={current.canon_state} onchange={(e) => canon(e.currentTarget.value)}>{#each game.states as s (s)}<option>{s}</option>{/each}</select></div>
             <p class="muted">{current.path} · {current.kind || "document"}</p>
             <textarea rows="16" aria-label="Document" data-testid="game-edit-body" bind:value={draftBody}></textarea>
             <div class="row"><button class="btn primary" data-testid="game-doc-save" disabled={busy} onclick={saveDoc}>Save</button>

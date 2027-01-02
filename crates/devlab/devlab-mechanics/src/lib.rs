@@ -1,6 +1,7 @@
 //! Deterministic rules engine. Contains no game rules of its own and never calls an AI.
 
 pub mod dice;
+pub mod distribution;
 pub mod enforcement;
 pub mod engine;
 pub mod formula;

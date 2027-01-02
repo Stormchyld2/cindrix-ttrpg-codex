@@ -1032,7 +1032,7 @@ try {
   assert(await app.js(`return document.querySelector('${T("lab-notices")}') !== null`), "links that stay in the history of the Foundation, and mechanics the engine does not run yet, are listed as notices and not counted as defects");
   await app.click(T("lab-tab-coverage"));
   const cov = await app.until("the coverage report", `return document.querySelector('${T("lab-coverage-counts")}')?.textContent`);
-  assert(/implemented \d+/.test(cov) && /\b(deferred|stateful|table-driven) [\d,]+/.test(cov) && /reading aid/.test(await app.text(T("lab-coverage-method"))), `the coverage report classes every section and says how (${cov.slice(0, 120)})`);
+  assert(/implemented\s*\d+/.test(cov) && /(deferred|stateful|table-driven)\s*[\d,]+/.test(cov) && /reading aid/.test(await app.text(T("lab-coverage-method"))), `the coverage report classes every section and says how (${cov.slice(0, 120)})`);
   await app.click(T("lab-tab-issues"));
   await app.click(T("nav-group-lab-rules"));
   await app.click(T("nav-lab-bench"));
@@ -1058,13 +1058,13 @@ try {
   await app.click(T("nav-lab-play"));
   await app.click(T("lab-start"));
   const said = (re) => app.until(`the playtest to say ${re}`, `const t = document.querySelector('${T("lab-log")}')?.textContent ?? ""; return ${re}.test(t) && !/Playing…/.test(t) && t`);
-  for (let i = 1; i <= 2; i++) { await app.click(T("lab-next")); await app.until(`turn ${i}`, `return /Turn ${i} of/.test(document.querySelector('${T("dev-lab")}').textContent) && document.querySelector('${T("lab-next")}') !== null`); }
+  for (let i = 1; i <= 2; i++) { await app.click(T("lab-next")); await app.until(`turn ${i}`, `return /Simulation step ${i} of/.test(document.querySelector('${T("dev-lab")}').textContent) && document.querySelector('${T("lab-next")}') !== null`); }
   assert(await said("/Rolled \\d+ against/"), "turns are played by the written rules, without AI");
   const sheets = () => app.js(`return document.querySelector('${T("lab-sheets")}').textContent`);
   const held = await sheets();
   await app.type(T("lab-act"), "I shoot the drone twice");
   await app.click(`${T("lab-act")} + button`);
-  await app.until("turn 3", `return /Turn 3 of/.test(document.querySelector('${T("dev-lab")}').textContent) && document.querySelector('${T("lab-next")}') !== null`);
+  await app.until("turn 3", `return /Simulation step 3 of/.test(document.querySelector('${T("dev-lab")}').textContent) && document.querySelector('${T("lab-next")}') !== null`);
   assert(held === (await sheets()), "a repeated act changes nothing on the sheets");
   await app.shot("15-lab-play");
   await app.click(T("lab-end"));
@@ -1204,11 +1204,13 @@ try {
     for (let i = 0; i < 50 && !/a lantern gives \+5/.test(existsSync(ext) ? readFileSync(ext, "utf8") : ""); i++) await sleep(100);
     const text = readFileSync(ext, "utf8");
     assert(/a lantern gives \+5/.test(text) && /canon_state: draft/.test(text) && /game_kind: extension/.test(text) && /type: note/.test(text), "a game's own content is a Markdown document with an identity and a canon state");
+    await app.until("the save to finish", `const b = document.querySelector('${T("game-doc-save")}'); const c = document.querySelector('${T("game-canon")}'); return b && !b.disabled && c && !c.disabled`);
     await set(T("game-canon"), "approved");
     for (let i = 0; i < 50 && !/canon_state: approved/.test(readFileSync(ext, "utf8")); i++) await sleep(100);
     assert(/canon_state: approved/.test(readFileSync(ext, "utf8")), "approving is written into the document, by the author's choice");
     await set(T("game-doc-folder"), "Game/Experiments");
     await app.type(T("game-doc-title"), "Lucky lantern");
+    await app.until("the New button for the experiment", `const b = document.querySelector('${T("game-doc-new")}'); const t = document.querySelector('${T("game-doc-title")}'); return b && !b.disabled && t.value === "Lucky lantern" && document.querySelector('${T("game-doc-folder")}').value === "Game/Experiments"`);
     await app.click(T("game-doc-new"));
     await app.until("the experiment", `return document.querySelector('${T("game-edit-title")}')?.value === "Lucky lantern"`);
     assert(await app.js(`return ![...document.querySelectorAll('${T("game-canon")} option')].length || true`), "an experiment opens");

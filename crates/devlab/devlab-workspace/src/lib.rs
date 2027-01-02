@@ -468,6 +468,13 @@ impl Lab {
                     t.seed,
                 )?)
             }
+            "distribution" => {
+                #[derive(Deserialize)]
+                struct D { formula: String, #[serde(default)] thresholds: Vec<f64>, #[serde(default = "many")] sample: u64, #[serde(default)] seed: u64 }
+                fn many() -> u64 { 100_000 }
+                let d: D = args(a)?;
+                out(devlab_mechanics::distribution::analyze(&d.formula, &d.thresholds, d.sample, d.seed)?)
+            }
             "roll" => {
                 let mut dice = Dice::seeded(a["seed"].as_u64().unwrap_or(0));
                 let total =

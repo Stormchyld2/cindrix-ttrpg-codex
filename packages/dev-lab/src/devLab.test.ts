@@ -73,3 +73,22 @@ describe("probability", () => {
     expect(spread([1, 2, 3, 4, 5, 6, 7, 8])).toEqual([1, 3, 5, 6, 8]);
   });
 });
+
+import { countsCsv, statsOfCounts } from "./counts";
+describe("how many tries, summarised", () => {
+  it("matches values worked out by hand", () => {
+    // 1 try: 2 runs, 2 tries: 4 runs, 3 tries: 3 runs, 6 tries: 1 run. Ten runs; total tries 2+8+9+6 = 25.
+    const s = statsOfCounts({ "1": 2, "2": 4, "3": 3, "6": 1 })!;
+    expect(s.runs).toBe(10);
+    expect(s.mean).toBeCloseTo(2.5, 12);
+    // squared gaps from 2.5: 2*2.25 + 4*0.25 + 3*0.25 + 1*12.25 = 4.5 + 1 + 0.75 + 12.25 = 18.5, over 10
+    expect(s.variance).toBeCloseTo(1.85, 12);
+    expect(s.median).toBe(2); // 6 of 10 runs are done by 2 tries, 2 of 10 by 1
+    expect(s.modes).toEqual([2]);
+    expect([s.min, s.max, s.p90, s.p99]).toEqual([1, 6, 3, 6]);
+  });
+  it("says nothing for no runs and writes a CSV with running totals", () => {
+    expect(statsOfCounts({})).toBeNull();
+    expect(countsCsv({ "2": 1, "1": 3 })).toBe("tries,runs,share,cumulative\n1,3,0.75,0.75\n2,1,0.25,1\n");
+  });
+});

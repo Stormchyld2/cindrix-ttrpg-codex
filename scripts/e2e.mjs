@@ -1051,6 +1051,10 @@ try {
   assert(await app.until("a table", `return document.querySelectorAll('${T("lab-table")} tbody tr').length === 19`), "chances are worked out for every step");
   await app.js(`document.querySelector('figure svg').focus()`);
   await app.shot("14-lab-odds");
+  await app.click(T("lab-odds-roll"));
+  await app.click(T("lab-dist-go"));
+  const mean = await app.until("the distribution", `return document.querySelector('${T("lab-dist-mean")}')?.textContent`);
+  assert(mean.trim() === (15869 / 1296).toFixed(4) && /Exact/.test(await app.text(T("lab-dist-method"))), `4d6 keeping the highest three is counted exactly (mean ${mean}, worked out from 1296 outcomes as 15869/1296)`);
   await app.click(T("nav-lab-rules"));
   await app.click(T("lab-sample"));
   await app.until("the sample game", `return document.querySelector('${T("lab-open-library")}') !== null`);

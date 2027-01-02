@@ -22,10 +22,10 @@ export interface Odds { exact: boolean; runs: number; seed: number | null; outco
 export type Vary = { kind: "sheet"; who: string; what: string; from: number; to: number; step: number } | { kind: "param"; name: string };
 export interface Point { at: string; series: string | null; exact: boolean; success: number; error: number; outcomes: Share[]; means: [string, number][]; roll_target: number | null }
 export interface Tries { runs: number; seed: number; counts: Record<string, number>; mean: number; error: number; unfinished: number; ends: Record<string, number> }
-export interface Batch { runs: number; first_seed: number; endings: Record<string, [number, number]>; mean_turns: number; resolved: number; actions: number; findings: [string, string, number, number][] }
+export interface Batch { runs: number; requested: number; capped_at: number | null; failed: [string, number, number][]; min_turns: number; max_turns: number; turns_std_dev: number; first_seed: number; endings: Record<string, [number, number]>; mean_turns: number; resolved: number; actions: number; findings: [string, string, number, number][] }
 export interface Scenario { id: string; title: string; scene: string | null; script: number; player: string | null }
 export interface Session { run: string; scenario: string; title: string; scene: string; player: string; seed: number; gm: string; ai: boolean; turn: number; most_turns: number; lines: { turn: number; kind: "player" | "result"; text: string }[]; sheets: Record<string, { [k: string]: Json }>; ending: string | null; stopped: string | null; busy: boolean; script_left: number; /** Goes up with every change of the session. */ change: number }
-export interface Run { name: string; scenario: string; gm: string; seed: number; turns: number; ending: string | null; findings: number; revision: string | null; fingerprint: string }
+export interface Run { rules_unchanged?: boolean; name: string; scenario: string; gm: string; seed: number; turns: number; ending: string | null; findings: number; revision: string | null; fingerprint: string }
 export interface Match { rule: string; words: string; source: string; not_executable: string | null }
 export interface Applicability { conclusion: "unknown" | "mandatory" | "exempt"; mandatory: Match[]; exemption: Match | null; exemption_refused: string | null; unexamined: string[]; similar: string[]; faults: string[]; uncertain: string | null }
 export interface Passage { path: string; section: string; authority: string; text: string }

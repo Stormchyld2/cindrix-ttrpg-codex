@@ -89,3 +89,16 @@ fn a_scenario_is_repeated_by_the_written_rules_alone() {
     let again = lab::batch(&v, "last-light", 60, 1).unwrap();
     assert_eq!(format!("{b:?}"), format!("{again:?}"));
 }
+
+#[test]
+fn a_batch_says_when_it_was_cut_short_or_a_run_failed_and_its_spread_matches_the_runs() {
+    let v = Vault::open(&Path::new(env!("CARGO_MANIFEST_DIR")).join("../fixtures/synthetic-vault")).unwrap();
+    let b = lab::batch(&v, "last-light", 3_000, 1).unwrap();
+    assert_eq!((b.requested, b.runs, b.capped_at), (3_000, 2_000, Some(2_000)), "a request above the limit is cut, and said");
+    assert!(b.failed.is_empty());
+    let small = lab::batch(&v, "last-light", 60, 1).unwrap();
+    assert_eq!((small.requested, small.runs, small.capped_at), (60, 60, None));
+    // The same scenario from the same seeds: the steps' mean lies between the least and most steps, and the spread is not negative.
+    assert!(f64::from(small.min_turns) <= small.mean_turns && small.mean_turns <= f64::from(small.max_turns) && small.turns_std_dev >= 0.0);
+    assert!(lab::batch(&v, "no-such-scenario", 5, 1).is_err(), "an unknown scenario is an error, not an empty result");
+}

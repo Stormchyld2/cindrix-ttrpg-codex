@@ -350,8 +350,19 @@ pub fn until_done(book: &Arc<RuleBook>, setup: &Setup, runs: u64, most: u64, see
 
 #[derive(Debug, Clone, Default, Serialize)]
 pub struct Batch {
+    /// Runs that were played to the end of their script, or to an ending.
     pub runs: u64,
+    /// How many were asked for. More than `runs` + `failed_runs` only when the request was above the limit.
+    pub requested: u64,
+    /// The most one batch plays. A larger request is cut to this and says so here, never silently.
+    pub capped_at: Option<u64>,
+    /// Runs that could not be played: the reason, how many, and the first seed that shows it. They are not counted in `runs`.
+    pub failed: Vec<(String, u64, u64)>,
     pub first_seed: u64,
+    /// Fewest and most simulation steps in a run, and the standard deviation of the steps.
+    pub min_turns: u32,
+    pub max_turns: u32,
+    pub turns_std_dev: f64,
     /// Ending, to how many runs had it and the first seed that did.
     pub endings: BTreeMap<String, (u64, u64)>,
     pub mean_turns: f64,
@@ -361,28 +372,58 @@ pub struct Batch {
     pub findings: Vec<(Origin, String, u64, u64)>,
 }
 
+fn note_failure(out: &mut Batch, reason: String, seed: u64) {
+    match out.failed.iter_mut().find(|f| f.0 == reason) {
+        Some(f) => f.1 += 1,
+        None => out.failed.push((reason, 1, seed)),
+    }
+}
+
 /// Plays a scenario's own script many times by the written rules, with a new seed each time.
 pub fn batch(vault: &Vault, scenario: &str, runs: u64, seed: u64) -> Result<Batch, String> {
-    let mut out = Batch { runs: runs.clamp(1, 2_000), first_seed: seed, ..Default::default() };
-    let mut turns = 0u64;
-    for seed in (seed..).take(out.runs as usize) {
+    const MOST: u64 = 2_000;
+    let asked = runs.max(1);
+    let mut out = Batch { requested: asked, capped_at: (asked > MOST).then_some(MOST), first_seed: seed, min_turns: u32::MAX, ..Default::default() };
+    let (mut turns, mut squares, mut played) = (0u64, 0f64, 0u64);
+    for seed in (seed..).take(asked.min(MOST) as usize) {
         let mut gm = RulesOnly;
         let mut events: Vec<Event> = vec![];
         let sink = |e: &Event| {
             events.push(e.clone());
             Ok(())
         };
-        let mut s = Session::new(vault, scenario, &mut gm, seed, Dice::seeded(seed), Box::new(sink))?;
+        let mut s = match Session::new(vault, scenario, &mut gm, seed, Dice::seeded(seed), Box::new(sink)) {
+            Ok(s) => s,
+            Err(e) if seed == out.first_seed => return Err(e),
+            Err(e) => {
+                note_failure(&mut out, e, seed);
+                continue;
+            }
+        };
         if s.scenario.script.is_empty() {
             return Err("this scenario has no script, so there is nothing to repeat".into());
         }
+        let mut broke = None;
         for action in s.scenario.script.clone() {
             if s.ending.is_some() || s.turn >= s.scenario.max_turns {
                 break;
             }
-            s.play(&action)?;
+            if let Err(e) = s.play(&action) {
+                broke = Some(e);
+                break;
+            }
         }
-        turns += u64::from(s.turn);
+        if let Some(e) = broke {
+            drop(s);
+            note_failure(&mut out, e, seed);
+            continue;
+        }
+        played += 1;
+        let t = u64::from(s.turn);
+        turns += t;
+        squares += (t * t) as f64;
+        out.min_turns = out.min_turns.min(s.turn);
+        out.max_turns = out.max_turns.max(s.turn);
         let end = s.ending.clone().unwrap_or_else(|| "not reached".into());
         drop(s);
         out.endings.entry(end).or_insert((0, seed)).0 += 1;
@@ -400,7 +441,15 @@ pub fn batch(vault: &Vault, scenario: &str, runs: u64, seed: u64) -> Result<Batc
             }
         }
     }
-    out.mean_turns = turns as f64 / out.runs as f64;
+    out.runs = played;
+    if played == 0 {
+        out.min_turns = 0;
+        return if out.failed.is_empty() { Err("no run was played".into()) } else { Ok(out) };
+    }
+    let n = played as f64;
+    let mean = turns as f64 / n;
+    out.turns_std_dev = (squares / n - mean * mean).max(0.0).sqrt();
+    out.mean_turns = mean;
     out.findings.sort_by_key(|f| std::cmp::Reverse(f.2));
     Ok(out)
 }

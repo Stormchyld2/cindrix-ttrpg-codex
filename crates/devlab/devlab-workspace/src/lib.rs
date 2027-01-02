@@ -523,7 +523,16 @@ impl Lab {
                 *lock(&self.live) = None;
                 Ok(Value::Null)
             }
-            "runs" => out(live::list(&self.runs())?),
+            "runs" => {
+                // A saved run reproduces only while the rules it was played against are unchanged: say whether they are.
+                let now = self.vault()?.fingerprint.clone();
+                let mut v = serde_json::to_value(live::list(&self.runs())?).map_err(|e| e.to_string())?;
+                for r in v.as_array_mut().into_iter().flatten() {
+                    let same = r["fingerprint"].as_str() == Some(now.as_str());
+                    r["rules_unchanged"] = Value::Bool(same);
+                }
+                Ok(v)
+            }
             "report" => {
                 let dir = self.run(&text("run")?)?;
                 let report = std::fs::read_to_string(dir.join("lab_report.md"))

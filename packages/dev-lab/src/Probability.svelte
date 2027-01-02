@@ -2,6 +2,7 @@
   import { untrack } from "svelte";
   import Bars from "./Bars.svelte";
   import Distribution from "./Distribution.svelte";
+  import { countsCsv, statsOfCounts } from "./counts";
   import { message, type Odds, percent, type Point, type Tries } from "./client";
   import type { DevLab } from "./devLab.svelte";
   import Lines from "./Lines.svelte";
@@ -86,6 +87,14 @@
       {@const all = Object.entries(tries.counts)}
       <p><strong class="big">{tries.mean.toFixed(2)}</strong> tries on average (give or take {(tries.error * 2).toFixed(2)})</p>
       <small>{tries.runs.toLocaleString()} runs with seed {tries.seed}. It ended because: {Object.keys(tries.ends).join("; ") || "the limit was reached"}.{tries.unfinished ? ` ${tries.unfinished} runs were still going at the limit, so the average is too low.` : ""}</small>
+      {@const st = statsOfCounts(tries.counts)}
+      {#if st}<table data-testid="lab-tries-stats"><tbody>
+        <tr><th>Fewest and most tries</th><td>{st.min} and {st.max}</td></tr>
+        <tr><th>Median, most common</th><td>{st.median}, {st.modes.join(" or ")}</td></tr>
+        <tr><th>Spread (standard deviation)</th><td>{st.stdDev.toFixed(3)} (variance {st.variance.toFixed(3)})</td></tr>
+        <tr><th>Nine runs in ten took at most, ninety-nine in a hundred</th><td>{st.p90}, {st.p99}</td></tr>
+      </tbody></table>{/if}
+      <div class="row"><button type="button" class="btn" onclick={() => { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([countsCsv(tries!.counts)], { type: "text/csv" })); a.download = "how-many-tries.csv"; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); }}>Save as CSV</button></div>
       <Bars label="How many tries it took" rows={all.slice(0, 40).map(([n, c]) => ({ name: `${n} ${n === "1" ? "try" : "tries"}`, share: c / tries!.runs }))} />{#if all.length > 40}<small>and {all.length - 40} longer runs of tries</small>{/if}
     {:else if mode === "roll" && rolled}<p><strong class="big">{String(rolled.total)}</strong></p><p class="muted">{rolled.dice.map((d) => `${d.dice}: ${d.rolls.join(", ")}`).join("; ")}</p>{/if}
     {#if mode === "roll"}<Distribution {lab} {formula} seed={whole(seed, 0)} />{/if}

@@ -16,7 +16,7 @@
 {:else}
   <section class="card stack"><h2>Saved runs</h2>
     {#if !runs.length}{#if loaded}<p class="muted">No playtest has been recorded yet.</p>{/if}
-    {:else}<table data-testid="lab-runs"><thead><tr><th>Scenario</th><th>Played by</th><th class="n">Simulation steps</th><th>Ending</th><th class="n">Findings</th><th>Rules</th><th></th></tr></thead><tbody>{#each runs as r (r.name)}<tr><td>{r.scenario}<br /><small>{r.name} · seed {r.seed}</small></td><td>{r.gm}</td><td class="n">{r.turns}</td><td>{r.ending ?? "Not finished"}</td><td class="n">{r.findings}</td><td>{r.revision?.slice(0, 8) ?? r.fingerprint}</td><td><span class="row"><button type="button" class="btn" onclick={() => show(r)}>Report</button>{#if !r.ending}<button type="button" class="btn" onclick={() => resume(r)}>Go on</button>{/if}</span></td></tr>{/each}</tbody></table>{/if}
+    {:else}<table data-testid="lab-runs"><thead><tr><th>Scenario</th><th>Played by</th><th class="n">Simulation steps</th><th>Ending</th><th class="n">Findings</th><th>Rules</th><th></th></tr></thead><tbody>{#each runs as r (r.name)}<tr><td>{r.scenario}<br /><small>{r.name} · seed {r.seed}</small></td><td>{r.gm}</td><td class="n">{r.turns}</td><td>{r.ending ?? "Not finished"}</td><td class="n">{r.findings}</td><td>{r.revision?.slice(0, 8) ?? r.fingerprint}<br /><small data-testid="lab-run-rules">{r.rules_unchanged ? "Rules are as they were, so the same seed gives the same run." : "The rules have changed since, so a new run may differ."}</small></td><td><span class="row"><button type="button" class="btn" onclick={() => show(r)}>Report</button>{#if !r.ending}<button type="button" class="btn" onclick={() => resume(r)}>Go on</button>{/if}</span></td></tr>{/each}</tbody></table>{/if}
   </section>
 {/if}
 

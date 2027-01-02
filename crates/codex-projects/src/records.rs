@@ -47,6 +47,8 @@ pub fn load(root: &Path) -> Result<BTreeMap<String, Record>> {
         let bytes = fs::read(&path).map_err(|e| format!("{name}: {e}"))?;
         let hash = hash(&bytes);
         let text = String::from_utf8(bytes).map_err(|_| format!("{name} is not text."))?;
+        // The campaign's records are also documents; one changed outside the program is read in here.
+        let text = if name == "campaign" { crate::campaign_documents::apply(root, &text).map(|(t, _)| t).unwrap_or(text) } else { text };
         found.insert(name.to_string(), Record { text, hash });
     }
     Ok(found)
@@ -64,6 +66,9 @@ pub fn save(root: &Path, name: &str, text: &str, known: &str) -> Result<String> 
     crate::copies::keep(root, &relative, &path)?;
     fs::create_dir_all(root.join(FOLDER)).map_err(|e| e.to_string())?;
     atomic_write(&path, text.as_bytes()).map_err(|e| e.message)?;
+    if name == "campaign" {
+        crate::campaign_documents::project(root, text).map_err(|e| format!("The campaign's record documents could not be written: {e}"))?;
+    }
     Ok(hash(text.as_bytes()))
 }
 

@@ -1,6 +1,7 @@
 //! Project folders of Codex Studio.
 pub mod api;
 pub mod archive;
+pub mod campaign_documents;
 pub mod arrange;
 pub mod backup;
 pub mod campaign_package;

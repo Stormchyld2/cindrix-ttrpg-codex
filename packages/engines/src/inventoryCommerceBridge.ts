@@ -1,5 +1,5 @@
-import {applyInventoryCommand,validateInventory,type InventoryLedger} from "./inventory";
-import {migrateLegacyInventory,type MigrationResult} from "./inventoryMigration";
+import {applyInventoryCommand,validateInventory,type InventoryLedger} from "@cindrix/core";
+import {migrateLegacyInventory,type MigrationResult} from "@cindrix/core";
 import {commerceMigrationRows} from "./inventoryLegacyAdapters";
 import type {FinanceLedger} from "./financeLedger";
 

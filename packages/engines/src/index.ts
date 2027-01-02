@@ -1,7 +1,9 @@
-export * from "./checks";
-export * from "./combat";
+// Game-neutral helpers live in @cindrix/core; re-exported so existing Blackbox consumers keep working.
+export * from "@cindrix/core";
+// The parts of Blackbox that are the Foundation's own rules live there. What Blackbox does differently stays here.
+export * from "@cindrix/mechanics";
+export { extendedProgress } from "./progress";
 export * from "./initiative";
-export * from "./stress";
 export * from "./standing";
 export * from "./character";
 export * from "./equipment";
@@ -17,15 +19,10 @@ export * from "./financeLedger";
 export * from "./marketplace";
 export * from "./mailbox";
 export * from "./missions";
-export * from "./shared";
-export * from "./mail";
 export * from "./notices";
-export * from "./fog";
-export * from "./inventory";
 export * from "./inventoryDirectory";
 export * from "./inventoryTrade";
 
-export * from "./inventoryMigration";
 
 export * from "./inventoryLegacyAdapters";
 

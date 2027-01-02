@@ -74,6 +74,29 @@ async function safe<T>(f: (b: Backend) => Promise<T>): Promise<T> {
   }
 }
 
+/** Where pictures are also kept as files: the open campaign's folder. */
+export interface PictureFiles {
+  active(): boolean;
+  save(id: string, image: ExportedImage): Promise<void>;
+  load(id: string): Promise<{ name: string; blob: Blob } | null>;
+}
+let files: PictureFiles | null = null;
+export function setPictureFiles(f: PictureFiles | null) { files = f; }
+/** From this device, or from the campaign's folder when this device does not have it. */
+async function find(id: string): Promise<StoredImage | undefined> {
+  const here = await safe((b) => b.get(id));
+  if (here || !files) return here;
+  const file = await files.load(id).catch(() => null);
+  if (!file) return undefined;
+  const img: StoredImage = { id, name: file.name, type: file.blob.type, size: file.blob.size, blob: file.blob };
+  await safe((b) => b.put(img));
+  return img;
+}
+async function keep(img: StoredImage) {
+  await safe((b) => b.put(img));
+  if (files?.active()) await files.save(img.id, { name: img.name, type: img.type, data: (await readDataUrl(img.blob)).replace(/^data:[^,]*,/, "") });
+}
+
 const newId = () => (globalThis.crypto?.randomUUID?.() ?? `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 10)}`).replace(/[^a-z0-9-]/gi, "");
 
 /** The ids a handout lists, in order. */
@@ -92,17 +115,18 @@ export async function addImage(file: File): Promise<{ id: string } | { error: st
   const error = imageProblem(file);
   if (error) return { error };
   const id = newId();
-  await safe((b) => b.put({ id, name: file.name, type: file.type, size: file.size, blob: file }));
+  try { await keep({ id, name: file.name, type: file.type, size: file.size, blob: file }); }
+  catch (e) { return { error: `${file.name || "That image"} could not be saved to the campaign's folder: ${String((e as { message?: unknown } | null)?.message ?? e)}` }; }
   return { id };
 }
 /** The stored image itself, for casting. Null when it is gone. */
 export async function imageBlob(id: string): Promise<Blob | null> {
-  return (await safe((b) => b.get(id)))?.blob ?? null;
+  return (await find(id))?.blob ?? null;
 }
 /** Same checks as addImage, for an image that is shown but not stored. */
 export const addImageBlobProblem = imageProblem;
 export async function imageInfo(id: string): Promise<{ name: string; type: string; size: number } | null> {
-  const img = await safe((b) => b.get(id));
+  const img = await find(id);
   return img ? { name: img.name, type: img.type, size: img.size } : null;
 }
 export async function removeImage(id: string): Promise<void> {
@@ -124,7 +148,7 @@ const readDataUrl = (blob: Blob) =>
 export async function imageUrl(id: string): Promise<string | null> {
   const known = urls.get(id);
   if (known) return known;
-  const img = await safe((b) => b.get(id));
+  const img = await find(id);
   if (!img) return null;
   const url = typeof URL.createObjectURL === "function" ? URL.createObjectURL(img.blob) : await readDataUrl(img.blob);
   urls.set(id, url);
@@ -135,7 +159,7 @@ export async function imageUrl(id: string): Promise<string | null> {
 export async function exportImages(ids: string[]): Promise<Record<string, ExportedImage>> {
   const out: Record<string, ExportedImage> = {};
   for (const id of new Set(ids)) {
-    const img = await safe((b) => b.get(id));
+    const img = await find(id);
     if (!img) continue;
     out[id] = { name: img.name, type: img.type, data: (await readDataUrl(img.blob)).replace(/^data:[^,]*,/, "") };
   }
@@ -157,7 +181,7 @@ export async function importImages(raw: unknown): Promise<number> {
     }
     if (bytes.length === 0 || bytes.length > MAX_IMAGE_BYTES) continue;
     const name = typeof x.name === "string" ? x.name : "image";
-    await safe((b) => b.put({ id, name, type: x.type as string, size: bytes.length, blob: new Blob([bytes as BlobPart], { type: x.type as string }) }));
+    await keep({ id, name, type: x.type as string, size: bytes.length, blob: new Blob([bytes as BlobPart], { type: x.type as string }) });
     urls.delete(id);
     n++;
   }

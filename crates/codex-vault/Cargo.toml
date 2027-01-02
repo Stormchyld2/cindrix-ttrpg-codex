@@ -1,0 +1,24 @@
+[package]
+name = "codex-vault"
+version = "0.1.0"
+description = "The one shared Codex vault service: discovery, documents, identity, index, search, authority and safe storage. No game rules, no UI, no network, no SQL."
+edition = "2021"
+publish = false
+
+[dependencies]
+ammonia = "4"
+lopdf = { version = "0.48", default-features = false }
+notify = "8"
+percent-encoding = "2"
+pulldown-cmark = { version = "0.13", default-features = false, features = ["html"] }
+regex = "1"
+serde = { version = "1", features = ["derive", "rc"] }
+serde_json = "1"
+serde_yaml_ng = "0.10"
+sha2 = "0.10"
+
+[dev-dependencies]
+tempfile = "3"
+
+[profile.dev]
+opt-level = 1

@@ -18,6 +18,8 @@ The Foundation and derived-game repositories remain authoritative. Reference con
 
 ## GM Screen
 
+> Superseded in part on 2027-01-01 by the owner's [GM Screen directive](../decisions/2027-01-01-gm-screen-directive.md). The screen is a live session environment with party, encounters, log, tables and tools, not only a reference screen. The current design is in [GM-SCREEN.md](GM-SCREEN.md). The text below is kept as the record of the earlier decision; printing, saved configurations and links to the complete rules stay in force.
+
 Present selected reference sections in a clean, readable digital screen. Configuration controls belong in Settings rather than cluttering the screen. The screen may support scrolling, expandable tables and links to complete rules. Provide a print/export PDF command using the current saved screen configuration.
 
 Digital and printed screens are two output formats of one configuration. They share selected content and arrangement intent, not necessarily identical visual formatting: digital views may scroll or expand; print views require fixed dimensions, readable typography and appropriate pagination.
@@ -70,6 +72,8 @@ Acceptance direction: verify indexing coverage against the source library, exact
 The complete internal rules library must include and index all rules and mechanics regardless of whether they are player-facing or GM-facing. Audience classification is metadata, not a reason to omit material from the complete library. Tag each applicable rule or section as Player, GM, or Shared (applicable to both), preserving original source classifications and finer-grained restrictions where present. Display audience tags in search results and rule views; support audience filtering. The full developer/GM reference view includes both player and GM mechanics. Any future player-only view or export must respect GM-only restrictions; this does not require a separate player application or account system. Approval status and game/module applicability remain separate from audience classification. This clarification supersedes any earlier interpretation that GM-facing mechanics should be excluded from the complete library or its index. Verify coverage of both audiences against authoritative sources. No software or mechanical implementation authorized.
 
 ## Approved GM screen layout and functionality — 2026-12-24
+
+> The sentence "Keep the workspace reference-oriented: no combat trackers, dice rollers, character management or campaign administration" is superseded by the [GM Screen directive of 2027-01-01](../decisions/2027-01-01-gm-screen-directive.md).
 
 Owner approved the Player, GM and Shared audience classification and Stage 05 GM screen recommendations. Treat the digital GM screen as a configurable reference workspace. Provide configurable panel count, grouped reference sections, expandable references, direct authoritative rule links, persistent search, saved configurations, print preview, game-specific presets and full-screen mode. Permanent configuration belongs in Settings. Digital panels accommodate flexible content capacity and scroll independently; printed panels use fixed physical dimensions, automatic pagination and overflow warnings. Both outputs use the same selected reference sections and ordering, with presentation adapted to the medium. Keep the workspace reference-oriented: no combat trackers, dice rollers, character management or campaign administration. Exact layout implementation and print pagination behavior remain subject to detailed design. No software or mechanical changes authorized.
 
@@ -182,3 +186,26 @@ New storage keys and file-format identifiers use Cindrix names. Legacy Blackbox 
 ### Unchanged principles
 
 Paper tabletop is authoritative; no mechanic requires software; offline-first; no compulsory account or cloud; no SQL of any kind including transitive dependencies; Svelte 5, TypeScript, Tauri 2 and Rust; Markdown for rules and human documents, YAML for human-maintained metadata and configuration, JSON for application records, settings, layouts and rebuildable indexes; Obsidian-compatible vaults without Obsidian; no visible scrollbars; no horizontal overflow, clipping or inaccessible content.
+
+
+## Owner approval: paper-first principles and application architecture — 2026-12-24
+
+Permanent, owner-approved development requirements (not provisional). The ten principles are stated in full in `AGENTS.md`; in short: tabletop authority; complete paper playability; optional automation; mechanical parity; offline independence; GM authority; printable alternatives; development independence; minimal bookkeeping; equal playability. Motto: *Paper first. Digital by choice. Never digital by necessity.*
+
+**Reconciliation.** These principles agree with, and tighten, the earlier "paper-first principles" section of this document (complete tabletop rules before the digital companion; tabletop authoritative; digital optional; no software-dependent mechanics; software must not delay or dictate tabletop development). One point is made explicit: the earlier ordering "tabletop mechanics before the corresponding digital companion" is superseded for application *infrastructure* by the 2026-12-24 approval above, but still holds for *mechanics*: a mechanical implementation that needs an undecided Foundation rule stays deferred.
+
+**Architecture.** One universal application with modular workspaces: GM Toolkit, Game Builder Toolkit, Worldbuilding Wiki, Universal Character Studio, Rules Library, and shared campaign and reference infrastructure. Game branding, themes, rules, profiles, templates and authorized mechanical adapters configure it. Shared entities use authoritative records, not per-workspace copies. The Game Builder Toolkit's detailed specification is subject to later owner approval; only its architectural direction is approved.
+
+**Canon layers (W2).** Official setting canon (read-only in normal GM operation), campaign canon (additions and explicitly identified overrides, kept separate) and working material (independently editable, never automatically canon). Foundation inheritance, game additions and overrides go through the versioned game-library contract only (W3); Character Studio gets no second mechanism.
+
+## Owner approval: Cindrix Extensions direction (2026-12-25)
+
+Codex supports a first-party extension ecosystem, working name **Cindrix Extensions**: optional enhancements made and maintained by Cindrix Games. Community plugins, third-party marketplaces and unrestricted executable extensions are outside the approved scope.
+
+Categories (architectural direction only, not authorization to build each): themes and appearance packs; game branding packs; game libraries and content packages; document and character-sheet templates; printable reference packs; procedural generators; specialized GM utilities and widgets; specialized game development tools.
+
+Rules: prefer declarative, data-driven extensions over code; stable versioned interfaces; functional extensions use restricted, permission-based interfaces with enforceable isolation; the approved compiled mechanical adapters are unchanged; access to files, campaign records, GM-classified information, network services and authoritative content is restricted; offline install, compatibility validation and per-extension configuration; automatic updates off by default; disabling or removing an extension never silently destroys user information; extensions use the shared storage, search, document and character infrastructure and add no competing systems; no extension is mandatory for core functionality or paper play.
+
+Core stays core: GM Toolkit, Game Builder Toolkit, Worldbuilding Wiki, Character Studio, Rules Library, Campaign Manager, GM Screen and shared printing. Extensions enhance these and never replace them.
+
+Current obligation: keep themes, branding, templates and game packages configurable rather than hardcoded. Deferred until shared infrastructure is stable: plugin execution environment, permission enforcement, extension manager, SDK, independent distribution. See [PARKING-LOT.md](../PARKING-LOT.md).

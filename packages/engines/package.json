@@ -12,6 +12,8 @@
     "check": "tsc -p tsconfig.json"
   },
   "dependencies": {
-    "@blackbox/rules": "*"
+    "@blackbox/rules": "*",
+    "@cindrix/core": "*",
+    "@cindrix/mechanics": "*"
   }
 }

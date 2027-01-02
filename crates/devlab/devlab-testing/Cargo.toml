@@ -1,0 +1,22 @@
+[package]
+name = "devlab-testing"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+devlab-contracts.workspace = true
+devlab-intelligence.workspace = true
+devlab-knowledge.workspace = true
+devlab-mechanics.workspace = true
+indexmap.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+
+[dev-dependencies]
+regex.workspace = true
+tempfile.workspace = true

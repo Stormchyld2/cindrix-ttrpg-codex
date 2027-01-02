@@ -6,6 +6,7 @@ import { hpLoss } from "@blackbox/engines";
 import { dataSet } from "@blackbox/rules";
 import { RECORD_COVERAGE } from "../lib/encounterRecord";
 import App from "../App.svelte";
+import { screenKind } from "../lib/board.svelte";
 import { campaign, normalizeCampaign } from "../lib/campaign.svelte";
 import { fullscreen } from "../lib/fullscreen.svelte";
 import { nav } from "../lib/nav.svelte";
@@ -15,7 +16,9 @@ import { ui } from "../lib/ui.svelte";
 beforeEach(async () => {
   settings.update(defaultSettings());
   campaign.replace(null);
+  campaign.update({ game: "blackbox" });
   ui.closeAll();
+  screenKind.choose("columns");
   nav.go("gm-screen");
   diceTray.close();
   await fullscreen.exit();

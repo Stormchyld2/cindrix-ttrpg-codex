@@ -1,9 +1,8 @@
 <script lang="ts">
-  import { ArrowLeft, ChevronDown, ChevronRight, Dices, Map as MapIcon, Maximize, Minimize, MonitorPlay, NotebookPen, Search, Settings } from "lucide-svelte";
+  import { ArrowLeft, ChevronDown, ChevronRight, Dices, LayoutDashboard, Map as MapIcon, Maximize, Minimize, MonitorPlay, NotebookPen, Search, Settings } from "lucide-svelte";
   import emblem from "../assets/codex-mark-128.png";
   import { campaign } from "../lib/campaign.svelte";
   import { ui } from "../lib/ui.svelte";
-  import EraSelect from "./EraSelect.svelte";
   import ModalMenu from "./ModalMenu.svelte";
   import { SHORTCUTS, shortcutLabel, type ShortcutAction } from "../lib/shortcuts";
 
@@ -13,6 +12,7 @@
     showSide,
     shortcuts,
     onExit,
+    onBoard,
     onFullscreen,
     onToggleIndex,
     onToggleSide,
@@ -22,6 +22,7 @@
     showSide: boolean;
     shortcuts: boolean;
     onExit: () => void;
+    onBoard?: () => void;
     onFullscreen: () => void;
     onToggleIndex: () => void;
     onToggleSide: () => void;
@@ -52,6 +53,7 @@
   {#if campaign.undoAvailable}<button type="button" class="tb-button" onclick={() => campaign.undoRemoval()}>Undo removal</button>{/if}
   {#if campaign.saveFailed}<span role="alert">Campaign not saved</span>{/if}
   <div class="toolbar__actions" role="toolbar" aria-label="GM Screen tools">
+    {#if onBoard}<button type="button" class="tb-button" data-testid="use-board" title="Use the screen you can arrange, with rules from your library" onclick={onBoard}><LayoutDashboard size={16} aria-hidden="true" /><span class="lbl lbl-3">Arrange</span></button>{/if}
     <button
       type="button"
       class="tb-button tb-button--toggle"
@@ -77,7 +79,6 @@
       <span class="lbl lbl-3">Check</span>
     </button>
     <span class="toolbar__sep" aria-hidden="true"></span>
-    <EraSelect />
     <ModalMenu />
     <button type="button" class="tb-button" title={tip("Search all rules", "search")} aria-label="Search" data-testid="open-search" onclick={() => ui.openSearch()}>
       <Search size={18} aria-hidden="true" />

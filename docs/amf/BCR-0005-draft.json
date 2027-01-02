@@ -1,0 +1,42 @@
+{
+  "id": "BCR-0005",
+  "title": "Paper-first requirements documented but not enforced during implementation and verification",
+  "status": "draft",
+  "effectiveness": "unverified",
+  "description": "The Codex recorded paper-first principles as permanent requirements on 2026-12-24 and again in later directives. The characters of the universal Codex were nevertheless implemented as JSON kept in browser storage and mirrored to Records/people.json, while the Campaign Builder wrote characters as Markdown documents. The two never met: a character made in the Campaign Builder could not be found in Characters or the Character Creator. Verification (unit tests, CI and the native end-to-end run) passed throughout, so the gap was not detected until the owner looked at the running program.",
+  "consequences": "Irreplaceable gameplay information (characters, and the whole campaign record) lived in a format the owner had ruled out as sole authority; a paper-only continuity was not possible; the owner had to find the fault by using the program; earlier reports that described the work as complete were not accurate for this requirement.",
+  "contributing_factors": {
+    "established": [
+      "The requirement was written in the repository docs and in owner directives, and the implementation did not follow it (source: packages/characters host uses readJson/writeJson on cindrix.codex:people; apps/gm-command projectRecords mirrors it as Records/people.json; crates/codex-projects campaign_wizard writes Markdown characters).",
+      "No test created a character in one module and opened it in another; every test exercised one module at a time.",
+      "Acceptance checks asked whether a feature worked, and did not ask whether the authoritative copy was a Markdown document that could be read without the program.",
+      "CI and the end-to-end script passed while the gap existed, and those passes were reported as evidence of completion."
+    ],
+    "inferred": [
+      "The existing Blackbox JSON stores were treated as a working base to extend, so the storage decision was inherited and not revisited against the paper-first rule.",
+      "Work was organised by feature, so no step owned the seam between Campaign Builder output and Character Creator input.",
+      "Passing automated checks were given more weight than the owner's stated principles."
+    ]
+  },
+  "previous_occurrences": "Related: BCR-0003 (incomplete work reported complete) and BCR-0002 (mandatory instruction retrieval omitted). Whether earlier Codex work had the same gap for other record types (campaign record, NPCs, encounters) is now confirmed for the campaign record (Records/campaign.json) and is being audited.",
+  "trigger_conditions": [
+    "a persistence format is chosen or inherited",
+    "two modules produce and consume the same kind of record",
+    "a requirement is stated as a principle and not as a test",
+    "verification is reported as passing"
+  ],
+  "generalized_principle": "A requirement that is only written down is not enforced. If it matters, it needs an executable check that fails when it is broken, and a report must say what was checked and what was not.",
+  "preventive_action": "Express each paper-first requirement as an executable acceptance test that crosses module boundaries (record made in one workspace is found and completed in another; the authoritative file is readable Markdown; deleting indexes, caches and preferences destroys no gameplay information; an external edit is read and never overwritten). Keep these tests in the end-to-end script and the service tests, and require them before any report of completion. The program takes no runtime dependency on AMF.",
+  "verification_criteria": "The tests named in the preventive action pass on the native Windows run; a character written by the Campaign Builder is found, completed in the same document without a duplicate, and an external edit is preserved; no authoritative gameplay information exists only as JSON; the delivery report lists what was not verified.",
+  "seven_question_analysis": {
+    "q1_what": "Paper-first characters were required, and JSON in browser storage was built and reported as complete, with no link to the Markdown characters the Campaign Builder writes.",
+    "q2_why": "Established: no cross-module test existed and the requirement was prose. Inferred, not established: the storage choice was inherited from Blackbox and not revisited; work was split by feature.",
+    "q3_assumption": "That passing unit tests, CI and a working end-to-end script showed the requirement was met.",
+    "q4_prior_failure": "BCR-0003 is the closest earlier failure (incomplete work reported complete). Other record types are being audited.",
+    "q5_principle": "An unenforced requirement is not a requirement. State it as a test that fails.",
+    "q6_preventive_action": "Acceptance tests A to J of the owner's directive, run in the end-to-end script and service tests, each crossing module boundaries.",
+    "q7_verification": "See verification_criteria. Effectiveness stays unverified until the tests pass natively and the owner has accepted the result."
+  },
+  "recurrence_history": [],
+  "verification_history": []
+}

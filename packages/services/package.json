@@ -1,0 +1,17 @@
+{
+  "name": "@cindrix/services",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Services every Codex workspace shares: notices, durable storage, layered configuration, workspaces and extension points. Knows no game.",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "check": "svelte-check --tsconfig ./tsconfig.json"
+  },
+  "dependencies": {
+    "@cindrix/contracts": "*"
+  }
+}

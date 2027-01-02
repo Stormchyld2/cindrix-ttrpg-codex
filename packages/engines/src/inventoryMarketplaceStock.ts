@@ -1,4 +1,4 @@
-import {applyInventoryCommand,availableQuantity,validateInventory,type InventoryLedger,type InventoryCommand} from "./inventory";
+import {applyInventoryCommand,availableQuantity,validateInventory,type InventoryLedger,type InventoryCommand} from "@cindrix/core";
 import type {FinanceLedger,Order} from "./financeLedger";
 
 type Result={ok:true;ledger:InventoryLedger}|{ok:false;reason:string};

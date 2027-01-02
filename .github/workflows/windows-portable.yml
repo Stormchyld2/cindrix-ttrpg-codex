@@ -3,12 +3,17 @@ name: Codex Windows Portable
 on:
   push:
     branches: [main]
-    paths:
-      - '.github/workflows/windows-portable.yml'
+    tags: ['codex-v*']
+  pull_request:
   workflow_dispatch:
 
 permissions:
   contents: read
+
+# A newer commit on a pull request replaces the build in progress.
+concurrency:
+  group: windows-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   portable:
@@ -17,6 +22,13 @@ jobs:
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
+      # The real Foundation, read only, at the revision the library definition was checked against.
+      - uses: actions/checkout@v4
+        with:
+          repository: Stormchyld2/Cindrix-ttrpg-foundation
+          ref: 405ca00746ccfc2aab7404e0c45537e39bf2e0fa
+          path: foundation
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -26,46 +38,95 @@ jobs:
           targets: x86_64-pc-windows-msvc
       - uses: Swatinem/rust-cache@v2
         with:
-          workspaces: apps/gm-command/src-tauri
+          workspaces: |
+            apps/gm-command/src-tauri
+            crates/codex-vault
+            crates/codex-projects
+            crates/devlab
+      - name: Test the vault service on Windows, with the real Foundation
+        env:
+          CINDRIX_FOUNDATION_DIR: ${{ github.workspace }}\foundation
+          CINDRIX_REQUIRE_FOUNDATION: '1'
+        run: cargo test --locked --manifest-path crates/codex-vault/Cargo.toml -- --nocapture
+      - name: Test project folders on Windows
+        run: cargo test --locked --manifest-path crates/codex-projects/Cargo.toml
+      - name: Test the Dev Lab engines on Windows, with the real Foundation
+        env:
+          FOUNDATION_VAULT: ${{ github.workspace }}\foundation
+          CINDRIX_REQUIRE_FOUNDATION: '1'
+        run: cargo test --workspace --locked --manifest-path crates/devlab/Cargo.toml
       - name: Install dependencies
         run: npm ci
       - name: Build portable application (no installer)
         working-directory: apps/gm-command
         run: npx tauri build --no-bundle
-      - name: Smoke test Windows executable startup
+      - name: Start, close and unexpected end
         shell: pwsh
+        run: ./scripts/windows-lifecycle.ps1 -Exe apps/gm-command/src-tauri/target/release/cindrix-ttrpg-codex.exe
+      - name: Get the driver for this web view
+        shell: pwsh
+        # The driver on the machine follows Edge, which can be a version ahead of the web view the program uses.
         run: |
-          $exe = "apps/gm-command/src-tauri/target/release/cindrix-ttrpg-codex.exe"
-          if (!(Test-Path $exe)) { throw "Executable missing: $exe" }
-          $process = Start-Process -FilePath (Resolve-Path $exe) -PassThru
-          try {
-            Start-Sleep -Seconds 10
-            $process.Refresh()
-            if ($process.HasExited) {
-              throw "Codex exited during the 10-second startup smoke test (exit code $($process.ExitCode))."
-            }
-            Write-Host "Codex remained running for 10 seconds."
+          $id = "{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}"
+          $version = @("HKLM:\SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\Clients\$id", "HKLM:\SOFTWARE\Microsoft\EdgeUpdate\Clients\$id", "HKCU:\SOFTWARE\Microsoft\EdgeUpdate\Clients\$id") | ForEach-Object { (Get-ItemProperty $_ -ErrorAction SilentlyContinue).pv } | Where-Object { $_ } | Select-Object -First 1
+          if (!$version) { throw "The web view's version was not found" }
+          $have = (& (Join-Path $env:EDGEWEBDRIVER "msedgedriver.exe") --version) -replace '^.*?(\d+(\.\d+)+).*$', '$1'
+          "Web view $version, driver $have"
+          if ($have.Split('.')[0] -ne $version.Split('.')[0]) {
+            $to = Join-Path $env:RUNNER_TEMP "edgedriver"
+            Invoke-WebRequest "https://msedgedriver.microsoft.com/$version/edgedriver_win64.zip" -OutFile "$to.zip" -MaximumRetryCount 4 -RetryIntervalSec 5
+            Expand-Archive "$to.zip" $to -Force
+            & (Join-Path $to "msedgedriver.exe") --version
+            "EDGEWEBDRIVER=$to" >> $env:GITHUB_ENV
           }
-          finally {
-            if (!$process.HasExited) {
-              Stop-Process -Id $process.Id -Force -ErrorAction SilentlyContinue
-            }
-          }
+      - name: Use the real application on the real Foundation
+        run: node scripts/e2e.mjs apps/gm-command/src-tauri/target/release/cindrix-ttrpg-codex.exe foundation screenshots
+      - name: Upload screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-screenshots
+          path: screenshots
+          if-no-files-found: ignore
+          retention-days: 14
       - name: Package portable executable and checksum
         shell: pwsh
         run: |
           $exe = "apps/gm-command/src-tauri/target/release/cindrix-ttrpg-codex.exe"
           if (!(Test-Path $exe)) { throw "Expected Codex executable not found: $exe" }
           New-Item -ItemType Directory -Force -Path portable | Out-Null
-          Copy-Item $exe portable/Cindrix-TTRPG-Codex.exe
-          Get-FileHash portable/Cindrix-TTRPG-Codex.exe -Algorithm SHA256 |
-            ForEach-Object { "$($_.Hash)  Cindrix-TTRPG-Codex.exe" } |
+          Copy-Item $exe portable/Cindrix-Codex.exe
+          Get-FileHash portable/Cindrix-Codex.exe -Algorithm SHA256 |
+            ForEach-Object { "$($_.Hash)  Cindrix-Codex.exe" } |
             Set-Content portable/SHA256.txt
-          Compress-Archive -Path portable/* -DestinationPath Cindrix-TTRPG-Codex-Windows-x64-portable.zip -Force
-      - name: Upload portable ZIP
+          Get-Content portable/SHA256.txt
+          (Get-Item portable/Cindrix-Codex.exe).Length
+      # The two files as they are: GitHub makes the one ZIP that a download needs.
+      - name: Upload the executable and its checksum
         uses: actions/upload-artifact@v4
         with:
-          name: Cindrix-TTRPG-Codex-Windows-x64-portable
-          path: Cindrix-TTRPG-Codex-Windows-x64-portable.zip
+          name: Cindrix-Codex-Windows-x64
+          path: |
+            portable/Cindrix-Codex.exe
+            portable/SHA256.txt
           if-no-files-found: error
           retention-days: 30
+
+  # Only for a tag the owner pushes. A draft: the owner publishes it. The files are attached directly, not zipped.
+  release:
+    name: Draft release with the executable
+    if: startsWith(github.ref, 'refs/tags/codex-v')
+    needs: portable
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: Cindrix-Codex-Windows-x64
+          path: portable
+      - name: Create the draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: gh release create "$GITHUB_REF_NAME" --draft --verify-tag --title "Cindrix Codex ${GITHUB_REF_NAME#codex-v}" portable/Cindrix-Codex.exe portable/SHA256.txt

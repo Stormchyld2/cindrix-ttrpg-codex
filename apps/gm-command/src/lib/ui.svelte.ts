@@ -5,6 +5,7 @@ import { modal } from "@blackbox/rules";
 import { nav } from "./nav.svelte";
 import { pinId } from "./sections";
 import { settings } from "./settings.svelte";
+import { tools } from "./tools.svelte";
 
 class Ui {
   searchOpen = $state(false);
@@ -18,6 +19,12 @@ class Ui {
   /** Id of the open campaign section modal (npcs, clues, ...), or null. */
   campaignId = $state<string | null>(null);
 
+  /** On the GM Screen these open as windows beside each other that leave the screen usable. */
+  private float(id: string) {
+    if (!tools.here) return false;
+    tools.open(id);
+    return true;
+  }
   get anyOpen() {
     return this.searchOpen || this.notesOpen || this.castOpen || this.mapsOpen || this.settingsOpen || this.referenceId !== null || this.campaignId !== null;
   }
@@ -37,14 +44,17 @@ class Ui {
     this.searchOpen = true;
   }
   openNotes() {
+    if (this.float("notes")) return;
     this.only();
     this.notesOpen = true;
   }
   openCast() {
+    if (this.float("cast")) return;
     this.only();
     this.castOpen = true;
   }
   openMaps() {
+    if (this.float("maps")) return;
     this.only();
     this.mapsOpen = true;
   }
@@ -54,6 +64,7 @@ class Ui {
     this.settingsOpen = true;
   }
   openReference(id: string) {
+    if (this.float(`reference:${id}`)) return;
     // Pinned on the GM Screen: go to the column instead of opening a second copy.
     if (nav.view === "gm-screen" && settings.isPinned(id)) {
       const first = modal(id)?.sections[0]?.id;
@@ -67,6 +78,7 @@ class Ui {
     this.referenceId = id;
   }
   openCampaign(id: string) {
+    if (this.float(`section:${id}`)) return;
     // Pinned on the GM Screen: go to the column instead of opening a second copy.
     if (nav.view === "gm-screen" && settings.isPinned(pinId(id))) {
       this.only();

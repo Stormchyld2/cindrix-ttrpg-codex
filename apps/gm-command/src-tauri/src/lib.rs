@@ -1,4 +1,4 @@
-//! Cindrix TTRPG Codex desktop shell.
+//! Cindrix Codex desktop shell.
 //!
 //! The app runs in the webview. The shell adds casting: a second, chrome-free
 //! window (label "cast") that the GM window feeds with player-facing images,
@@ -8,7 +8,12 @@
 
 mod cast_server;
 mod companion;
+mod dev_lab;
 mod dlna;
+mod projects;
+mod records;
+mod runtime;
+mod vaults;
 
 use serde::Serialize;
 use std::sync::Mutex;
@@ -234,13 +239,121 @@ async fn dlna_stop(state: tauri::State<'_, Dlna>, id: String) -> Result<(), Stri
     tauri::async_runtime::spawn_blocking(move || dlna::stop(&r)).await.map_err(|e| e.to_string())?
 }
 
-#[cfg_attr(mobile, tauri::mobile_entry_point)]
-pub fn run() {
-    tauri::Builder::default()
+/// The main window, which may open empty windows for undocked panes and nothing else. The main window fills them itself:
+/// they run no code of their own, load no address and have no permission to call a command.
+fn open_main_window(app: &AppHandle) -> tauri::Result<()> {
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    use tauri::webview::NewWindowResponse;
+    static NEXT: AtomicUsize = AtomicUsize::new(1);
+    let config = app.config().app.windows.iter().find(|w| w.label == "main").cloned().expect("the main window is configured");
+    let handle = app.clone();
+    let window = WebviewWindowBuilder::from_config(app, &config)?;
+    // Tests drive the packaged program through the web view's own debugging port. Without the variable there is none.
+    #[cfg(windows)]
+    let window = match std::env::var("CINDRIX_CODEX_TEST_PORT").ok().and_then(|p| p.parse::<u16>().ok()) {
+        Some(port) => window.additional_browser_args(&format!("--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection --autoplay-policy=no-user-gesture-required --remote-debugging-port={port}")),
+        None => window,
+    };
+    window
+        .on_new_window(move |url, features| {
+            if url.as_str() != "about:blank" || handle.webview_windows().keys().filter(|l| l.starts_with("pane-")).count() >= 12 {
+                return NewWindowResponse::Deny;
+            }
+            let label = format!("pane-{}", NEXT.fetch_add(1, Ordering::Relaxed));
+            match WebviewWindowBuilder::new(&handle, label, WebviewUrl::External(url))
+                .window_features(features)
+                .title("Cindrix Codex")
+                .on_navigation(|to| to.as_str() == "about:blank")
+                .on_document_title_changed(|w, title| {
+                    // The main window asks for a pane's window to be closed by this title.
+                    if title == "cindrix:close-pane" { w.close().ok(); } else { w.set_title(&title).ok(); }
+                })
+                .build()
+            {
+                Ok(window) => NewWindowResponse::Create { window },
+                Err(e) => {
+                    runtime::log_line("warn", &format!("pane window: {e}"));
+                    NewWindowResponse::Deny
+                }
+            }
+        })
+        .build()?;
+    Ok(())
+}
+
+/// Returns the exit code.
+pub fn run() -> i32 {
+    let context = tauri::generate_context!();
+    let Some(data) = runtime::data_dir(&context.config().identifier) else {
+        runtime::fatal("Windows did not say where application data belongs, so the Codex cannot start safely.");
+        return 1;
+    };
+    let version = context.package_info().version.to_string();
+    let run = match runtime::Runtime::start(data, &version) {
+        Ok(r) => r,
+        Err(e) => {
+            runtime::fatal(&e);
+            return 1;
+        }
+    };
+    runtime::record_panics();
+    let log = run.info.log_file.clone();
+    let data = run.data.clone();
+
+    let mut builder = tauri::Builder::default();
+    // Two copies would write the same files. A second start brings the first window forward instead.
+    #[cfg(windows)]
+    if std::env::var_os(runtime::DATA_DIR_VARIABLE).is_none() {
+        builder = builder.plugin(tauri_plugin_single_instance::init(|app, _, _| {
+            if let Some(w) = app.get_webview_window("main") {
+                w.unminimize().ok();
+                w.set_focus().ok();
+            }
+        }));
+    }
+    builder = builder
+        .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_opener::init())
+        .manage(run)
         .manage(LanCast::default())
         .manage(Dlna::default())
         .manage(Companion::default())
-        .invoke_handler(tauri::generate_handler![list_monitors, open_cast_window, close_cast_window, lan_cast_start, lan_cast_stop, lan_cast_show, lan_cast_blank, dlna_discover, dlna_push, dlna_stop, companion_start, companion_stop, companion_publish, companion_catalogue, companion_publish_assets, companion_take])
-        .run(tauri::generate_context!())
-        .expect("error while running Cindrix TTRPG Codex");
+        .setup(move |app| {
+            let handle = app.handle().clone();
+            let open = vaults::Vaults::new(&data, move |c| vaults::tell(&handle, c)).map_err(|e| e.message)?;
+            let handle = app.handle().clone();
+            app.manage(projects::Projects::new(&data, open.service(), move |c| vaults::tell(&handle, c)));
+            app.manage(open);
+            let handle = app.handle().clone();
+            app.manage(dev_lab::state(&data, handle));
+            let handle = app.handle().clone();
+            app.manage(records::Records::new(&data, move |key, e| {
+                use tauri::Emitter;
+                let _ = handle.emit_to("main", "record-failed", (key, e.message.clone()));
+            }));
+            open_main_window(app.handle())?;
+            Ok(())
+        })
+        .invoke_handler(tauri::generate_handler![list_monitors, open_cast_window, close_cast_window, lan_cast_start, lan_cast_stop, lan_cast_show, lan_cast_blank, dlna_discover, dlna_push, dlna_stop, companion_start, companion_stop, companion_publish, companion_catalogue, companion_publish_assets, companion_take, vaults::vault_restore, vaults::vault_choose, vaults::vault_open, vaults::vault_close, vaults::vault_forget, vaults::vault_summary, vaults::vault_refresh, vaults::vault_documents, vaults::vault_tables, vaults::vault_table_list, vaults::vault_forms, vaults::vault_form_page, vaults::vault_attachments, vaults::vault_document, vaults::vault_source, vaults::vault_search, vaults::vault_search_files, vaults::vault_diagnostics, vaults::vault_place, vaults::vault_picture, vaults::vault_open_file, vaults::open_address, vaults::runtime_info, vaults::runtime_ready, vaults::runtime_log, vaults::runtime_log_tail, records::records_load, records::record_put, projects::project_call, projects::project_current, projects::project_open, projects::project_close, projects::project_audio, projects::project_picture, projects::project_pick, dev_lab::dev_lab_call]);
+    let app = match builder.build(context) {
+        Ok(a) => a,
+        Err(e) => {
+            runtime::fatal(&runtime::start_failure(&e, &log));
+            return 1;
+        }
+    };
+    app.run_return(|app, event| match event {
+        // Closing the main window ends the program, whatever else is still open.
+        tauri::RunEvent::WindowEvent { label, event: tauri::WindowEvent::Destroyed, .. } if label == "main" => app.exit(0),
+        tauri::RunEvent::Exit => {
+            if let Some(v) = app.try_state::<vaults::Vaults>() {
+                v.close_all();
+            }
+            if let Some(r) = app.try_state::<records::Records>() {
+                r.stop();
+            }
+            app.state::<runtime::Runtime>().close();
+        }
+        _ => {}
+    })
 }

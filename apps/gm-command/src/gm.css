@@ -1,0 +1,18 @@
+/* Compact controls for the GM Screen's panes and floating tools. Used together with .st. */
+.tight { font-size: var(--text-sm); line-height: 1.4; }
+.tight :where(.btn) { min-height: 28px; padding: 0 8px; gap: 5px; }
+.tight :where(.btn.icon) { width: 28px; padding: 0; }
+.tight :where(.btn.bare) { border-color: transparent; color: var(--color-text-muted); }
+.tight :where(.btn.bare:hover) { color: var(--color-text); }
+.tight :where(input:not([type="checkbox"], [type="radio"], [type="range"]), select, textarea) { min-height: 28px; padding: 3px 7px; }
+.tight :where(select) { min-width: 0; overflow: hidden; max-width: 100%; padding-right: 22px; text-overflow: ellipsis; }
+.tight :where(input[type="number"]) { padding-right: 2px; }
+.tight :where(h3) { margin: 0; font-size: var(--text-xs); font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; }
+.tight :where(.line) { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; }
+.tight :where(.fill) { flex: 1; min-width: 0; }
+.tight :where(.tag) { padding: 0 6px; border: 1px solid var(--color-line); border-radius: 99px; color: var(--color-text-muted); font-size: var(--text-xs); font-weight: 600; white-space: nowrap; }
+.tight :where(.note) { margin: 0; color: var(--color-text-muted); font-size: var(--text-xs); }
+.tight :where(.linkish) { padding: 0; border: 0; background: none; color: var(--color-text); font: inherit; font-weight: 700; text-align: left; overflow-wrap: anywhere; cursor: pointer; }
+.tight :where(.linkish:hover) { color: var(--accent-text); text-decoration: underline; }
+.tight :where(label.field) { gap: 2px; font-size: var(--text-xs); }
+.tight :where(details > summary) { cursor: pointer; color: var(--color-text-muted); font-weight: 600; }

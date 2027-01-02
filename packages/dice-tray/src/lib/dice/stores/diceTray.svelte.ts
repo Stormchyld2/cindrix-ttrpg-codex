@@ -261,7 +261,8 @@ export class DiceTrayStore {
   private generation = 0;
   private readyWaiters: Array<() => void> = [];
   private listeners = new Set<(record: RollRecord) => void>();
-  private files: DiceSessionFiles;
+  /** Where session logs are kept. The application sets it to its own project service. */
+  files: DiceSessionFiles;
 
   constructor(engine = new DiceEngine(), files: DiceSessionFiles = diceSessionFiles) {
     this.engine = engine;

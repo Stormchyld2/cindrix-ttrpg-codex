@@ -52,7 +52,7 @@
 <div class="mb" class:compact data-testid="mailbox-section">
   <section class="card" aria-label="Delivery">
     <h3>Delivery</h3>
-    <p class="muted">Messages between characters are delivered straight away. Turn this on if you want to read and release each one first. Era restrictions on communication are yours to apply by hand; the software adds none.</p>
+    <p class="muted">Messages between characters are delivered straight away. Turn this on if you want to read and release each one first. Whether a message can get through in your world is yours to decide; the software adds no limits.</p>
     <label class="chk"><input type="checkbox" data-testid="mail-hold" checked={holdOn()} onchange={(e) => setHold(e.currentTarget.checked)} /> Hold messages between characters for my release</label>
     <small>{total} message{total === 1 ? "" : "s"} stored in this campaign.</small>
   </section>
@@ -93,7 +93,7 @@
       </select>
     </label>
     <label class="chk"><input type="checkbox" data-testid="mail-npc" bind:checked={npc} /> Write as an NPC or organization</label>
-    {#if npc}<label>Sender name<input data-testid="mail-as" bind:value={asName} maxlength="80" placeholder="Cindrix Financial" /></label>{/if}
+    {#if npc}<label>Sender name<input data-testid="mail-as" bind:value={asName} maxlength="80" placeholder="Who it is from" /></label>{/if}
     <label>Subject<input data-testid="mail-subject" bind:value={subject} maxlength="120" /></label>
     <label>Message<textarea data-testid="mail-body" rows="4" bind:value={body} maxlength="4000"></textarea></label>
     <label>Pictures (up to 3)<input type="file" accept="image/png,image/jpeg,image/webp,image/gif" multiple data-testid="mail-files" onchange={(e) => { files = [...(e.currentTarget.files ?? [])].slice(0, 3); }} /></label>

@@ -8,6 +8,7 @@ import { castMap, castProblem, mapMatches, maps, normalizeMaps } from "../lib/ma
 import { nav } from "../lib/nav.svelte";
 import { setFogRenderer } from "../lib/fogImage";
 import { shortcutFor } from "../lib/shortcuts";
+import { studio } from "../lib/context";
 import { ui } from "../lib/ui.svelte";
 
 const PNG = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==";
@@ -324,5 +325,44 @@ describe("fog of war", () => {
     expect(screen.getByTestId("fog-note").textContent).toContain("painted over");
     await fireEvent.click(screen.getByTestId("fog-cover"));
     await waitFor(() => expect(screen.queryAllByTestId("fog-area")).toHaveLength(0));
+  });
+});
+
+describe("kinds and links", () => {
+  it("keeps a known kind, drops an unknown one, and filters by kind and adventure", () => {
+    const [a, b] = normalizeMaps([{ id: "a", kind: "region", adventure: "p1", page: "p2" }, { id: "b", kind: "hexcrawl" }]);
+    expect(a).toMatchObject({ kind: "region", adventure: "p1", page: "p2" });
+    expect(b).toMatchObject({ kind: "", adventure: "", page: "" });
+    const all = { text: "", tags: [], era: "" as const };
+    expect(mapMatches(a, { ...all, kind: "region", adventure: "p1" })).toBe(true);
+    expect(mapMatches(b, { ...all, kind: "region" })).toBe(false);
+    expect(mapMatches(b, { ...all, adventure: "p1" })).toBe(false);
+    expect(mapMatches(a, { ...all, text: "region" })).toBe(true);
+  });
+
+  it("links a map and a pin to pages of the campaign folder, and opens them", async () => {
+    const page = (id: string, path: string, title: string) => ({ id, path, title, class: {} }) as never;
+    const was = { open: studio.open, documents: studio.documents.documents };
+    studio.open = { id: "x", vault: {} } as never;
+    studio.documents.documents = [page("d1", "Locations/Salt Gate.md", "Salt Gate"), page("d2", "Adventures/The Bell.md", "The Bell")];
+    try {
+      const id = maps.add("Town")!;
+      const pin = maps.addPin(id, 0.5, 0.5)!;
+      nav.go("maps");
+      render(App);
+      expect(screen.queryByTestId("map-this-era")).toBeNull();
+      expect([...(screen.getByTestId("map-adventure") as HTMLSelectElement).options].map((o) => o.text)).toEqual(["None", "The Bell"]);
+      await fireEvent.change(screen.getByTestId("map-kind"), { target: { value: "settlement" } });
+      await fireEvent.change(screen.getByTestId("map-adventure"), { target: { value: "d2" } });
+      maps.editPin(id, pin, { kind: "page", targetId: "d1" });
+      expect(maps.current).toMatchObject({ kind: "settlement", adventure: "d2" });
+      await fireEvent.click(screen.getByTestId("pin-row"));
+      await fireEvent.click(screen.getByTestId("pin-follow"));
+      expect(nav.view).toBe("world");
+      // A page that is gone stays named as missing; the choice is not thrown away.
+      studio.documents.documents = [];
+      nav.go("maps");
+      await waitFor(() => expect((screen.getByTestId("map-adventure") as HTMLSelectElement).selectedOptions[0].text).toBe("(page not found)"));
+    } finally { studio.open = was.open; studio.documents.documents = was.documents; studio.wanted = null; }
   });
 });

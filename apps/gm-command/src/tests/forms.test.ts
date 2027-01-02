@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/svelte";
 import App from "../App.svelte";
+import { campaign } from "../lib/campaign.svelte";
 import { FORMS } from "../lib/forms";
 import { RECORD_COVERAGE } from "../lib/encounterRecord";
 
@@ -16,6 +17,7 @@ describe("blank printable forms", () => {
   });
 
   it("shows a form from the nav, with copies", async () => {
+    campaign.update({ game: "blackbox" }); // Other campaigns get the open library's own sheets.
     render(App);
     await fireEvent.click(screen.getByTestId("nav-forms"));
     expect(screen.getAllByTestId("form-page")).toHaveLength(1);

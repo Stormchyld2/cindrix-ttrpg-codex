@@ -9,14 +9,15 @@
   import { replaceCampaignFile } from "../lib/campaignBackups";
   import { maps } from "../lib/maps.svelte";
   import { mailImageIds } from "../lib/mail.svelte";
-  import { ERAS, isEra } from "../lib/era";
+  import { erasFor, isEra } from "../lib/era";
   import { nav } from "../lib/nav.svelte";
-  import { SECTIONS } from "../lib/sections";
+  import { SECTION_GROUPS, SHOWN_SECTIONS as SECTIONS } from "../lib/sections";
   import { settings } from "../lib/settings.svelte";
   import CollectionEditor from "./CollectionEditor.svelte";
   import SectionBody from "./SectionBody.svelte";
 
   const c = $derived(campaign.value);
+  const blackbox = $derived(c.game === "blackbox");
   let message = $state("");
   let fileInput = $state<HTMLInputElement>();
 
@@ -26,7 +27,7 @@
     const url = URL.createObjectURL(new Blob([maps.embed(campaign.toJson(await exportImages([...campaign.handoutImageIds(), ...maps.imageIds(), ...mailImageIds()])))], { type: "application/json" }));
     const a = document.createElement("a");
     a.href = url;
-    a.download = `${slug()}.blackbox-campaign.json`;
+    a.download = `${slug()}.${blackbox ? "blackbox" : "codex"}-campaign.json`;
     document.body.appendChild(a);
     a.click();
     a.remove();
@@ -67,7 +68,7 @@
 
   function onTabKeydown(event: KeyboardEvent) {
     const i = SECTIONS.findIndex(s => s.id === nav.campaignSection);
-    const next = event.key === "Home" ? SECTIONS[0] : event.key === "End" ? SECTIONS[SECTIONS.length - 1] : event.key === "ArrowRight" ? SECTIONS[(i + 1) % SECTIONS.length] : event.key === "ArrowLeft" ? SECTIONS[(i + SECTIONS.length - 1) % SECTIONS.length] : undefined;
+    const next = event.key === "Home" ? SECTIONS[0] : event.key === "End" ? SECTIONS[SECTIONS.length - 1] : event.key === "ArrowRight" || event.key === "ArrowDown" ? SECTIONS[(i + 1) % SECTIONS.length] : event.key === "ArrowLeft" || event.key === "ArrowUp" ? SECTIONS[(i + SECTIONS.length - 1) % SECTIONS.length] : undefined;
     if (!next) return;
     event.preventDefault();
     nav.campaignSection = next.id;
@@ -87,23 +88,19 @@
       <div class="cv__actions"><button type="button" onclick={() => campaign.save()}>Retry save</button><button type="button" onclick={exportFile}>Emergency export</button><button type="button" onclick={() => { if (confirm("Discard unsaved changes and reopen the saved campaign?")) campaign.reloadFromDisk(); }}>Reload saved campaign</button></div>
     </div>
   {/if}
-  <div class="cv__tabs" role="tablist" aria-label="Campaign sections" tabindex="-1" onkeydown={onTabKeydown}>
-    {#each SECTIONS as s (s.id)}
-      <button
-        type="button"
-        role="tab"
-        id="campaign-tab-{s.id}"
-        aria-controls="campaign-panel-{s.id}"
-        tabindex={nav.campaignSection === s.id ? 0 : -1}
-        class="cv__tab"
-        aria-selected={nav.campaignSection === s.id}
-        data-testid="section-{s.id}"
-        onclick={() => (nav.campaignSection = s.id)}>{s.title}</button
-      >
+  <div class="cv__split">
+  <div class="cv__tabs no-scrollbar" role="tablist" aria-label="Campaign sections" aria-orientation="vertical" tabindex="-1" onkeydown={onTabKeydown}>
+    {#each SECTION_GROUPS as g (g.name)}
+      <div class="cv__group" role="presentation">
+        <span class="cv__heading" aria-hidden="true">{g.name}</span>
+        {#each g.sections as s (s.id)}
+          <button type="button" role="tab" id="campaign-tab-{s.id}" aria-controls="campaign-panel-{s.id}" tabindex={nav.campaignSection === s.id ? 0 : -1} class="cv__tab" aria-selected={nav.campaignSection === s.id} data-testid="section-{s.id}" onclick={() => (nav.campaignSection = s.id)}>{s.title}</button>
+        {/each}
+      </div>
     {/each}
   </div>
 
-  <div role="tabpanel" id="campaign-panel-{nav.campaignSection}" aria-labelledby="campaign-tab-{nav.campaignSection}">
+  <div class="cv__panel no-scrollbar" role="tabpanel" id="campaign-panel-{nav.campaignSection}" aria-labelledby="campaign-tab-{nav.campaignSection}">
   {#if nav.campaignSection === "overview"}
     <div class="cv__bar">
       <p class="cv__hint">{campaign.saveFailed ? "Not saved" : "Changes save on this device as you type."} Export a file to back it up or move it.</p>
@@ -120,35 +117,42 @@
         <h2 id="cv-basics">Campaign</h2>
         <label>Name<input data-testid="campaign-name" value={c.name} oninput={(e) => campaign.update({ name: e.currentTarget.value })} /></label>
         <div class="row">
-          <label>Default era
-            <select data-testid="campaign-era" value={c.era} onchange={(e) => setEra(e.currentTarget.value)}>
-              {#each ERAS as e (e.id)}<option value={e.id}>{e.label}</option>{/each}
+          <label>Game
+            <select data-testid="campaign-game" value={c.game} onchange={(e) => campaign.update({ game: e.currentTarget.value === "blackbox" ? "blackbox" : "" })}>
+              <option value="">Any game</option>
+              <option value="blackbox">Blackbox</option>
             </select>
           </label>
-          <label>Era label<input placeholder="e.g. Winter, Year 2" value={c.eraLabel} oninput={(e) => campaign.update({ eraLabel: e.currentTarget.value })} /></label>
+          {#if c.game === "blackbox"}<label>Setting
+            <select data-testid="campaign-era" value={c.era} onchange={(e) => setEra(e.currentTarget.value)}>
+              {#each erasFor(c.era) as e (e.id)}<option value={e.id}>{e.label}</option>{/each}
+            </select>
+          </label>{/if}
+          <label>Period<input placeholder="e.g. Winter, Year 2" value={c.eraLabel} oninput={(e) => campaign.update({ eraLabel: e.currentTarget.value })} /></label>
         </div>
         <div class="row">
           <label>Start date<input value={c.startDate} placeholder="In-game date" oninput={(e) => campaign.update({ startDate: e.currentTarget.value })} /></label>
           <label>Location<input value={c.location} oninput={(e) => campaign.update({ location: e.currentTarget.value })} /></label>
         </div>
         <label>Premise<textarea rows="4" value={c.premise} oninput={(e) => campaign.update({ premise: e.currentTarget.value })}></textarea></label>
-        <label>Resource tier (F07.8)
+        {#if blackbox}<label>Resource tier (F07.8)
           <select data-testid="campaign-tier" value={c.resourceTier} onchange={(e) => campaign.update({ resourceTier: TIERS.find((t) => t === e.currentTarget.value) ?? "ordinary" })}>
             {#each TIERS as t (t)}<option value={t}>{TIER_LABEL[t]}</option>{/each}
           </select>
-        </label>
-        <label>Optional rules in play<textarea rows="3" value={c.optionalRules} oninput={(e) => campaign.update({ optionalRules: e.currentTarget.value })}></textarea></label>
+        </label>{/if}
+        <label>{blackbox ? "Optional rules in play" : "House rules and what the table agreed"}<textarea rows="3" value={c.optionalRules} oninput={(e) => campaign.update({ optionalRules: e.currentTarget.value })}></textarea></label>
+        {#if !blackbox}<p class="cv__hint">Optional parts of the rules are switched on in the <button type="button" class="cv__link" data-testid="to-modules" onclick={() => nav.go("library")}>Rules Library</button>, and kept with this campaign.</p>{:else}
         <CampaignRulesCard />
         <div class="row">
           <button type="button" data-testid="campaign-share" onclick={shareFile}><Share2 size={16} aria-hidden="true" /> Save campaign file for players</button>
           <span class="cv__hint">Era, resource tier, optional rules and switches, and starting standing only. Players import it in the Character Creator.</span>
-        </div>
+        </div>{/if}
       </section>
 
       <section class="card" aria-labelledby="cv-prep">
         <h2 id="cv-prep">Next session prep</h2>
         <CollectionEditor collection="prep" />
-        <p class="cv__hint">Every other section is in the tabs above. On the GM Screen they open as modals with Ctrl+Shift shortcuts.</p>
+        <p class="cv__hint">Every other section is in the list on the left. On the GM Screen they open as modals with Ctrl+Shift shortcuts.</p>
       </section>
     </div>
   {:else}
@@ -158,27 +162,28 @@
   {/if}
   </div>
 </div>
+</div>
 
 <style>
   .cv {
-    max-width: 1100px;
+    display: flex;
+    flex-direction: column;
+    max-width: 1320px;
+    height: 100%;
     margin: 0 auto;
     padding: var(--space-4);
   }
-  .cv__tabs {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 4px;
-    margin-bottom: var(--space-3);
-    padding-bottom: var(--space-2);
-    border-bottom: 1px solid var(--color-line);
-  }
-  .cv__tab {
-    border-color: transparent;
-  }
-  .cv__tab[aria-selected="true"] {
-    border-color: var(--accent);
-    background: var(--accent-soft);
+  .cv__link { display: inline; padding: 0; border: 0; background: none; color: var(--accent); font: inherit; text-decoration: underline; cursor: pointer; }
+  .cv__split { display: flex; flex: 1; gap: var(--space-5); min-height: 0; }
+  .cv__tabs { display: grid; flex: 0 0 176px; align-content: start; gap: var(--space-4); overflow: hidden auto; }
+  .cv__panel { flex: 1; min-width: 0; overflow: hidden auto; }
+  .cv__group { display: grid; gap: 2px; }
+  .cv__heading { padding: 0 10px 4px; border-bottom: 1px solid var(--color-line-soft); color: var(--color-text-muted); font-size: var(--text-xs); font-weight: 700; }
+  .cv__tab { justify-content: flex-start; border-color: transparent; text-align: left; }
+  .cv__tab[aria-selected="true"] { border-color: var(--accent); background: var(--accent-soft); }
+  @media (max-width: 860px) {
+    .cv__split { flex-direction: column; gap: var(--space-3); }
+    .cv__tabs { flex: none; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: var(--space-2); max-height: 40vh; }
   }
   .cv__bar {
     display: flex;

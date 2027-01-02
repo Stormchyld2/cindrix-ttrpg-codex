@@ -9,17 +9,20 @@ import type { CampaignFile } from "@blackbox/sheet-ui";
 import { F28_CONFIGURATION_OPTIONS, F28_MANIFEST_VERSION, assertOptionalRuleSwitchesAllowed, isSupportedF28ManifestVersion, parseOptionalRuleSwitches, resolveComplexityConfiguration, validateOptionalRuleManifestDependencies, type ComplexityPresetId, type OptionalRuleSwitches } from "@blackbox/rules";
 import { imageIds } from "./handoutImages";
 import { STANDING_MAX, STANDING_MIN, STANDING_START, STANDING_STEPS, isValidStanding, moveStanding, type StandingTier } from "@blackbox/engines";
-import { COLLECTIONS, COLLECTION_BY_KEY, blankItem, normalizeItem, type CollectionKey, type Item } from "./collections";
+import { COLLECTIONS, COLLECTION_BY_KEY, blankItem, specFor, normalizeItem, type CollectionKey, type Item } from "./collections";
 import { isEra, type EraId } from "./era";
 import { defaultMissionSettings, emptyLedger, normalizeLedger, normalizeMail, normalizeMissionSettings, type FinanceLedger, type MailMessage, type MissionSettings } from "@blackbox/engines";
 import { reconcileMarketplaceStock, reconcileCommerceInventory, migrateLegacyInventory, type LegacyInventoryRow, applyInventoryTrade, type InventoryTrade, emptyInventory, validateInventory, applyInventoryCommand, type InventoryLedger, type InventoryCommand } from "@blackbox/engines";
+import { scoped } from "./scope.svelte";
+import { clockAt, clockOf, newCalendar, normalizeCalendar, type Calendar } from "./time";
+import { moved, normalizeTracker, type Tracker } from "./trackers";
 import { readJson, writeJson } from "./storage";
 import { planComplexityMigration, recoverConfigurationModuleEvent, scheduleConfigurationModuleEvent, type CampaignConfigurationState, type ConfigurationHistoryEntry, type ConfigurationModuleEvent } from "@blackbox/engines";
 
 export const CAMPAIGN_KEY = "blackbox-gm-command:campaign";
 export const BACKUPS_KEY = "blackbox-gm-command:campaign-backups";
 export const BACKUPS_KEPT = 10;
-export const SCHEMA_VERSION = 5;
+export const SCHEMA_VERSION = 6;
 
 export interface Combatant {
   id: string;
@@ -52,6 +55,13 @@ export interface Combatant {
   maxHp: number;
   armor: number;
   note: string;
+  /** The record this is: "person:<id>", "pc:<id>" or "npc:<id>". "" for someone who exists in this encounter only. */
+  source: string;
+  /** A further copy of a record, such as the second wolf: its health and conditions are its own. */
+  copy: boolean;
+  conditions: string;
+  /** An initiative value the GM typed, for a game whose procedure the program does not know. */
+  value: number | null;
 }
 export interface Encounter {
   id: string;
@@ -62,8 +72,22 @@ export interface Encounter {
   /** Quick option (F11 4.1): the Initiative stat is the score, nothing rolled. */
   quick: boolean;
   notes: string;
+  status: "upcoming" | "active" | "done";
+  description: string;
+  objectives: string;
+  environment: string;
+  hazards: string;
+  /** Id of a campaign location, and the path of a page in the campaign folder. */
+  locationId: string;
+  page: string;
+  /** hand: the combatants stand in the order the GM gave them. score: by initiative. */
+  order: "score" | "hand";
   combatants: Combatant[];
 }
+/** Something counted that no character or account holds, such as the party's shared torches. */
+export interface Resource { id: string; name: string; kind: string; amount: number; max: number; owner: string; note: string }
+/** Where the party is: a campaign location or a page of the campaign folder. */
+export interface Here { kind: "" | "location" | "page"; id: string }
 
 export interface StandingEvent {
   /** Event ID: unique, so one event moves a standing once. */
@@ -107,6 +131,8 @@ export interface Campaign extends Record<CollectionKey, Item[]> {
   name: string;
   /** F07.8 resource tier, shared with players in the campaign file. Ordinary is the occupation's kit. */
   resourceTier: Tier;
+  /** The game it plays. "" is any game: nothing of Blackbox is assumed. Older saves are Blackbox campaigns. */
+  game: "" | "blackbox";
   era: EraId;
   eraLabel: string;
   startDate: string;
@@ -124,7 +150,15 @@ export interface Campaign extends Record<CollectionKey, Item[]> {
   /** Idempotency keys for explicit module-event recovery commands. */
   recoveryCommands: string[];
   /** The GM's in-world date and day count. F11 owns elapsed time; this only records it. */
-  calendar: { date: string; day: number };
+  calendar: Calendar;
+  /** Countdowns and progress. */
+  trackers: Tracker[];
+  resources: Resource[];
+  here: Here;
+  /** The adventure being played: a page of the campaign folder, and the heading or linked page that is the scene now. */
+  adventure: { page: string; scene: string; notes: string };
+  /** The encounter the GM Screen's party pane shows, or "". */
+  encounterId: string;
   encounters: Encounter[];
   factions: Faction[];
   /** Cindrix Financial ledger (F18B): agreements, payments and repossessions of THIS campaign only. Added in schema 3; older saves start empty. */
@@ -149,7 +183,8 @@ export function emptyCampaign(): Campaign {
     name: "",
     id: uid(),
     resourceTier: "ordinary" as Tier,
-    era: "core" as EraId,
+    game: "" as Campaign["game"],
+    era: "signal-lost" as EraId,
     eraLabel: "",
     startDate: "",
     location: "",
@@ -160,7 +195,12 @@ export function emptyCampaign(): Campaign {
     configurationHistory: [],
     moduleEvents: [],
     recoveryCommands: [],
-    calendar: { date: "", day: 1 },
+    calendar: newCalendar(),
+    trackers: [],
+    resources: [],
+    here: { kind: "", id: "" },
+    adventure: { page: "", scene: "", notes: "" },
+    encounterId: "",
     encounters: [] as Encounter[],
     factions: [] as Faction[],
   } as unknown as Campaign;
@@ -174,7 +214,7 @@ export function emptyCampaign(): Campaign {
 }
 
 export function blankCombatant(seed: Partial<Combatant> = {}): Combatant {
-  return { id: uid(), name: "", kind: "npc", dex: 0, per: 0, initiative: 0, d20: 0, aware: true, surprised: false, unable: false, delaying: false, after: "", readied: "", firstRound: 1, band: "", main: false, move: false, reaction: false, hp: 0, maxHp: 0, armor: 0, note: "", ...seed };
+  return { id: uid(), name: "", kind: "npc", dex: 0, per: 0, initiative: 0, d20: 0, aware: true, surprised: false, unable: false, delaying: false, after: "", readied: "", firstRound: 1, band: "", main: false, move: false, reaction: false, hp: 0, maxHp: 0, armor: 0, note: "", source: "", copy: false, conditions: "", value: null, ...seed };
 }
 
 function normalizeCombatant(raw: unknown): Combatant {
@@ -198,10 +238,14 @@ function normalizeCombatant(raw: unknown): Combatant {
     main: r.main === true,
     move: r.move === true,
     reaction: r.reaction === true,
-    hp: int(r.hp, 0, 99),
-    maxHp: int(r.maxHp, 0, 99),
+    hp: int(r.hp, 0, 99999),
+    maxHp: int(r.maxHp, 0, 99999),
     armor: int(r.armor, 0, 3),
     note: str(r.note),
+    source: str(r.source),
+    copy: r.copy === true,
+    conditions: str(r.conditions),
+    value: typeof r.value === "number" && Number.isFinite(r.value) ? r.value : null,
   };
 }
 
@@ -217,6 +261,14 @@ function normalizeEncounter(raw: unknown): Encounter {
     // Encounters saved before the D20 rule keep the order they had (the stat is the score).
     quick: r.quick === undefined ? combatants.length > 0 : r.quick === true,
     notes: str(r.notes),
+    status: r.status === "active" || r.status === "done" || r.status === "upcoming" ? r.status : int(r.round, 1, 9999, 1) > 1 || turnId ? "active" : "upcoming",
+    description: str(r.description),
+    objectives: str(r.objectives),
+    environment: str(r.environment),
+    hazards: str(r.hazards),
+    locationId: str(r.locationId),
+    page: str(r.page),
+    order: r.order === "hand" ? "hand" : "score",
     combatants,
   };
 }
@@ -276,7 +328,8 @@ export function normalizeCampaign(raw: unknown): Campaign {
     id: str(r.id) || base.id,
     resourceTier: RESOURCE_TIERS.includes(r.resourceTier as Tier) ? (r.resourceTier as Tier) : "ordinary",
     name: str(r.name),
-    era: isEra(r.era) ? r.era : base.era,
+    game: r.game === "" ? "" : "blackbox",
+    era: isEra(r.era) ? r.era : "core",
     eraLabel: str(r.eraLabel),
     startDate: str(r.startDate),
     location: str(r.location),
@@ -284,8 +337,13 @@ export function normalizeCampaign(raw: unknown): Campaign {
     optionalRules: str(r.optionalRules),
     optionalRuleSwitches: (() => { const switches = assertOptionalRuleSwitchesAllowed(parseOptionalRuleSwitches(r.optionalRuleSwitches)); validateOptionalRuleManifestDependencies(switches); return switches; })(),
   };
-  const cal = (r.calendar && typeof r.calendar === "object" ? r.calendar : {}) as Record<string, unknown>;
-  c.calendar = { date: str(cal.date), day: int(cal.day, 1, 99999, 1) };
+  c.calendar = normalizeCalendar(r.calendar);
+  const part = (v: unknown) => (v && typeof v === "object" && !Array.isArray(v) ? v : {}) as Record<string, unknown>;
+  c.trackers = (Array.isArray(r.trackers) ? r.trackers : []).filter((o) => o && typeof o === "object").map(normalizeTracker);
+  c.resources = (Array.isArray(r.resources) ? r.resources : []).filter((o) => o && typeof o === "object").map((o) => ({ id: str(o.id) || uid(), name: str(o.name), kind: str(o.kind), amount: Number.isFinite(o.amount) ? Math.max(0, o.amount) : 0, max: Number.isFinite(o.max) ? Math.max(0, o.max) : 0, owner: str(o.owner), note: str(o.note) }));
+  const here = part(r.here), adventure = part(r.adventure);
+  c.here = { kind: here.kind === "location" || here.kind === "page" ? here.kind : "", id: str(here.id) };
+  c.adventure = { page: str(adventure.page), scene: str(adventure.scene), notes: str(adventure.notes) };
   for (const spec of COLLECTIONS) {
     const list = r[spec.key];
     c[spec.key] = Array.isArray(list) ? list.filter((o) => o && typeof o === "object").map((o) => normalizeItem(spec, o, uid)) : [];
@@ -351,6 +409,7 @@ export function normalizeCampaign(raw: unknown): Campaign {
     ? [...new Set(r.recoveryCommands.filter((x): x is string => typeof x === "string" && !!x.trim()))].slice(-10000)
     : [];
   c.encounters = (Array.isArray(r.encounters) ? r.encounters : []).filter((o) => o && typeof o === "object").map(normalizeEncounter);
+  c.encounterId = c.encounters.some((e) => e.id === r.encounterId) ? str(r.encounterId) : "";
   c.npcs = c.npcs.map(n => {
     const linked = c.factions.find(f => f.id === n.factionId);
     if (linked) return { ...n, faction: linked.name };
@@ -374,7 +433,7 @@ export function parseCampaignFile(text: string): { campaign: Campaign; images: u
     throw new Error("That file is not a campaign file.");
   }
   const d = data as { app?: unknown; version?: unknown; campaign?: unknown; images?: unknown };
-  if (!d || d.app !== "blackbox-gm-command" || !d.campaign) throw new Error("That file is not a Cindrix TTRPG Codex campaign.");
+  if (!d || d.app !== "blackbox-gm-command" || !d.campaign) throw new Error("That file is not a Cindrix Codex campaign.");
   if (d.version !== undefined && (typeof d.version !== "number" || !Number.isInteger(d.version) || d.version < 1 || d.version > SCHEMA_VERSION)) throw new Error("Unsupported campaign version. Open it with a compatible build.");
   if (typeof d.campaign !== "object" || Array.isArray(d.campaign)) throw new Error("Invalid campaign record.");
   const raw = d.campaign as Record<string, unknown>;
@@ -392,6 +451,7 @@ export function parseCampaignFile(text: string): { campaign: Campaign; images: u
     return items;
   };
   for (const spec of COLLECTIONS) unique(raw[spec.key], spec.key);
+  unique(raw.trackers, "trackers"); unique(raw.resources, "resources");
   const eventIds = new Set<string>();
   for (const f of unique(raw.factions, "factions")) for (const s of unique(f.standings, "standings")) for (const e of unique(s.events, "standing events")) {
     if (typeof e.id === "string" && e.id) {
@@ -406,7 +466,7 @@ export function parseCampaignFile(text: string): { campaign: Campaign; images: u
 
 export const LEGACY_CAMPAIGN_KEY = CAMPAIGN_KEY + ":legacy-before-migration";
 interface LocalCampaignEnvelope { schemaVersion: number; revision: number; updatedAt: string; campaign: Campaign }
-function localRaw(): string | null { return localStorage.getItem(CAMPAIGN_KEY); }
+function localRaw(): string | null { return localStorage.getItem(scoped(CAMPAIGN_KEY)); }
 function decodeLocal(raw: string | null): { campaign: Campaign; revision: number; legacy: boolean } {
   if (raw === null) return { campaign: normalizeCampaign(null), revision: 0, legacy: false };
   const data = JSON.parse(raw);
@@ -470,12 +530,12 @@ export class CampaignStore {
     if (!this.checkExternalChange()) return false;
     try {
       if (this.legacy && this.baseline !== null) {
-        const old = localStorage.getItem(LEGACY_CAMPAIGN_KEY);
-        if (old === null) localStorage.setItem(LEGACY_CAMPAIGN_KEY, this.baseline);
-        if (localStorage.getItem(LEGACY_CAMPAIGN_KEY) !== this.baseline) throw new Error("Cannot verify the legacy migration backup.");
+        const old = localStorage.getItem(scoped(LEGACY_CAMPAIGN_KEY));
+        if (old === null) localStorage.setItem(scoped(LEGACY_CAMPAIGN_KEY), this.baseline);
+        if (localStorage.getItem(scoped(LEGACY_CAMPAIGN_KEY)) !== this.baseline) throw new Error("Cannot verify the legacy migration backup.");
       }
       const envelope: LocalCampaignEnvelope = { schemaVersion: SCHEMA_VERSION, revision: this.revision + 1, updatedAt: new Date().toISOString(), campaign: next };
-      if (!writeJson(CAMPAIGN_KEY, envelope)) throw new Error("Campaign save failed.");
+      if (!writeJson(scoped(CAMPAIGN_KEY), envelope)) throw new Error("Campaign save failed.");
       this.baseline = JSON.stringify(envelope);
       this.revision = envelope.revision;
       this.legacy = false;
@@ -591,7 +651,7 @@ export class CampaignStore {
 
   // ---- generic collections --------------------------------------------------
   add(key: CollectionKey, seed: Partial<Item> = {}): string {
-    const spec = COLLECTION_BY_KEY[key];
+    const spec = specFor(key, this.value.game);
     const n = this.value[key].length + 1;
     const defaults: Partial<Item> =
       key === "sessions" ? { title: `Session ${n}`, date: new Date().toISOString().slice(0, 10) } : {};
@@ -623,7 +683,43 @@ export class CampaignStore {
     return e.id;
   }
   editEncounter(id: string, patch: Partial<Encounter>) {
-    this.update({ encounters: this.value.encounters.map((e) => (e.id === id ? { ...e, ...patch } : e)) });
+    const was = this.value.encounters.find((e) => e.id === id);
+    // Round countdowns follow the round, whoever changes it.
+    const by = was && patch.round !== undefined ? patch.round - was.round : 0;
+    this.update({ encounters: this.value.encounters.map((e) => (e.id === id ? { ...e, ...patch } : e)), ...(by ? { trackers: moved(this.value.trackers, "round", by, id) } : {}) });
+  }
+
+  // ---- campaign clock, countdowns and counted things -------------------------
+  /** The only way the campaign clock moves. In-game countdowns go with it. */
+  setClock(minutes: number) {
+    const was = this.value.calendar, calendar = clockAt(was, minutes);
+    this.update({ calendar, trackers: moved(this.value.trackers, "game", clockOf(calendar) - clockOf(was)) });
+  }
+  addTracker(t: Partial<Tracker>): string {
+    const n = normalizeTracker(t);
+    this.update({ trackers: [...this.value.trackers, n] });
+    return n.id;
+  }
+  editTracker(id: string, change: (t: Tracker) => Tracker) { this.update({ trackers: this.value.trackers.map((t) => (t.id === id ? change(t) : t)) }); }
+  removeTracker(id: string) {
+    const t = this.value.trackers.find((x) => x.id === id);
+    if (!t) return;
+    const snapshot = $state.snapshot(t) as Tracker;
+    this.rememberRemoval(() => { if (!this.value.trackers.some((x) => x.id === id)) this.update({ trackers: [...this.value.trackers, { ...snapshot, since: 0, running: snapshot.running && !snapshot.since }] }); });
+    this.update({ trackers: this.value.trackers.filter((x) => x.id !== id) });
+  }
+  addResource(r: Partial<Resource> = {}): string {
+    const n: Resource = { id: uid(), name: "", kind: "", amount: 0, max: 0, owner: "", note: "", ...r };
+    this.update({ resources: [...this.value.resources, n] });
+    return n.id;
+  }
+  editResource(id: string, patch: Partial<Resource>) { this.update({ resources: this.value.resources.map((x) => (x.id === id ? { ...x, ...patch } : x)) }); }
+  removeResource(id: string) {
+    const r = this.value.resources.find((x) => x.id === id);
+    if (!r) return;
+    const snapshot = { ...r };
+    this.rememberRemoval(() => { if (!this.value.resources.some((x) => x.id === id)) this.update({ resources: [...this.value.resources, snapshot] }); });
+    this.update({ resources: this.value.resources.filter((x) => x.id !== id) });
   }
   removeEncounter(id: string) {
     const e = this.value.encounters.find(x => x.id === id);
@@ -778,11 +874,11 @@ export class CampaignStore {
     this.replace(null);
   }
   backups(): { at: number; name: string; campaign: Campaign }[] {
-    return readJson<{ at: number; name: string; campaign: Campaign }[]>(BACKUPS_KEY) ?? [];
+    return readJson<{ at: number; name: string; campaign: Campaign }[]>(scoped(BACKUPS_KEY)) ?? [];
   }
   backup() {
     const list = [{ at: Date.now(), name: this.value.name || "Unnamed campaign", campaign: this.value }, ...this.backups()].slice(0, BACKUPS_KEPT);
-    return writeJson(BACKUPS_KEY, list);
+    return writeJson(scoped(BACKUPS_KEY), list);
   }
   /** Restore a backup (by its timestamp). The current campaign is backed up first, so a restore can be undone. */
   restore(at: number): boolean {
@@ -875,4 +971,4 @@ export class CampaignStore {
   }
 }
 export const campaign = new CampaignStore();
-if (typeof window !== "undefined") window.addEventListener("storage", event => { if (event.key === CAMPAIGN_KEY || event.key === null) campaign.checkExternalChange(); });
+if (typeof window !== "undefined") window.addEventListener("storage", event => { if (event.key === scoped(CAMPAIGN_KEY) || event.key === null) campaign.checkExternalChange(); });

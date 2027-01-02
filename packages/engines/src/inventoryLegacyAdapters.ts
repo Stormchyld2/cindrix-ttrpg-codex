@@ -1,7 +1,7 @@
 import {equipmentById,kitItems,type Tier} from "./equipment";
 import {marketProduct} from "@blackbox/rules";
 import type {FinanceLedger} from "./financeLedger";
-import type {LegacyInventoryRow} from "./inventoryMigration";
+import type {LegacyInventoryRow} from "@cindrix/core";
 
 export interface LegacyCharacterEquipment {
  id:string; partyId:string; campaignId:string; occupationId:string; tier:Tier; omitted:string[]; extraItems:string[];

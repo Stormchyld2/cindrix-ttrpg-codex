@@ -22,7 +22,7 @@
 
 <div class="ms" data-testid="missions-section">
   {#if added}<p class="note" role="status" data-testid="missions-added">{added} weekly job{added === 1 ? "" : "s"} added for this week.</p>{/if}
-  <section class="card" aria-label="Weekly jobs">
+  {#if campaign.value.game === "blackbox"}<section class="card" aria-label="Weekly jobs">
     <h3>Weekly jobs</h3>
     <p class="muted">Software default from F26, not a tabletop rule: each in-game week, up to this many sample jobs for the current era are added from the mission boards. Edit, withdraw or turn them off any time.</p>
     <div class="row">
@@ -35,7 +35,7 @@
       {/if}
     </div>
     <p class="muted">Generated through week {settings.generatedThrough}. Pay on the sample jobs is described in kind; the amounts are yours to set.</p>
-  </section>
+  </section>{/if}
 
   {#if waiting.length}
     <section class="card" aria-label="Applications" data-testid="applications">

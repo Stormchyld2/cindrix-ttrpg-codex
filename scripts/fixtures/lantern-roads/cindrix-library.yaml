@@ -1,0 +1,20 @@
+# A made-up game for tests. It is no product, and none of its numbers are Cindrix rules.
+format: cindrix-library-definition
+version: 1
+id: lantern-roads
+title: Lantern Roads
+game: lantern-roads
+access: read-only
+content_version: "0.3"
+paths:
+  - { path: Rules, standing: rules, declared_in: README.md, quote: The folder Rules holds the rules in force. }
+  - { path: Rules/Fog.md, standing: rules, module: FOG, declared_in: README.md, quote: The folder Rules holds the rules in force. }
+  - { path: Old, standing: archived, declared_in: README.md, quote: The folder Old holds rules that are no longer used. }
+modules:
+  - { id: FOG, title: Fog and Ghosts, path: Rules/Fog.md }
+profiles:
+  - { id: road, title: The Long Road, status: playable, modules: { FOG: optional } }
+screen:
+  - { title: Lanterns, path: Rules/Core.md, anchor: lanterns }
+forms:
+  - { title: Sheets, pages: [Forms/] }

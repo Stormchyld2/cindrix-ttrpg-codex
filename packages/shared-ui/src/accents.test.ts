@@ -5,8 +5,8 @@ import { ACCENTS } from "./accents";
 const tokens = readFileSync(new URL("./tokens.css", import.meta.url), "utf8");
 
 describe("palette and accents", () => {
-  it("offers muted crimson, frost blue and neutral silver, crimson first", () => {
-    expect(ACCENTS.map((a) => a.id)).toEqual(["crimson", "frost", "silver"]);
+  it("offers frost blue, muted crimson and neutral silver, frost blue first", () => {
+    expect(ACCENTS.map((a) => a.id)).toEqual(["frost", "crimson", "silver"]);
   });
 
   it("defines a token block for every non-default accent", () => {

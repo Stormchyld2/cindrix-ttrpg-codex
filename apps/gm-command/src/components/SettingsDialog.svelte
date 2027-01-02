@@ -6,6 +6,11 @@
    */
   import { untrack } from "svelte";
   import { ArrowLeft, ArrowRight } from "lucide-svelte";
+  import { devLab } from "../lib/context";
+  import { nav } from "../lib/nav.svelte";
+  import SavedScreens from "./SavedScreens.svelte";
+  import DiagnosticsTab from "./DiagnosticsTab.svelte";
+  import { status } from "../lib/status.svelte";
   import { ACCENTS, Modal } from "@blackbox/shared-ui";
   import { panel, reference } from "@blackbox/rules";
   import { HIGHLIGHT_CHOICES, settings } from "../lib/settings.svelte";
@@ -15,14 +20,26 @@
 
   let { onClose, initialTab = "appearance" }: { onClose: () => void; initialTab?: string } = $props();
   const s = $derived(settings.value);
+  /** Its columns and its rules data mean something only in a campaign that plays it. */
+  const blackbox = $derived(campaign.value.game === "blackbox");
 
   const TABS = [
     { id: "appearance", label: "Appearance" },
     { id: "gm-screen", label: "GM Screen" },
     { id: "keyboard", label: "Keyboard" },
     { id: "backup", label: "Backup" },
+    { id: "dev-lab", label: "Dev Lab" },
+    { id: "diagnostics", label: "Diagnostics" },
     { id: "about", label: "About" },
   ] as const;
+  let labProblem = $state("");
+  async function switchLab(box: HTMLInputElement) {
+    labProblem = "";
+    try {
+      await devLab.save({ ...devLab.settings, enabled: box.checked });
+      if (!devLab.settings.enabled && nav.workspace === "dev-lab") { nav.workspace = "codex-studio"; nav.go("dashboard"); }
+    } catch (e) { box.checked = devLab.settings.enabled; labProblem = String((e as Error)?.message ?? e); }
+  }
   let backups = $state<FullBackup[]>([]);
   let backupNote = $state("");
   let backupBusy = $state(false);
@@ -52,6 +69,11 @@
     if (!old) return;
     const url = URL.createObjectURL(new Blob([JSON.stringify({app:"blackbox-gm-command",version:2,campaign:old.campaign})], {type:"application/json"}));
     const a = document.createElement("a"); a.href=url; a.download="legacy-campaign.json"; a.click(); setTimeout(()=>URL.revokeObjectURL(url),1000);
+  }
+  let notices = $state("");
+  async function showNotices() {
+    try { notices = (await import("../THIRD-PARTY-NOTICES.txt?raw")).default; }
+    catch (e) { notices = `The licences could not be read (${(e as Error).message}). They are in THIRD-PARTY-NOTICES.txt in the program's source.`; }
   }
   let tab = $state<string>(untrack(() => (TABS.some((t) => t.id === initialTab) ? initialTab : "appearance")));
 
@@ -142,8 +164,9 @@
           </div>
         </fieldset>
 
-        <fieldset>
-          <legend>Columns</legend>
+        <SavedScreens />
+        {#if blackbox}<fieldset>
+          <legend>Blackbox columns</legend>
           <p class="help">Show, hide and reorder the reference columns. Saved on this device.</p>
           <ol class="layout">
             {#each s.panels as slot, i (slot.id)}
@@ -185,6 +208,15 @@
             Show the Check panel
           </label>
           <div><button type="button" class="link" onclick={() => settings.resetLayout()}>Reset columns to the default order</button></div>
+        </fieldset>{/if}
+      {:else if tab === "dev-lab"}
+        <fieldset>
+          <legend>Dev Lab</legend>
+          <p class="help">Probability, rules checks and playtesting, with or without a model that runs on this computer. Codex Studio does not need it.</p>
+          {#if devLab.client}
+            <label class="check"><input type="checkbox" checked={devLab.settings.enabled} data-testid="dev-lab-on" onchange={(e) => switchLab(e.currentTarget)} /> Use the Dev Lab</label>
+            {#if labProblem}<p class="help" role="alert">{labProblem}</p>{/if}
+          {:else}<p class="help">It works in the desktop application.</p>{/if}
         </fieldset>
       {:else if tab === "keyboard"}
         <fieldset>
@@ -210,11 +242,16 @@
         </fieldset>
       {:else if tab === "backup"}
         <fieldset>
-          <legend>Campaign backups</legend>
+          <legend>The whole campaign</legend>
+          <p class="help">Campaigns, Back up puts everything in a campaign's folder into one zip file, wherever you choose. Open backup brings one back beside what you have.</p>
+          <button type="button" data-testid="backup-folder-open" onclick={() => { onClose(); nav.workspace = "codex-studio"; nav.go("campaigns"); }}>Go to Campaigns</button>
+        </fieldset>
+        <fieldset>
+          <legend>Table records</legend>
           {#each campaign.backups() as old (old.at)}<button type="button" onclick={() => exportLegacy(old.at)}>Export legacy record-only backup: {old.name}</button>{/each}
           <p class="help">
             Complete backups include maps and images (up to {BACKUPS_KEPT}, subject to size). Older record-only backups remain available as legacy exports.
-            They hold the campaign record only; handout and map images stay on this device and are not duplicated. For a copy
+            Older ones hold the campaign record only; handout and map images stay on this device and are not duplicated. For a copy
             you can keep elsewhere, use Export in the Campaign tab.
           </p>
           <button type="button" data-testid="backup-now" disabled={backupBusy} onclick={backUpNow}>Back up now</button>
@@ -232,20 +269,33 @@
             </ul>
           {/if}
         </fieldset>
+      {:else if tab === "diagnostics"}
+        <DiagnosticsTab />
       {:else}
         <fieldset>
-          <legend>Rules data</legend>
+          <legend>Cindrix Codex{status.info ? ` ${status.info.version}` : ""}</legend>
+          <p class="help">Codex Studio works offline and uses no AI. Rules libraries are only read, never changed.</p>
+        </fieldset>
+        <fieldset>
+          <legend>Software in this program</legend>
+          {#if notices}<pre class="notices no-scrollbar" data-testid="third-party">{notices}</pre>
+          {:else}<p class="help">Codex is made with the work of others, each under its own licence.</p><button type="button" class="notices-open" data-testid="third-party-show" onclick={showNotices}>Show the licences</button>{/if}
+        </fieldset>
+        {#if blackbox}<fieldset>
+          <legend>Blackbox rules data</legend>
           <p class="help">
             GM Screen tables come from {reference.source.repo} at revision {reference.source.commit.slice(0, 7)}. Each column
             links to its source document. Numbers the rules mark provisional stay provisional until playtested.
           </p>
-        </fieldset>
+        </fieldset>{/if}
       {/if}
     </div>
   </div>
 </Modal>
 
 <style>
+  .notices { max-height: 46vh; margin: 0; overflow: hidden auto; font: 400 var(--text-xs) / 1.5 ui-monospace, Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; scrollbar-width: none; }
+  .notices-open { padding: 6px 12px; border: 1px solid var(--color-line); border-radius: var(--radius-s); background: transparent; color: var(--color-text); cursor: pointer; }
   .backups {
     list-style: none;
     padding: 0;

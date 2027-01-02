@@ -28,7 +28,8 @@
   } from "@blackbox/engines";
   import { reference } from "@blackbox/rules";
   import { campaign, type Combatant } from "../lib/campaign.svelte";
-  import { characters } from "../lib/characters.svelte";
+  import { clock } from "../lib/clock.svelte";
+  import { current, everyone, join, live, scoreOf, setHealth } from "../lib/fight";
 
   let { compact = false }: { compact?: boolean } = $props();
 
@@ -44,11 +45,18 @@
 
   let selectedId = $state("");
   const encounters = $derived(campaign.value.encounters);
-  const enc = $derived(encounters.find((e) => e.id === selectedId) ?? encounters[0]);
+  const enc = $derived(encounters.find((e) => e.id === selectedId) ?? current() ?? encounters[0]);
+  /** The special surprise procedure, Delay and Ready are only proposed in the Foundation (F11 4.2, 4.3). Blackbox plays with them. */
+  const proposed = $derived(campaign.value.game === "blackbox");
   type Row = Combatant & { score: number | null };
-  const rowsOf = (list: Combatant[], quick: boolean): Row[] => list.map((c) => ({ ...c, score: scoreFor({ d20: c.d20, initiative: c.initiative, quick }) }));
-  const order = $derived(orderEncounter(rowsOf(enc?.combatants ?? [], enc?.quick ?? false)));
-  const surprise = $derived(surpriseActive(enc?.combatants ?? []));
+  const rowsOf = (list: Combatant[], quick: boolean): Row[] => list.map((c) => ({ ...c, score: proposed ? (c.value ?? scoreFor({ d20: c.d20, initiative: c.initiative, quick })) : enc ? scoreOf(c, { ...enc, quick }) : null }));
+  // The same people, health and order as in the Party & Initiative pane.
+  const all = $derived(everyone());
+  const order = $derived.by(() => {
+    const rows = rowsOf(enc?.combatants ?? [], enc?.quick ?? false).map((c) => ({ ...live(c, all), score: c.score }));
+    return enc?.order === "hand" ? rows : orderEncounter(rows);
+  });
+  const surprise = $derived(proposed && surpriseActive(enc?.combatants ?? []));
   const started = $derived(!!enc && (enc.round > 1 || enc.turnId !== ""));
   const budget = (c: Combatant) => actionBudget({ surprised: c.surprised, round: enc?.round ?? 1, surpriseActive: surprise, unable: c.unable });
   const im = (c: Combatant) => initiativeModifier(c.initiative);
@@ -99,21 +107,8 @@
     const id = campaign.addCombatant(enc.id, started ? { firstRound: enc.round + 1, ...seed } : seed);
     if (started && enc.quick) settleJoin(id);
   }
-  function addParty() {
-    for (const pc of campaign.value.pcs) {
-      // A PC added from a character sheet brings its real DEX, PER and Initiative.
-      const sheet = characters.list.find((x) => x.partyId === pc.id);
-      const a = sheet?.attributes;
-      addCombatant({
-        name: String(pc.name), kind: "pc", hp: Number(pc.hp), maxHp: Number(pc.maxHp),
-        ...(a ? { dex: a.DEX, per: a.PER, initiative: initiativeFor(a.DEX, a.PER) } : {}),
-      });
-    }
-  }
-  function addFromRoster(id: string) {
-    const npc = campaign.value.npcs.find((n) => n.id === id);
-    if (npc) addCombatant({ name: String(npc.name), kind: "npc" });
-  }
+  function addParty() { if (enc) for (const p of all.filter((x) => x.party)) bring(p.key); }
+  function bring(key: string) { if (enc) { const e = enc; join(key, null, e); const c = e.quick && started ? campaign.value.encounters.find((x) => x.id === e.id)?.combatants.at(-1) : null; if (c) settleJoin(c.id); } }
   function patch(c: Combatant, p: Partial<Combatant>) {
     if (!enc) return;
     if (("d20" in p || "initiative" in p) && c.firstRound > enc.round) settleJoin(c.id, p);
@@ -165,6 +160,7 @@
       turnId: first?.id ?? "",
       combatants: enc.combatants.map((c) => ({ ...c, main: false, move: false, reaction: false, delaying: false })),
     });
+    clock.beat();
     notice.text =
       (lost.length ? `${lost.join(", ")} delayed and never acted, so lost that round's main action and movement; the score is unchanged. ` : "") +
       (first ? expireReady(first.id) : "") +
@@ -200,7 +196,7 @@
   function applyDamage(c: Combatant) {
     const l = loss(c);
     if (l === null) return;
-    patch(c, { hp: Math.max(0, c.hp - l) });
+    if (enc) setHealth(enc, c, c.hp - l);
     notice.text = `${c.name || "Combatant"} lost ${l} HP (${injurySeverity(l)} injury).${c.hp - l <= 0 ? " At zero HP: see the Injury panel (F13)." : ""}`;
   }
   const tied = (i: number) =>
@@ -238,10 +234,10 @@
     <div class="eb__add">
       <button type="button" data-testid="add-combatant" onclick={() => addCombatant()}><Plus size={15} aria-hidden="true" /> Combatant</button>
       <button type="button" data-testid="add-party" onclick={addParty}>Add party</button>
-      {#if campaign.value.npcs.length}
-        <select aria-label="Add NPC from roster" value="" onchange={(e) => { addFromRoster(e.currentTarget.value); e.currentTarget.value = ""; }}>
+      {#if all.some((p) => !p.party)}
+        <select aria-label="Add NPC from roster" value="" onchange={(e) => { if (e.currentTarget.value) bring(e.currentTarget.value); e.currentTarget.value = ""; }}>
           <option value="">Add NPC from roster…</option>
-          {#each campaign.value.npcs as n (n.id)}<option value={n.id}>{n.name || "Unnamed NPC"}</option>{/each}
+          {#each all.filter((p) => !p.party) as n (n.key)}<option value={n.key}>{n.name}</option>{/each}
         </select>
       {/if}
     </div>
@@ -293,9 +289,9 @@
               </select>
             </label>
             <label>HP<span class="comb__initrow">
-              <input type="number" min="0" max="99" aria-label="HP now" value={c.hp} oninput={(e) => num(c, "hp", e.currentTarget.value, 99)} />
+              <input type="number" min="0" aria-label="HP now" value={c.hp} oninput={(e) => { const n = Number(e.currentTarget.value); if (enc && e.currentTarget.value !== "" && Number.isFinite(n)) setHealth(enc, c, n); }} />
               <span>/</span>
-              <input type="number" min="0" max="99" aria-label="HP max" value={c.maxHp} oninput={(e) => num(c, "maxHp", e.currentTarget.value, 99)} />
+              <input type="number" min="0" aria-label="HP max" value={c.maxHp} disabled={!!c.person?.health && !c.copy} title={c.person?.health && !c.copy ? "From the character's record" : undefined} oninput={(e) => num(c, "maxHp", e.currentTarget.value, 99999)} />
             </span></label>
             <label>Armor (0–3)<input type="number" min="0" max="3" value={c.armor} oninput={(e) => num(c, "armor", e.currentTarget.value, 3)} /></label>
           </div>
@@ -308,10 +304,10 @@
               <span class="tag" data-testid="no-actions">{c.unable ? "Unable to act" : "No main, move or reaction this round"}</span>
             {/if}
             <label class="check"><input type="checkbox" checked={c.aware} onchange={(e) => patch(c, { aware: e.currentTarget.checked })} /> Aware</label>
-            <label class="check"><input type="checkbox" data-testid="surprised-check" checked={c.surprised} onchange={(e) => patch(c, { surprised: e.currentTarget.checked })} /> Surprised</label>
+            {#if proposed}<label class="check"><input type="checkbox" data-testid="surprised-check" checked={c.surprised} onchange={(e) => patch(c, { surprised: e.currentTarget.checked })} /> Surprised</label>{/if}
             <label class="check"><input type="checkbox" checked={c.unable} onchange={(e) => patch(c, { unable: e.currentTarget.checked })} /> Unable to act</label>
           </div>
-          <div class="comb__used" role="group" aria-label="Delay and ready">
+          {#if proposed}<div class="comb__used" role="group" aria-label="Delay and ready">
             {#if enc.turnId === c.id}
               <button type="button" data-testid="delay" disabled={c.main || c.move} title="Only before using any action (F11 4.3)" onclick={() => delay(c)}>Delay</button>
             {/if}
@@ -325,7 +321,7 @@
               <input aria-label="Readied trigger and response" placeholder="Ready: trigger → response" value={draftFor(c.id).text} oninput={(e) => (draftFor(c.id).text = e.currentTarget.value)} />
               <button type="button" data-testid="ready" disabled={c.main} title="Spends the main action (F11 4.3)" onclick={() => { ready(c, draftFor(c.id).text); draftFor(c.id).text = ""; }}>Ready</button>
             {/if}
-          </div>
+          </div>{/if}
           <input class="comb__note" aria-label="Condition and resources" placeholder="Condition, resources, intent" value={c.note} oninput={(e) => patch(c, { note: e.currentTarget.value })} />
           <details class="dmg">
             <summary>Damage (one D20, F12)</summary>
@@ -349,7 +345,7 @@
         </li>
       {/each}
     </ol>
-    <p class="muted-text">Order: highest score (D20 + IM) first, ties to the higher Initiative stat, then PER, then simultaneous. One main action, one movement and one reaction per round; unused actions expire. Provisional values pending playtest (F11 4.1 to 4.4, F36). Someone who leaves is removed; if they return after leaving they join again and roll again.</p>
+    <p class="muted-text">{enc.order === "hand" ? "The order here was set by hand. Sorting by score" : "Order"}: highest score (D20 + IM) first, ties to the higher Initiative stat, then PER, then simultaneous. One main action, one movement and one reaction per round; unused actions expire. Provisional values pending playtest (F11 4.1 to 4.4, F36). Someone who leaves is removed; if they return after leaving they join again and roll again.</p>
     <label class="eb__notes">Encounter notes<textarea rows="2" value={enc.notes} oninput={(e) => campaign.editEncounter(enc.id, { notes: e.currentTarget.value })}></textarea></label>
   {/if}
 </div>
@@ -421,17 +417,21 @@
   .comb__grid,
   .dmg__grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(128px, 1fr));
     gap: 6px;
     align-items: end;
   }
+  .comb__grid label:has(button) { grid-column: span 2; }
   .comb__initrow {
     display: flex;
     align-items: center;
     gap: 4px;
   }
   .comb__initrow input {
-    width: 100%;
+    flex: 1 1 52px;
+    width: 52px;
+    min-width: 52px;
+    padding-inline: 6px 2px;
   }
   .comb__used {
     display: flex;

@@ -4,6 +4,7 @@ import { tick } from "svelte";
 import { diceTray } from "@blackbox/dice-tray";
 import { reference } from "@blackbox/rules";
 import App from "../App.svelte";
+import { screenKind } from "../lib/board.svelte";
 import { campaign, emptyCampaign, normalizeCampaign, parseCampaign, CAMPAIGN_KEY } from "../lib/campaign.svelte";
 import { fullscreen } from "../lib/fullscreen.svelte";
 import { nav } from "../lib/nav.svelte";
@@ -15,7 +16,9 @@ import { ui } from "../lib/ui.svelte";
 beforeEach(async () => {
   settings.update(defaultSettings());
   campaign.replace(null);
+  campaign.update({ game: "blackbox" });
   ui.closeAll();
+  screenKind.choose("columns");
   nav.go("campaign");
   nav.campaignSection = "overview";
   diceTray.close();
@@ -26,12 +29,13 @@ beforeEach(async () => {
 const ctrl = (key: string, init: KeyboardEventInit = {}) => fireEvent.keyDown(window, { key, ctrlKey: true, ...init });
 
 describe("main program shell", () => {
-  it("starts on the campaign builder with a left nav and no GM Screen", () => {
+  it("starts on the Dashboard with a left nav and no GM Screen", () => {
+    nav.go("dashboard");
     render(App);
     expect(screen.getByTestId("main-app")).toBeTruthy();
-    expect(screen.getByTestId("campaign-view")).toBeTruthy();
+    expect(screen.getByTestId("dashboard")).toBeTruthy();
     expect(screen.queryByTestId("gm-screen")).toBeNull();
-    expect(screen.getByTestId("nav-campaign").getAttribute("aria-current")).toBe("page");
+    expect(screen.getByTestId("nav-dashboard").getAttribute("aria-current")).toBe("page");
   });
 
   it("opens the GM Screen full window (no nav) and exits back with a button", async () => {
@@ -67,18 +71,31 @@ describe("main program shell", () => {
   });
 });
 
-describe("era dropdown", () => {
-  it("is global: the same choice shows in the main program and on the GM Screen", async () => {
+describe("the setting belongs to the campaign", () => {
+  it("has no selector in the title bar or on the GM Screen, and assumes no game for a new campaign", async () => {
+    campaign.replace(null);
     render(App);
-    const select = screen.getByTestId("era-select") as HTMLSelectElement;
-    expect(select.value).toBe("core");
-    await fireEvent.change(select, { target: { value: "signal-lost" } });
-    expect(settings.value.era).toBe("signal-lost");
-    expect(screen.getByTestId("main-status").textContent).toContain("Signal Lost");
-    await fireEvent.click(screen.getByTestId("nav-gm-screen"));
-    expect((screen.getByTestId("era-select") as HTMLSelectElement).value).toBe("signal-lost");
+    expect(screen.queryByTestId("era-select")).toBeNull();
+    expect(screen.getByTestId("main-status").textContent).not.toContain("Blackbox");
+    await fireEvent.click(screen.getByTestId("nav-campaign"));
+    expect((screen.getByTestId("campaign-game") as HTMLSelectElement).value).toBe("");
+    expect(screen.queryByTestId("campaign-era")).toBeNull();
   });
-
+  it("offers the two playable settings, and Core only where it is already in use", async () => {
+    render(App);
+    await fireEvent.click(screen.getByTestId("nav-campaign"));
+    await fireEvent.change(screen.getByTestId("campaign-game"), { target: { value: "blackbox" } });
+    const offered = () => [...(screen.getByTestId("campaign-era") as HTMLSelectElement).options].map((o) => o.value);
+    expect(offered()).toEqual(["signal-lost", "dead-zone"]);
+    expect(screen.getByTestId("main-status").textContent).toContain("Signal Lost");
+    campaign.update({ era: "core" });
+    await tick();
+    expect(offered()).toEqual(["signal-lost", "dead-zone", "core"]);
+  });
+  it("reads a campaign saved before games could be chosen as a Blackbox campaign", () => {
+    expect(normalizeCampaign({ name: "Old", era: "core" })).toMatchObject({ game: "blackbox", era: "core" });
+    expect(normalizeCampaign({ name: "New", game: "" }).game).toBe("");
+  });
   it("falls back to Core for an unknown saved era", () => {
     expect(normalize({ era: "bogus" as never }).era).toBe("core");
   });
@@ -101,8 +118,9 @@ describe("campaign builder", () => {
     expect(screen.getByTestId("main-topbar").textContent).toContain("Cold Harbor");
   });
 
-  it("the campaign era sets the global era", async () => {
+  it("the campaign setting reaches the views that depend on it", async () => {
     render(App);
+    await fireEvent.change(screen.getByTestId("campaign-game"), { target: { value: "blackbox" } });
     await fireEvent.change(screen.getByTestId("campaign-era"), { target: { value: "dead-zone" } });
     expect(settings.value.era).toBe("dead-zone");
   });
@@ -114,15 +132,15 @@ describe("campaign builder", () => {
     expect(copy.name).toBe("Round trip");
     expect(copy.pcs[0].name).toBe("Ana");
     expect(() => parseCampaign("nope")).toThrow(/not a campaign/);
-    expect(() => parseCampaign(JSON.stringify({ hello: 1 }))).toThrow(/not a Cindrix TTRPG Codex campaign/);
+    expect(() => parseCampaign(JSON.stringify({ hello: 1 }))).toThrow(/not a Cindrix Codex campaign/);
   });
 
   it("keeps only known fields when loading", () => {
-    const c = normalizeCampaign({ name: 5, era: "x", pcs: [null, { name: "Z", hp: 500 }], extra: 1 });
+    const c = normalizeCampaign({ name: 5, era: "x", pcs: [null, { name: "Z", hp: 500000 }], extra: 1 });
     expect(c.name).toBe("");
     expect(c.era).toBe("core");
     expect(c.pcs).toHaveLength(1);
-    expect(c.pcs[0].hp).toBe(99);
+    expect(c.pcs[0].hp).toBe(99999);
     // Each new campaign gets its own id; everything else is the empty campaign.
     const blank = (c: ReturnType<typeof emptyCampaign>) => ({ ...c, id: "", finance: { ...c.finance, campaignId: "" }, inventory: { ...c.inventory, campaignId: "" } });
     expect(blank(normalizeCampaign(null))).toEqual(blank(emptyCampaign()));
@@ -204,7 +222,6 @@ describe("reference modals (GM-05 to GM-10)", () => {
     ui.openReference("economy");
     await tick();
     expect(screen.getByTestId("reference-era").textContent).toContain("Dead Zone");
-    expect(screen.getByTestId("reference-era").textContent).toContain("Outline only");
   });
 });
 

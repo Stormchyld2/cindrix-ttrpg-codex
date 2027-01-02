@@ -1,0 +1,15 @@
+{
+  "name": "@cindrix/dev-lab",
+  "private": true,
+  "version": "0.1.0",
+  "description": "The Dev Lab workspace: rules checks, probability, playtesting with or without a local model, and saved runs. Shows results; the engine in crates/devlab works them out.",
+  "type": "module",
+  "exports": { ".": "./src/index.ts" },
+  "scripts": { "test": "vitest run", "check": "svelte-check --tsconfig ./tsconfig.json" },
+  "dependencies": {
+    "@blackbox/shared-ui": "*",
+    "@cindrix/studio": "*",
+    "@tauri-apps/api": "2.13.0",
+    "lucide-svelte": "0.577.0"
+  }
+}

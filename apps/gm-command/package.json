@@ -2,7 +2,7 @@
   "name": "@blackbox/gm-command",
   "private": true,
   "version": "0.1.0",
-  "description": "Cindrix TTRPG Codex: offline-first gamemaster workstation",
+  "description": "Cindrix Codex: offline-first gamemaster workstation",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -20,6 +20,15 @@
     "@blackbox/shared-ui": "*",
     "@blackbox/synchronization": "*",
     "@blackbox/sheet-ui": "*",
+    "@cindrix/characters": "*",
+    "@cindrix/mechanics": "*",
+    "@cindrix/contracts": "*",
+    "@cindrix/economy": "*",
+    "@cindrix/library-ui": "*",
+    "@cindrix/services": "*",
+    "@cindrix/dev-lab": "*",
+    "@cindrix/studio": "*",
+    "@tauri-apps/api": "2.13.0",
     "lucide-svelte": "0.577.0"
   },
   "devDependencies": {

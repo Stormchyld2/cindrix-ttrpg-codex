@@ -1,0 +1,13 @@
+{
+  "about": "Hand-written GM decisions for the offline demo of the Last Light scenario. No AI produced these.",
+  "decisions": [
+    {"decision": "no_rule_needed", "mechanic": "", "target": "", "params": [], "citations": [], "gap": "", "reason": "Reading a clock has nothing at stake."},
+    {"decision": "resolve", "mechanic": "ranged-attack", "target": "drone", "params": [], "citations": ["ranged-attack"], "gap": "", "reason": "Shooting a visible target."},
+    {"decision": "resolve", "mechanic": "suppressing-fire", "target": "drone", "params": [], "citations": ["suppressing-fire"], "gap": "", "reason": "The player names this rule."},
+    {"decision": "rule_gap", "mechanic": "", "target": "", "params": [], "citations": ["skill-check"], "gap": "No rule covers grappling or restraining an opponent, and no skill describes it.", "reason": "Something is at stake but nothing written applies."},
+    {"decision": "resolve", "mechanic": "first-aid", "target": "vega", "params": [], "citations": ["first-aid"], "gap": "", "reason": "Treating yourself with a medkit."},
+    {"decision": "resolve", "mechanic": "ranged-attack", "target": "drone", "params": [], "citations": ["ranged-attack"], "gap": "", "reason": "Shooting a visible target."},
+    {"decision": "resolve", "mechanic": "skill-check", "target": "", "params": [{"name": "skill", "value": "tech"}, {"name": "difficulty", "value": "difficult"}], "citations": ["skill-check"], "gap": "", "reason": "A risky technical task."},
+    {"decision": "resolve", "mechanic": "ranged-attack", "target": "drone", "params": [], "citations": ["ranged-attack"], "gap": "", "reason": "Shooting a visible target."}
+  ]
+}

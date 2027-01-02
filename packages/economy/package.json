@@ -1,0 +1,15 @@
+{
+  "name": "@cindrix/economy",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Money, goods, debts and markets of a campaign, in whatever its game uses to pay with. Knows no game.",
+  "type": "module",
+  "exports": { ".": "./src/index.ts" },
+  "scripts": { "test": "vitest run", "check": "svelte-check --tsconfig ./tsconfig.json" },
+  "dependencies": {
+    "@blackbox/shared-ui": "*",
+    "@cindrix/library-ui": "*",
+    "@cindrix/mechanics": "*",
+    "lucide-svelte": "0.577.0"
+  }
+}

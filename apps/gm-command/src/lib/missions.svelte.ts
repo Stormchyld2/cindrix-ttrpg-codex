@@ -17,6 +17,8 @@ export const missionItems = (): MissionItem[] => $state.snapshot(campaign.value.
 /** Adds this week's jobs when the calendar has reached a week that has not run yet. Safe to call as often as you like. */
 export function weeklyJobs(): number {
   const c = campaign.value;
+  // The sample jobs are Blackbox's.
+  if (c.game !== "blackbox") return 0;
   const settings = $state.snapshot(c.missionSettings);
   if (weekOf(c.calendar.day) <= settings.generatedThrough) return 0;
   const r = generateJobs({ campaignId: c.id, day: c.calendar.day, era: era(), settings, templates: templates(), existing: missionItems() });

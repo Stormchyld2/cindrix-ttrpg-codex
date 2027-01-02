@@ -1,0 +1,14 @@
+{
+  "name": "@cindrix/contracts",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Versioned contracts between the Codex application, game libraries and game adapters. Types and pure validators only; no game rules.",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "check": "tsc -p tsconfig.json"
+  }
+}

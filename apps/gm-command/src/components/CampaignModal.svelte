@@ -3,6 +3,9 @@
   import { Pin, PinOff } from "lucide-svelte";
   import { Modal } from "@blackbox/shared-ui";
   import { pinId, sectionById } from "../lib/sections";
+  import { makePane } from "../lib/board.svelte";
+  import { board } from "../lib/context";
+  import { tools } from "../lib/tools.svelte";
   import { settings } from "../lib/settings.svelte";
   import SectionBody from "./SectionBody.svelte";
 
@@ -16,9 +19,10 @@
     <div class="cm" data-testid="campaign-modal-{id}">
       <div class="cm__bar">
         <span>Same data as the Campaign tab</span>
-        <button type="button" aria-pressed={pinned} data-testid="pin-toggle" onclick={() => settings.togglePinned(pinId(id))}>
+        {#if tools.here}<button type="button" class="" data-testid="to-pane" onclick={() => { board.add(makePane({ kind: "section", title: section!.title, of: id })); onClose(); }}><Pin size={15} aria-hidden="true" /> Show as a pane</button>
+        {:else}<button type="button" aria-pressed={pinned} data-testid="pin-toggle" onclick={() => settings.togglePinned(pinId(id))}>
           {#if pinned}<PinOff size={15} aria-hidden="true" /> Unpin from GM Screen{:else}<Pin size={15} aria-hidden="true" /> Pin as GM Screen column{/if}
-        </button>
+        </button>{/if}
       </div>
       <div class="cm__body no-scrollbar"><SectionBody {id} compact /></div>
     </div>

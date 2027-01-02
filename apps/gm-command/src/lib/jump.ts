@@ -5,6 +5,7 @@
  */
 import { tick } from "svelte";
 import { MODAL_IDS } from "@blackbox/rules";
+import { screenKind } from "./board.svelte";
 import { nav } from "./nav.svelte";
 import { settings } from "./settings.svelte";
 import { ui } from "./ui.svelte";
@@ -52,6 +53,7 @@ export async function jumpTo(panelId: string, sectionId: string): Promise<boolea
       else ui.openReference(panelId);
     } else {
       nav.go("gm-screen");
+      screenKind.choose("columns");
       settings.setPanelVisible(panelId, true);
     }
     await tick();
